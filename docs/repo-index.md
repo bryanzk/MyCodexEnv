@@ -50,8 +50,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `CONTEXT.md`: repo terminology contract for DHF language and forbidden aliases.
 - `docs/harness-state.md`: append-only harness runtime state and latest safe task.
 - `docs/HARNESS_RUNTIME.md`: design contract for workflow, infra, state, policy, evidence, hooks, checkpoints, and agent teams.
-- `docs/LIFECYCLE_SKILL_ROUTING.md`: Chinese lifecycle-to-skill routing map for current project workflows.
-- `docs/lifecycle-skill-routing-en.html`: English rendered lifecycle and skill routing specification.
+- `docs/dhf-spec.md`: the DHF specification: seven functions, gates, profiles, and evidence rules.
 - `docs/MODEL_ROUTER_EVAL_MATRIX.md`: retired historical model-router eval matrix; not a current routing contract.
 - `docs/index.html`: English canonical Delivery Harness Framework docs landing page for GitHub Pages.
 - `docs/index-en.html`: English compatibility copy kept for existing bookmarks and links.
@@ -182,7 +181,8 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `locks/superpowers.lock` + `scripts/sync_codex_home.sh`: pin `~/.codex/superpowers`, register local marketplace `superpowers-dev`, and install `superpowers@superpowers-dev` for new-session `superpowers:*` skills.
 - `codex/skills/delivery-harness-framework/evals/evals.json`: routing and boundary evals for the generic lifecycle skill, including spec authoring, planning delegation, and browser QA boundaries.
 - `scripts/verify_codex_env.sh`: runtime sync and environment verification.
-- `docs/LIFECYCLE_SKILL_ROUTING.md`: stage, workflow, skill, and helper usage guide.
+- `docs/LIFECYCLE_SKILL_ROUTING.md`: optional reference for which skill fits each stage; not a contract and not required reading (DHF defines gates, not routes).
+- `docs/lifecycle-skill-routing-en.html`: English rendering of that reference.
 - `docs/lifecycle-skill-routing-en.html`: English browser-ready rendering of the routing specification.
 - `docs/index.html`: English canonical public docs landing page.
 - `docs/index-en.html`: English compatibility public docs landing page.

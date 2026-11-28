@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: Merge after CI and review; then a two-worktree trial for the SHI-637 no-conflict acceptance
+- next_safe_task: Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-28T11:19:06-05:00 SHI-637: spec says worktrees skip the State Log; the integration PR appends one entry
-- latest_verification: 2026-11-28T11:19:06-05:00 command=dhf_content_drift.py; check_surfaces.py --check-public-nav; harness_refresh_identity.py status; exit_code=0; key_output=no drift; surfaces ok; identity A-D fresh
+- latest_checkpoint: 2026-11-28T16:07:27-05:00 SHI-635: spec says where profiles live; routing doc demoted to optional reference; Written Spec links to the spec
+- latest_verification: 2026-11-28T16:07:27-05:00 command=drift check; check_surfaces; public-page and routing tests (cloud); exit_code=0; key_output=no drift; surfaces ok; page/routing tests PASS; Layer C stale until owner refresh
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"Merge after CI and review; then a two-worktree trial for the SHI-637 no-conflict acceptance"}
+- next_action: {"command":"Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit"}
 
 ## Archived State Log Entries
 
@@ -358,3 +358,34 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: Merge after CI and review; then a two-worktree trial for the SHI-637 no-conflict acceptance
 - checkpoint_data: {"constraints":[],"next_action":{"command":"Merge after CI and review; then a two-worktree trial for the SHI-637 no-conflict acceptance"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"dhf_content_drift.py; check_surfaces.py --check-public-nav; harness_refresh_identity.py status","exit_code":0,"freshness":"fresh","key_output":"no drift; surfaces ok; identity A-D fresh","timestamp":"2026-11-28T11:19:06-05:00"}}
+
+### 2026-11-28T16:07:27-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-635: spec says where profiles live; routing doc demoted to optional reference; Written Spec links to the spec
+- git:
+  - branch: codex/shi-635-gates-not-routes-20261128
+  - latest_commit: 93cfd30
+  - dirty_status: dirty
+  - dirty_count: 13
+- changed_surfaces:
+  - `docs/dhf-spec.md`
+  - `docs/dhf-spec-cn.html`
+  - `docs/dhf-spec-en.html`
+  - `docs/LIFECYCLE_SKILL_ROUTING.md`
+  - `docs/lifecycle-skill-routing-en.html`
+  - `docs/repo-index.md`
+  - `README.md`
+  - `README.zh-CN.md`
+  - `docs/HARNESS_RUNTIME.md`
+  - `docs/delivery-harness-beginner-guide-en.html`
+  - `docs/delivery-harness-beginner-guide-cn.html`
+  - `docs/project-lifecycle-harness-flow-en.html`
+- verification:
+  - command: `drift check; check_surfaces; public-page and routing tests (cloud)`
+  - exit_code: 0
+  - key_output: no drift; surfaces ok; page/routing tests PASS; Layer C stale until owner refresh
+- blockers:
+  - none
+- next_safe_task: Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit
+- checkpoint_data: {"constraints":[],"next_action":{"command":"Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"drift check; check_surfaces; public-page and routing tests (cloud)","exit_code":0,"freshness":"fresh","key_output":"no drift; surfaces ok; page/routing tests PASS; Layer C stale until owner refresh","timestamp":"2026-11-28T16:07:27-05:00"}}

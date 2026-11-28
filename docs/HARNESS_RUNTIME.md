@@ -233,8 +233,9 @@ When a repo has domain docs, use `CONTEXT.md`, `CONTEXT-MAP.md`, and relevant
 ADRs as planning inputs. They sharpen domain vocabulary, surface ADR conflicts,
 and keep plans from inventing inconsistent terms.
 
-For the current project workflow and skill routing map, read
-`docs/LIFECYCLE_SKILL_ROUTING.md`.
+DHF defines gates (the conditions for moving to the next step), not routes
+(which skill to use). Skills are chosen on demand. An optional skill-routing
+reference is kept in `docs/LIFECYCLE_SKILL_ROUTING.md`; it is not a contract.
 
 ## Related Documentation
 - `docs/dhf-architecture-status-en.html`: canonical English source/runtime/publication status.
