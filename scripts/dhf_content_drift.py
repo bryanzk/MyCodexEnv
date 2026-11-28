@@ -76,9 +76,11 @@ def check_status(root: Path, docs: Path) -> tuple[list[dict], str | None]:
                 "fix": f"set data-dhf-status=\"{consensus}\" in docs/{name}",
             })
 
-    runner = root / "test_runner.py"
-    if runner.is_file():
-        expected = re.search(r"data-dhf-status=\\\"([0-9-]+)\\\"", runner.read_text(encoding="utf-8"))
+    # The suite is split across test_runner.py and test_runner_parts/ (SHI-636).
+    runner_files = [root / "test_runner.py", *sorted((root / "test_runner_parts").glob("*.py"))]
+    runner_text = "\n".join(path.read_text(encoding="utf-8") for path in runner_files if path.is_file())
+    if runner_text:
+        expected = re.search(r"data-dhf-status=\\\"([0-9-]+)\\\"", runner_text)
         if expected and expected.group(1) != consensus:
             findings.append({
                 "class": "status",
@@ -87,7 +89,7 @@ def check_status(root: Path, docs: Path) -> tuple[list[dict], str | None]:
                 "detail": (
                     f"test_runner.py asserts status {expected.group(1)} but pages carry {consensus}"
                 ),
-                "fix": "update the data-dhf-status literal in test_runner.py to match the pages",
+                "fix": "update the data-dhf-status literal in test_runner_parts/ to match the pages",
             })
     return findings, consensus
 

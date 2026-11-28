@@ -372,14 +372,21 @@ def _test_callable_exists(root: Path, reference: object) -> bool:
     tree = _parse_module_cached(candidate)
     if tree is None:
         return False
+    body = list(tree.body)
+    if candidate.name == "test_runner.py":
+        # test_runner.py loads test_runner_parts/*.py into its own namespace (SHI-636).
+        for part in sorted((candidate.parent / "test_runner_parts").glob("*.py")):
+            part_tree = _parse_module_cached(part)
+            if part_tree is not None:
+                body.extend(part_tree.body)
     parts = qualified_name.split(".")
     if not parts[-1].startswith("test_"):
         return False
     if len(parts) == 1:
-        return any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == parts[0] for node in tree.body)
+        return any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == parts[0] for node in body)
     if len(parts) == 2:
         class_name, method_name = parts
-        for node in tree.body:
+        for node in body:
             if isinstance(node, ast.ClassDef) and node.name == class_name:
                 return any(
                     isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == method_name

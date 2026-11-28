@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit
+- next_safe_task: Merge after CI and review; then SHI-636 item 4 (status date from one data file)
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-28T16:07:27-05:00 SHI-635: spec says where profiles live; routing doc demoted to optional reference; Written Spec links to the spec
-- latest_verification: 2026-11-28T16:07:27-05:00 command=drift check; check_surfaces; public-page and routing tests (cloud); exit_code=0; key_output=no drift; surfaces ok; page/routing tests PASS; Layer C stale until owner refresh
+- latest_checkpoint: 2026-11-28T17:24:16-05:00 SHI-636: test_runner.py split into test_runner_parts/, loaded into one namespace; behavior unchanged
+- latest_verification: 2026-11-28T17:24:16-05:00 command=python3 test_runner.py before (main 36049db) and after, cloud clone; exit_code=1; key_output=both ran=165 passed=158 skipped=4 failed=3, same 3 failing tests and same inner failures (cloud env)
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit"}
+- next_action: {"command":"Merge after CI and review; then SHI-636 item 4 (status date from one data file)"}
 
 ## Archived State Log Entries
 
@@ -389,3 +389,26 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit
 - checkpoint_data: {"constraints":[],"next_action":{"command":"Owner refreshes Layer C on this branch; then CI, review, merge; then skill audit"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"drift check; check_surfaces; public-page and routing tests (cloud)","exit_code":0,"freshness":"fresh","key_output":"no drift; surfaces ok; page/routing tests PASS; Layer C stale until owner refresh","timestamp":"2026-11-28T16:07:27-05:00"}}
+
+### 2026-11-28T17:24:16-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-636: test_runner.py split into test_runner_parts/, loaded into one namespace; behavior unchanged
+- git:
+  - branch: codex/shi-636-split-test-runner-20261128
+  - latest_commit: 36049db
+  - dirty_status: dirty
+  - dirty_count: 4
+- changed_surfaces:
+  - `test_runner.py`
+  - `test_runner_parts`
+  - `scripts/dhf_content_drift.py`
+  - `scripts/validate_dhf_simplification_corpus.py`
+- verification:
+  - command: `python3 test_runner.py before (main 36049db) and after, cloud clone`
+  - exit_code: 1
+  - key_output: both ran=165 passed=158 skipped=4 failed=3, same 3 failing tests and same inner failures (cloud env)
+- blockers:
+  - none
+- next_safe_task: Merge after CI and review; then SHI-636 item 4 (status date from one data file)
+- checkpoint_data: {"constraints":[],"next_action":{"command":"Merge after CI and review; then SHI-636 item 4 (status date from one data file)"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"python3 test_runner.py before (main 36049db) and after, cloud clone","exit_code":1,"freshness":"fresh","key_output":"both ran=165 passed=158 skipped=4 failed=3, same 3 failing tests and same inner failures (cloud env)","timestamp":"2026-11-28T17:24:16-05:00"}}
