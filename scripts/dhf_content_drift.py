@@ -6,7 +6,7 @@ This is a read-only reporter. It never edits files. Callers decide what to fix.
 Four drift classes are checked, matching the public-site sync contract:
 
   status      the `data-dhf-status` marker must be identical across every public
-              HTML page and must match the literal that test_runner.py asserts
+              HTML page and must match status_date in docs/dhf-public-status.json
   registry    every public HTML page must be registered in surfaces.json,
               repo-index.md, and the Visual Guides list in LIFECYCLE_SKILL_ROUTING.md
   bilingual   each EN/CN page pair should have comparable structure; a large
@@ -54,7 +54,7 @@ def public_html(docs: Path) -> list[Path]:
 
 
 def check_status(root: Path, docs: Path) -> tuple[list[dict], str | None]:
-    """All public pages must carry one identical status marker, matching the test."""
+    """All public pages must carry one identical status marker, matching docs/dhf-public-status.json."""
     findings: list[dict] = []
     markers: dict[str, str] = {}
     for page in public_html(docs):
@@ -76,20 +76,20 @@ def check_status(root: Path, docs: Path) -> tuple[list[dict], str | None]:
                 "fix": f"set data-dhf-status=\"{consensus}\" in docs/{name}",
             })
 
-    # The suite is split across test_runner.py and test_runner_parts/ (SHI-636).
-    runner_files = [root / "test_runner.py", *sorted((root / "test_runner_parts").glob("*.py"))]
-    runner_text = "\n".join(path.read_text(encoding="utf-8") for path in runner_files if path.is_file())
-    if runner_text:
-        expected = re.search(r"data-dhf-status=\\\"([0-9-]+)\\\"", runner_text)
-        if expected and expected.group(1) != consensus:
+    # The public status date lives in docs/dhf-public-status.json; the tests read it from there (SHI-636).
+    status_file = docs / "dhf-public-status.json"
+    if status_file.is_file():
+        try:
+            expected = json.loads(status_file.read_text(encoding="utf-8")).get("status_date")
+        except ValueError:
+            expected = None
+        if expected != consensus:
             findings.append({
                 "class": "status",
-                "key": "status:test-runner-literal",
+                "key": "status:data-file",
                 "severity": "high",
-                "detail": (
-                    f"test_runner.py asserts status {expected.group(1)} but pages carry {consensus}"
-                ),
-                "fix": "update the data-dhf-status literal in test_runner_parts/ to match the pages",
+                "detail": f"docs/dhf-public-status.json says {expected} but pages carry {consensus}",
+                "fix": "set status_date in docs/dhf-public-status.json to match the pages",
             })
     return findings, consensus
 
