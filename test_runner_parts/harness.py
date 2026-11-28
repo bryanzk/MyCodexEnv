@@ -3355,7 +3355,7 @@ def test_dhf_evidence_child_navigation_and_controlled_recovery_contract():
             require(targets, f"{name} page navigation has no targets")
             for target in targets:
                 require(text.count(f'id="{target}"') == 1, f"{name} page navigation target must exist once: {target}")
-            require(text.count('data-dhf-status="2026-11-27"') == 1,
+            require(text.count(DHF_STATUS_MARKER) == 1,
                     f"{name} must preserve the canonical DHF status attribute")
             require('href="./dhf-site-status.css?' in text,
                     f"{name} missing shared navigation stylesheet")

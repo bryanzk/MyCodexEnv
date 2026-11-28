@@ -1094,7 +1094,7 @@ def test_public_dhf_information_architecture():
     for path in current_public_paths:
         text = path.read_text(encoding="utf-8")
         require(
-            text.count('data-dhf-status="2026-11-27"') == 1,
+            text.count(DHF_STATUS_MARKER) == 1,
             f"{path.name} must preserve the canonical DHF status attribute",
         )
 
@@ -1384,8 +1384,8 @@ def test_dhf_public_truth_contract():
             public_pages.append((path, text))
     require(len(public_pages) == 50, "public truth contract requires the 50-page baseline")
     for path, text in public_pages:
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
-                f"{path.name} must carry the 2026-11-27 public status date exactly once")
+        require(text.count(DHF_STATUS_MARKER) == 1,
+                f"{path.name} must carry the {DHF_STATUS_DATE} public status date exactly once")
     internal_pattern = re.compile(r"(?:docs|scripts)/[A-Za-z0-9_./@*-]+|~/\.codex|test_runner\.py|harness_[a-z_]+\.py")
     for name in ["index.html", "index-en.html", "index-zh.html",
                  "delivery-harness-beginner-guide-en.html", "delivery-harness-beginner-guide-cn.html"]:
@@ -1528,7 +1528,7 @@ def test_public_dhf_architecture_status_alignment():
         text = path.read_text(encoding="utf-8")
         require('href="./dhf-site-status.css' in text,
                 f"public DHF page missing shared status styles: {filename}")
-        require('data-dhf-status="2026-11-27"' in text,
+        require(DHF_STATUS_MARKER in text,
                 f"public DHF page missing current status marker: {filename}")
         expected_status = (
             "./dhf-architecture-status-en.html"
@@ -1682,7 +1682,7 @@ def test_dhf_memory_map_bilingual_information_architecture():
                 f"{path.name} must mark Memory Map as current")
         require(f'href="{expected[language]["twin"]}"' in nav_match.group(1),
                 f"{path.name} missing language twin")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{path.name} must preserve the canonical DHF status attribute")
         require(text.count(f'data-dhf-memory-map-language="{language}"') == 1,
                 f"{path.name} missing language marker")
@@ -1759,7 +1759,7 @@ def test_dhf_value_evidence_information_architecture():
         for section in ["value", "ladder", "evolution", "controls", "cases", "recovery", "boundaries"]:
             require(f'data-dhf-evidence-section="{section}"' in text,
                     f"{filename} missing Evidence section: {section}")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{filename} must preserve the current DHF status attribute")
 
     evidence_pairs = [
@@ -1793,9 +1793,9 @@ def test_dhf_value_evidence_information_architecture():
                 f"English Evidence page missing Chinese twin: {english_name}")
         require(f'href="./{english_name}"' in chinese_text,
                 f"Chinese Evidence page missing English twin: {chinese_name}")
-        require(english_text.count('data-dhf-status="2026-11-27"') == 1,
+        require(english_text.count(DHF_STATUS_MARKER) == 1,
                 f"English Evidence page must preserve status: {english_name}")
-        require(chinese_text.count('data-dhf-status="2026-11-27"') == 1,
+        require(chinese_text.count(DHF_STATUS_MARKER) == 1,
                 f"Chinese Evidence page must preserve status: {chinese_name}")
 
     english_children = [english for english, _ in evidence_pairs]
@@ -1965,7 +1965,7 @@ def test_dhf_evidence_wave1_bilingual_information_architecture():
             (chinese_name, english_name, "dhf-value-evidence-cn.html"),
         ]:
             text = (docs / name).read_text(encoding="utf-8")
-            require(text.count('data-dhf-status="2026-11-27"') == 1,
+            require(text.count(DHF_STATUS_MARKER) == 1,
                     f"{name} must preserve the public status byte value")
             require(text.count('class="dhf-nav"') == 1, f"{name} global navigation count")
             require_in_order(text, [f'id="{section}"' for section in contract["sections"]],
@@ -2008,7 +2008,7 @@ def test_dhf_evidence_wave2_bilingual_information_architecture():
                 f"{name} must retain seven PROTECT components")
         require(f'href="./{twin}"' in text, f"{name} bilingual twin link")
         require(f'href="./{hub}"' in text, f"{name} Evidence hub link")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{name} must preserve the public status byte value")
 
     safe_sections = ["overview", "controls", "cases", "claims"]
@@ -2027,7 +2027,7 @@ def test_dhf_evidence_wave2_bilingual_information_architecture():
             require(term in text, f"{name} missing SAFE control: {term}")
         require(f'href="./{twin}"' in text, f"{name} bilingual twin link")
         require(f'href="./{hub}"' in text, f"{name} Evidence hub link")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{name} must preserve the public status byte value")
     english_map = (docs / "dhf-case-safe-mapping-en.html").read_text(encoding="utf-8")
     chinese_map = (docs / "dhf-case-safe-mapping.html").read_text(encoding="utf-8")
@@ -2085,7 +2085,7 @@ def test_dhf_evidence_wave3_casebook_archive_and_information_architecture():
             require(text.count(f'id="{section}"') == 1,
                     f"{name} must expose exactly one #{section} fragment")
         require(text.count('class="dhf-nav"') == 1, f"{name} global navigation count")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{name} must preserve the public status byte value")
         require(f'href="./{twin}"' in text, f"{name} bilingual twin link")
     for name in ["dhf-examples-three-lenses-en.html", "dhf-examples-three-lenses.html"]:
@@ -2137,7 +2137,7 @@ def test_dhf_evidence_wave4_recovery_information_architecture():
         for section in incident_sections:
             require(text.count(f'id="{section}"') == 1,
                     f"{name} must expose exactly one #{section} fragment")
-        require(text.count('data-dhf-status="2026-11-27"') == 1,
+        require(text.count(DHF_STATUS_MARKER) == 1,
                 f"{name} must preserve the public status byte value")
         require(f'href="./{twin}"' in text, f"{name} bilingual twin link")
         for term in ["OWNER", "AGENT", "WRITER", "SAFE", "MISMATCH", "RETRY", "RESTORED", "EXECUTE"]:

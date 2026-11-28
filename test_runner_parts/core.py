@@ -4,6 +4,10 @@
 
 
 ROOT = Path(__file__).resolve().parent
+# The public status date lives in one data file; tests compare pages with it (SHI-636).
+DHF_PUBLIC_STATUS_FILE = ROOT / "docs" / "dhf-public-status.json"
+DHF_STATUS_DATE = json.loads(DHF_PUBLIC_STATUS_FILE.read_text(encoding="utf-8"))["status_date"]
+DHF_STATUS_MARKER = f'data-dhf-status="{DHF_STATUS_DATE}"'
 BOOTSTRAP = ROOT / "bootstrap.sh"
 SYNC = ROOT / "scripts" / "sync_codex_home.sh"
 SYNC_CLAUDE = ROOT / "scripts" / "sync_claude_home.sh"

@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: Merge after CI and review; then SHI-636 item 4 (status date from one data file)
+- next_safe_task: Merge after CI and review; SHI-636 ShipQ items need owner authorization
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-28T17:24:16-05:00 SHI-636: test_runner.py split into test_runner_parts/, loaded into one namespace; behavior unchanged
-- latest_verification: 2026-11-28T17:24:16-05:00 command=python3 test_runner.py before (main 36049db) and after, cloud clone; exit_code=1; key_output=both ran=165 passed=158 skipped=4 failed=3, same 3 failing tests and same inner failures (cloud env)
+- latest_checkpoint: 2026-11-28T17:30:33-05:00 SHI-636: public status date read from docs/dhf-public-status.json; tests compare pages with it
+- latest_verification: 2026-11-28T17:30:33-05:00 command=status tests; docs lane --changed docs/dhf-public-status.json; drift check with a mismatching date; exit_code=0; key_output=status tests PASS; lane selected 50/165, 50 passed; drift reports the mismatch, 0 findings when equal
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"Merge after CI and review; then SHI-636 item 4 (status date from one data file)"}
+- next_action: {"command":"Merge after CI and review; SHI-636 ShipQ items need owner authorization"}
 
 ## Archived State Log Entries
 
@@ -412,3 +412,27 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: Merge after CI and review; then SHI-636 item 4 (status date from one data file)
 - checkpoint_data: {"constraints":[],"next_action":{"command":"Merge after CI and review; then SHI-636 item 4 (status date from one data file)"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"python3 test_runner.py before (main 36049db) and after, cloud clone","exit_code":1,"freshness":"fresh","key_output":"both ran=165 passed=158 skipped=4 failed=3, same 3 failing tests and same inner failures (cloud env)","timestamp":"2026-11-28T17:24:16-05:00"}}
+
+### 2026-11-28T17:30:33-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-636: public status date read from docs/dhf-public-status.json; tests compare pages with it
+- git:
+  - branch: codex/shi-636-status-date-data-file-20261128
+  - latest_commit: 77b2bbd
+  - dirty_status: dirty
+  - dirty_count: 5
+- changed_surfaces:
+  - `docs/dhf-public-status.json`
+  - `test_runner_parts/core.py`
+  - `test_runner_parts/public_docs.py`
+  - `test_runner_parts/harness.py`
+  - `scripts/dhf_content_drift.py`
+- verification:
+  - command: `status tests; docs lane --changed docs/dhf-public-status.json; drift check with a mismatching date`
+  - exit_code: 0
+  - key_output: status tests PASS; lane selected 50/165, 50 passed; drift reports the mismatch, 0 findings when equal
+- blockers:
+  - none
+- next_safe_task: Merge after CI and review; SHI-636 ShipQ items need owner authorization
+- checkpoint_data: {"constraints":[],"next_action":{"command":"Merge after CI and review; SHI-636 ShipQ items need owner authorization"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"status tests; docs lane --changed docs/dhf-public-status.json; drift check with a mismatching date","exit_code":0,"freshness":"fresh","key_output":"status tests PASS; lane selected 50/165, 50 passed; drift reports the mismatch, 0 findings when equal","timestamp":"2026-11-28T17:30:33-05:00"}}
