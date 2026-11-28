@@ -1,6 +1,11 @@
 <!-- 修改本文件后需重新生成 HTML 版 -->
 # Lifecycle And Skill Routing
 
+> **Reference only (2026-11-28, SHI-635):** this map is optional reading, not a
+> contract. DHF defines gates (the conditions for moving to the next step), not
+> routes. Skills are chosen on demand. The specification is
+> [docs/dhf-spec.md](./dhf-spec.md).
+
 > **DHF_PUBLIC_STATUS_V1 · 2026-08-22:** This router documents the current
 > profile-aware source architecture. Source availability does not prove runtime
 > activation or publication. See the canonical status in

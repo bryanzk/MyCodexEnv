@@ -273,6 +273,8 @@
 - 宿主版本变化后，该宿主的全部探测回执失效。
 - 档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。
 - agent 不得设定档位。prompt 里的关键词不得改变档位。
+- 档位的落点：owner 在工作区里运行 `codex-task profile <档位>` 声明，记录由 `task_state` 保存。守卫和 DHF skill 读这条记录。提问前的 hook（`dhf_preprompt.py`）不决定档位；它目前由 owner 关闭。
+- DHF 只定义门（进入下一步的条件），不定义路（用哪个 skill）。skill 按需选择。`docs/LIFECYCLE_SKILL_ROUTING.md` 只是参考资料，不是合同，也不在必读清单里。
 - 三个档位启用的功能：light 只有 Restrict 的固定拦截；standard 目前与 light 相同；governed 另外启用 Position、Empower、Contain，并拦截「未识别」的写类调用。
 - governed 档下，没有 owner 声明的阶段时，写和删被拦截，读不受影响。拦截信息必须写明怎样声明。
 - owner 可以单独关闭某个宿主上的某个功能。被关闭的功能必须在状态报告里如实列出。不得把「已关闭」报告为「故障」，也不得报告为「正常」。
