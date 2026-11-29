@@ -73,12 +73,41 @@ class _TooManyExpansions(Exception):
     """A brace expression expands past the limit, so it cannot be checked whole."""
 
 
+def _sequence(body: str) -> list[str] | None:
+    """Items of a Bash sequence body such as `1..3`, `a..e` or `01..10..2`, or None."""
+    parts = body.split("..")
+    if len(parts) not in (2, 3):
+        return None
+    first, last = parts[0], parts[1]
+    step = 1
+    if len(parts) == 3:
+        try:
+            step = abs(int(parts[2])) or 1
+        except ValueError:
+            return None
+    if len(first) == 1 and len(last) == 1 and first.isalpha() and last.isalpha():
+        low, high = ord(first), ord(last)
+        span = range(low, high + 1, step) if low <= high else range(low, high - 1, -step)
+        if len(span) > _BRACE_LIMIT:
+            raise _TooManyExpansions(body)
+        return [chr(code) for code in span]
+    try:
+        low, high = int(first), int(last)
+    except ValueError:
+        return None
+    span = range(low, high + 1, step) if low <= high else range(low, high - 1, -step)
+    if len(span) > _BRACE_LIMIT:
+        raise _TooManyExpansions(body)
+    width = max(len(first), len(last)) if (first.lstrip("-").startswith("0") or last.lstrip("-").startswith("0")) else 0
+    return [str(number).zfill(width) if width else str(number) for number in span]
+
+
 def _brace_expansions(word: str) -> list[str]:
     """Bash brace expansion of one word, `a{b,c}d` -> `abd`, `acd`, nested too.
 
-    Only comma lists are expanded (sequences such as {1..3} cannot name a
-    protected path differently). Past the cap the word cannot be checked
-    whole, so _TooManyExpansions is raised and the caller fails closed.
+    Comma lists and sequences ({1..3}, {a..e}) are expanded. Past the cap the
+    word cannot be checked whole, so _TooManyExpansions is raised and the
+    caller fails closed.
     """
     results: list[str] = []
     pending = [word]
@@ -98,16 +127,24 @@ def _brace_expansions(word: str) -> list[str]:
                     if commas:
                         found = (start, commas, index)
                         break
+                    items = _sequence(current[start + 1 : index])
+                    if items is not None:
+                        found = (start, items, index)
+                        break
                     start = -1
             elif character == "," and depth == 1:
                 commas.append(index)
         if found is None:
             results.append(current)
             continue
-        start, commas, end = found
-        bounds = [start, *commas, end]
-        for left, right in zip(bounds, bounds[1:]):
-            pending.append(current[:start] + current[left + 1 : right] + current[end + 1 :])
+        start, inner, end = found
+        if inner and isinstance(inner[0], int):
+            bounds = [start, *inner, end]
+            pieces = [current[left + 1 : right] for left, right in zip(bounds, bounds[1:])]
+        else:
+            pieces = inner
+        for piece in pieces:
+            pending.append(current[:start] + piece + current[end + 1 :])
     return results
 
 
@@ -164,7 +201,7 @@ def _command_words(command) -> list[str]:
             words.append(word)
         words.extend(_shell_words(text))
     for word in list(words):
-        if "{" in word and "," in word:
+        if "{" in word and ("," in word or ".." in word):
             words.extend(_brace_expansions(word))
     for word in list(words):
         if "=" in word:
