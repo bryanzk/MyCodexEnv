@@ -54,6 +54,16 @@ type = "command"
 command = "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"
 statusMessage = "Recording session start for compaction ordinal"
 
+# Third SessionStart group, last so the [hooks.state] indexes above do not move.
+# It compares this file's DHF hook registration with the one the sync deployed
+# and reports a difference; it never blocks or repairs (SHI-634).
+[[hooks.SessionStart]]
+matcher = "startup"
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "/usr/bin/python3 ~/.codex/hooks/registration_check.py"
+statusMessage = "Checking DHF hook registration"
+
 [[hooks.UserPromptSubmit]]
 matcher = "*"
 [[hooks.UserPromptSubmit.hooks]]

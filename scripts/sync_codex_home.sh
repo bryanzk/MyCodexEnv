@@ -121,6 +121,18 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   exec python3 "${SCRIPT_DIR}/sync_dry_run.py" --repo-root "${REPO_ROOT}" --codex-home "${CODEX_HOME}" -- ${PASSTHROUGH_ARGS[@]+"${PASSTHROUGH_ARGS[@]}"}
 fi
 
+# Deployed hooks and runtime policy files carry the user immutable flag between
+# syncs (macOS; SHI-634). A sync clears it before it writes and sets it again on
+# exit, whatever the outcome. scripts/runtime_immutable.py is a no-op on Linux.
+RUNTIME_IMMUTABLE="${SCRIPT_DIR}/runtime_immutable.py"
+unlock_runtime_files() {
+  if ! python3 "${RUNTIME_IMMUTABLE}" unlock --codex-home "${CODEX_HOME}" >/dev/null; then
+    echo "cannot clear the immutable flag on ${CODEX_HOME} runtime files; run: python3 ${RUNTIME_IMMUTABLE} status --codex-home ${CODEX_HOME}" >&2
+    exit 1
+  fi
+  trap 'python3 "${RUNTIME_IMMUTABLE}" lock --codex-home "${CODEX_HOME}" >/dev/null || echo "warning: could not set the immutable flag on ${CODEX_HOME} runtime files" >&2' EXIT
+}
+
 preflight_source_attestation() {
   python3 - \
     "${REPO_ROOT}" \
@@ -665,6 +677,7 @@ PY
 }
 
 if [[ "${PROMOTE_HARNESS_GUARD}" == "true" ]]; then
+  unlock_runtime_files
   sync_harness_targets
   exit $?
 fi
@@ -1019,6 +1032,7 @@ PY
 then
   exit 75
 fi
+unlock_runtime_files
 
 # gstack was retired on 2026-11-27 (SHI-637). Sync no longer classifies an
 # external gstack or manages links to it; runtime gstack copies are left in place.

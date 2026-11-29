@@ -435,6 +435,27 @@ as an active control-plane file: structured writes, edits, patches, and deletes
 are blocked with `active_control_plane_mutation`; reads stay allowed. Change
 that file from a terminal or the Codex settings UI, not through an agent tool.
 
+Codex and the owner's hook toggles also write `config.toml`, so it cannot be
+made read-only. Instead `codex/hooks/registration_check.py`, registered in a
+third `SessionStart` group with matcher `startup`, compares the managed hooks it
+registers with `~/.codex/runtime/hook-registration.json` at every session start.
+That file is generated from the template (`scripts/hook_registration.py expected
+--template codex/config.template.toml --output codex/runtime/hook-registration.json
+--write`) and deployed with `runtime/`. A difference is reported to the session
+and recorded in `~/.codex/harness/registration-check.json`; nothing is blocked
+or repaired, and a hook the owner turned off still counts as registered. A
+match prints nothing.
+
+The deployed hooks (every file under `~/.codex/hooks/` except `__pycache__`)
+and the runtime policy files (`tool-policy.json`, `harness-scope.json`,
+`harness-guard-targets.json`, `hook-registration.json`, `action-registry.json`)
+should change only at promotion. On macOS the sync clears their user immutable
+flag when it starts and sets it again on exit, through
+`scripts/runtime_immutable.py`; `status` shows the current state. The owner can
+clear the flag by hand with `chflags nouchg`. `DHF_RUNTIME_IMMUTABLE=0` makes the
+lock a no-op; the dry-run preview never locks its sandbox copies. On Linux the
+helper changes nothing.
+
 Hooks run under the registered interpreter, `/usr/bin/python3`, which is Python
 3.9 on macOS. Every hook must start with `from __future__ import annotations`;
 `test_codex_hooks_run_on_registered_interpreter` imports each hook and runs the
@@ -489,12 +510,34 @@ never change the profile.
   the owner's first-message marker `任务模式: development` or from
   `codex-task declare development --reason <CODE>`.
 
-Governed block codes are `governed_write_without_phase`,
-`governed_phase_forbids_write`, `governed_write_outside_workspace`, and
-`governed_unrecognized_mutation`; the host shows a hint after the code.
+- `governed`, shell calls: a command whose text names a credential,
+  control-plane, or OS persistence path is blocked, directly, relative to the
+  call's working directory, or through a glob such as `~/.ssh/id_*`. The check
+  reads the text and does not know what the command does, so a read-only
+  command that names such a path is blocked too; the owner runs those in a
+  terminal. The other profiles never parse shell commands.
 
-Limits: the Guard still does not parse shell commands, so a shell write is not
-governed. `~/.codex/task-state/` is a control-plane directory, so an agent tool
+Governed block codes are `governed_write_without_phase`,
+`governed_phase_forbids_write`, `governed_write_outside_workspace`,
+`governed_unrecognized_mutation`, and `governed_command_names_protected_path`;
+the host shows a hint after the code. `tests/fixtures/guard_light_profile_decisions.json`
+records the light profile's decisions from before the shell rule, and
+`test_guard_light_profile_decisions_unchanged` replays them.
+
+Group grants follow `codex/runtime/action-registry.json`: pushing a feature
+branch and opening a PR form the `feature_delivery` group; merging into `main`
+is Level 1 and never grouped; digest approval and promotion are Level 2. The
+owner grants a group with a line of its own in a session message,
+`成组授权: feature_delivery` (`成组授权: none` withdraws it). Before acting on
+it, the agent runs `codex-task grant-check <action> --session-id <id>`; the
+session-start naming context names the id. Exit 0 means granted and appends a
+`group_grant_use` record to `~/.codex/task-state/audit.jsonl`; the grant is
+read from that session's own transcript, so it ends with the session. The
+governed profile refuses every group grant.
+
+Limits: outside the governed profile the Guard does not parse shell commands,
+so a shell write is not governed, and the governed text check misses a path
+assembled from variables or written inside a script. `~/.codex/task-state/` is a control-plane directory, so an agent tool
 cannot edit a declaration, but an agent shell can run `codex-task` itself. In
 this host Empower therefore leaves an audit trail in
 `~/.codex/task-state/audit.jsonl` and is not a hard boundary.

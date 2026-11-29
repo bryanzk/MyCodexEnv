@@ -390,6 +390,7 @@
         <li>档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。</li>
         <li>agent 不得设定档位。prompt 里的关键词不得改变档位。</li>
         <li>档位的落点：owner 在工作区里运行 <code>codex-task profile &lt;档位&gt; --reason &lt;原因代码&gt;</code> 声明（<code>--ttl</code> 可选，默认 8 小时），记录由 <code>task_state</code> 保存。守卫和 DHF skill 读这条记录。提问前的 hook（<code>dhf_preprompt.py</code>）不决定档位；它目前由 owner 关闭。</li>
+        <li>成组授权的落点：owner 在会话消息里单独写一行 <code>成组授权: &lt;组名&gt;</code>，多个组用逗号隔开，<code>成组授权: none</code> 撤回全部授权。组和组里的动作写在动作登记表 <code>codex/runtime/action-registry.json</code>。agent 依靠成组授权行动前运行 <code>codex-task grant-check &lt;动作&gt; --session-id &lt;会话 id&gt;</code>，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。</li>
         <li>DHF 只定义门（进入下一步的条件），不定义路（用哪个 skill）。skill 按需选择。<code>docs/LIFECYCLE_SKILL_ROUTING.md</code> 只是参考资料，不是合同，也不在必读清单里。</li>
         <li>三个档位启用的功能：light 只有 Restrict 的固定拦截；standard 目前与 light 相同；governed 另外启用 Position、Empower、Contain，并拦截「未识别」的写类调用。</li>
         <li>governed 档下，没有 owner 声明的阶段时，写和删被拦截，读不受影响。拦截信息必须写明怎样声明。</li>
@@ -418,9 +419,9 @@
       <p>本节记录规范已经规定、实现还没有做到的地方。每一条做到后，从本节删除。</p>
       <ul>
         <li>核心出错时拦截：崩溃这一种情形已实现，并已推广到运行时；在 Python 3.12 和 3.9.6 上通过测试，还没有在宿主里遇到过真实故障。超时和无法解析的返回由宿主决定，适配器无法自行保证。无法编译的文件不能执行这条规则。</li>
-        <li>「执行」类动作的缺口：不可改标志没有加；会话开始时的内容核对没有接上。现状是没有覆盖。</li>
-        <li>成组授权：现状是只靠文字，没有授权记录，也没有会话结束即失效的机制。</li>
-        <li>本仓库的动作登记表：现状是没有。</li>
+        <li>「执行」类动作的缺口：三个落点的源码已实现（SHI-641、SHI-634），尚未推广到运行时，也还没有宿主探测回执。不可改标志只在 macOS 上有效，owner 用 <code>chflags nouchg</code> 可以解除。会话开始时的核对只报告，不修复。命令文本检查只在 governed 档、只在 Codex 适配器上生效，它按文字匹配：用变量拼出的路径、脚本里写出的路径都查不出。</li>
+        <li>成组授权：源码已实现，尚未推广。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 <code>codex-task grant-check</code> 核对，每次使用写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。</li>
+        <li>本仓库的动作登记表：已建，见 <code>codex/runtime/action-registry.json</code>。除了 <code>codex-task grant-check</code>，没有别的程序读它。</li>
         <li>路径规范化：控制面文件、控制面目录和凭据文件是符号链接时，链接和它的目标都受保护（2026-11-27 起）。shell 启动文件是符号链接时，经链接写入被拦，直接写它的目标不被拦。</li>
         <li>Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明，但 agent 能在 shell 里自己运行声明命令。现状是只留审计，不是硬边界。</li>
         <li>「agent 不得设定档位」：与上一条相同，agent 能在 shell 里自己运行设定命令。</li>

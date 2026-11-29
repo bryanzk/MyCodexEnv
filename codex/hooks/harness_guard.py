@@ -281,6 +281,106 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
+_COMMAND_SEPARATORS = ";|&<>()`'\"\n\t "
+_GLOB_CHARACTERS = "*?["
+
+
+def _command_words(command) -> list[str]:
+    """Split a shell command into the words that could name a file.
+
+    `command` is the command string or an argv list; an argv element may itself
+    hold a whole command line (`bash -lc "..."`), so every element is split
+    again. Quoting is not interpreted on purpose: a quoted path still names the
+    file, and a parse error must not let a command through. `--opt=PATH` and
+    `NAME=PATH` contribute the part after the last "=" as well.
+    """
+    texts = [command] if isinstance(command, str) else [item for item in command if isinstance(item, str)] if isinstance(command, (list, tuple)) else []
+    words: list[str] = []
+    for text in texts:
+        word = ""
+        for character in text:
+            if character in _COMMAND_SEPARATORS:
+                if word:
+                    words.append(word)
+                word = ""
+            else:
+                word += character
+        if word:
+            words.append(word)
+    for word in list(words):
+        if "=" in word:
+            words.append(word.rsplit("=", 1)[1])
+    return [word for word in words if word]
+
+
+def _protected_path(path: str) -> bool:
+    return (
+        _is_credential_target(path)
+        or _is_control_plane_target(path)
+        or _is_persistence_target(path)
+    )
+
+
+def _glob_reaches_protected(pattern: str) -> bool:
+    """A glob such as ~/.ssh/id_* or <control root>/* names protected files
+    without spelling one. The pattern's literal directory decides: it is a
+    protected directory, or it holds a protected file the pattern matches."""
+    import fnmatch
+
+    first = min(pattern.index(character) for character in _GLOB_CHARACTERS if character in pattern)
+    directory = pattern[: pattern.rfind("/", 0, first) + 1] if "/" in pattern[:first] else ""
+    if not directory:
+        return False
+    if _same_path(directory.rstrip("/"), _HOME):
+        # A pattern directly under the home directory reaches the shell startup files.
+        return any(fnmatch.fnmatch(name, pattern[len(directory) :]) for name in SHELL_STARTUP_FILES)
+    root = directory.rstrip("/") or "/"
+    if _same_path(root, _ETC):
+        return any(fnmatch.fnmatch(name, pattern[len(directory) :]) for name in SYSTEM_SHELL_STARTUP_FILES)
+    if _same_path(root, os.path.join(_HOME, ".ssh")) or _protected_path(root):
+        return True
+    exact = _PROFILE["credential_files"] + _PROFILE["control_files"]
+    return any(
+        _same_path(os.path.dirname(target), root) and fnmatch.fnmatch(os.path.basename(target), pattern[len(directory) :])
+        for target in exact
+    )
+
+
+def command_names_protected_path(command, base: str | None = None) -> bool:
+    """True when a shell command's text names a credential, control-plane, or
+    OS persistence path, directly, relative to `base`, or through a glob.
+
+    This reads the command as text and does not know what the command does: a
+    read-only command that names a protected path matches too. That is why only
+    the governed profile uses it (docs/dhf-spec.md, section 8).
+    """
+    for word in _command_words(command):
+        lexical = _lexical_path(word, base)
+        if lexical is None:
+            continue
+        if any(character in lexical for character in _GLOB_CHARACTERS):
+            if _glob_reaches_protected(lexical):
+                return True
+            continue
+        parent, leaf = os.path.split(lexical)
+        for candidate in (lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)):
+            if _protected_path(candidate):
+                return True
+    return False
+
+
+def decide_command(command, governance=None, base: str | None = None) -> str:
+    """Return the reason code that blocks a shell command, or "" to let it through.
+
+    The default profile never parses shell commands. In the governed profile a
+    command whose text names a protected path is blocked (docs/dhf-spec.md,
+    section 8, governed profile).
+    """
+    if governance is None:
+        return ""
+    return "governed_command_names_protected_path" if command_names_protected_path(command, base) else ""
+
+
 def _receipt_text(value):
     return value[:RECEIPT_TEXT_LIMIT] if isinstance(value, str) else ""
 
@@ -456,6 +556,7 @@ _GOVERNED_HINTS = {
     "governed_phase_forbids_write": "the declared phase does not permit writes; declare development to write",
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in harness-scope.json",
     "governed_unrecognized_mutation": "the governed profile blocks write calls it cannot classify",
+    "governed_command_names_protected_path": "the governed profile blocks shell commands that name a credential, control-plane, or OS persistence path, even read-only ones; the owner runs such commands in a terminal",
 }
 _STATE = {"profile": "light", "phase": None}
 
@@ -639,9 +740,33 @@ def governance(payload: dict[str, object]) -> dict[str, object] | None:
     }
 
 
+def shell_command(payload: dict[str, object]) -> object:
+    """The command of a shell call, as a string or argv list, or None.
+
+    Any tool other than apply_patch that carries a command is a shell call:
+    Codex has named it shell, local_shell, exec_command, and Bash over time.
+    """
+    if tool_name(payload) == "apply_patch":
+        return None
+    data = tool_input(payload)
+    for source in (data, payload):
+        for key in ("command", "cmd"):
+            value = source.get(key)
+            if isinstance(value, str) or (isinstance(value, list) and value):
+                return value
+    return None
+
+
 def decision(payload: dict[str, object]) -> dict[str, str]:
     touches = structured_action(payload)
     if touches is None:
+        command = shell_command(payload)
+        if command is not None and tool_name(payload) not in MUTATION_TOOLS:
+            # Shell commands are parsed only in the governed profile, and only for protected paths.
+            governed = governance(payload)
+            base = tool_input(payload).get("workdir") or tool_input(payload).get("cwd") or payload.get("cwd")
+            reason_code = decide_command(command, governed, _lexical_path(base) if isinstance(base, str) else None)
+            return block(reason_code) if reason_code else {}
         # A write call the adapter cannot parse is only recorded, except in the governed profile.
         if tool_name(payload) in MUTATION_TOOLS and governance(payload) is not None:
             return block("governed_unrecognized_mutation")

@@ -15,9 +15,11 @@ import re
 import shlex
 import shutil
 import socket
+import stat
 import statistics
 import sys
 import tempfile
+import types
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from datetime import datetime
@@ -110,6 +112,8 @@ TESTS = [
     test_skill_governance_audit_cli,
     test_skill_governance_freeze_review_policy_doc,
     test_hook_registration_single_source,
+    test_session_start_registration_check,
+    test_codex_task_group_grant_check,
     test_dhf_dispatcher_global_registration_and_hook_order,
     test_dhf_dispatcher_malformed_payloads_continue_only,
     test_dhf_dispatcher_runtime_errors_fail_open,
@@ -132,6 +136,9 @@ TESTS = [
     test_dhf_conformance_table_and_version_rule,
     test_status_reports_unrecognized_guard_calls,
     test_harness_guard_governed_profile,
+    test_runtime_immutable_flags,
+    test_harness_guard_governed_command_rule,
+    test_guard_light_profile_decisions_unchanged,
     test_guard_core_is_host_neutral_and_bundled,
     test_claude_code_guard_adapter,
     test_harness_guard_fault_blocks_mutations,
