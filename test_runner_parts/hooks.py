@@ -1015,6 +1015,16 @@ def test_session_start_registration_check():
         output, receipt = session_start()
         require(output is None and receipt["status"] == "match", f"a hook the owner turned off is still registered: {receipt}")
 
+        guard_group = '[[hooks.PreToolUse]]\nmatcher = "*"\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"\n'
+        require(guard_group in template, "test fixture must find the Guard group in the template")
+        write(home / "config.toml", template.replace(guard_group, guard_group.replace('matcher = "*"', 'matcher = "never_matches"')))
+        output, receipt = session_start()
+        require(receipt["status"] == "mismatch" and "PreToolUse" in receipt["matchers"] and output is not None
+                and "matcher changed on PreToolUse" in output["hookSpecificOutput"]["additionalContext"],
+                f"a Guard whose matcher no longer fires must be reported: {receipt}")
+        require(module.managed_matchers(module._hook_groups_by_line(quoted)) == module.managed_matchers(module.hook_groups(template)),
+                "the Python 3.9 line scan must read matchers like tomllib does")
+
         guard_block = '[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"\n'
         require(guard_block in template, "test fixture must find the Guard registration in the template")
         write(home / "config.toml", template.replace(guard_block, "") + '\n[[hooks.PostToolUse]]\nmatcher = "*"\n[[hooks.PostToolUse.hooks]]\ntype = "command"\ncommand = "/bin/sh ~/.codex/hooks/extra.sh"\n')

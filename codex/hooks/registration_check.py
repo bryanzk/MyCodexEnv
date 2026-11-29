@@ -29,6 +29,7 @@ _PART = r'(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*")'
 _EVENT_HEADER = re.compile(r"^\[\[\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\]\]\s*(?:#.*)?$")
 _HOOK_HEADER = re.compile(r"^\[\[\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\]\]\s*(?:#.*)?$")
 _COMMAND = re.compile(r'^(?:command|"command")\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?$')
+_MATCHER = re.compile(r'^(?:matcher|"matcher")\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?$')
 
 
 def _key(part: str) -> str:
@@ -36,7 +37,12 @@ def _key(part: str) -> str:
 
 
 def hook_commands(config_text: str) -> dict:
-    """Return event -> groups -> commands in file order.
+    """Return event -> groups -> commands in file order."""
+    return {event: [group["commands"] for group in groups] for event, groups in hook_groups(config_text).items()}
+
+
+def hook_groups(config_text: str) -> dict:
+    """Return event -> groups, each {"matcher": str or None, "commands": [...]}, in file order.
 
     With tomllib (Python 3.11+) the parsed TOML decides, so every valid
     spelling counts. The registered interpreter is Python 3.9, so the line scan
@@ -58,34 +64,49 @@ def hook_commands(config_text: str) -> dict:
                 if not isinstance(groups, list):
                     continue
                 events[event] = [
-                    [hook["command"] for hook in group.get("hooks", []) if isinstance(hook, dict) and isinstance(hook.get("command"), str)]
+                    {
+                        "matcher": group.get("matcher") if isinstance(group.get("matcher"), str) else None,
+                        "commands": [hook["command"] for hook in group.get("hooks", []) if isinstance(hook, dict) and isinstance(hook.get("command"), str)],
+                    }
                     for group in groups
                     if isinstance(group, dict)
                 ]
             return events
-    return _hook_commands_by_line(config_text)
+    return _hook_groups_by_line(config_text)
 
 
 def _hook_commands_by_line(config_text: str) -> dict:
+    return {event: [group["commands"] for group in groups] for event, groups in _hook_groups_by_line(config_text).items()}
+
+
+def _hook_groups_by_line(config_text: str) -> dict:
     events: dict = {}
     current = None
+    group = None
     for raw in config_text.splitlines():
         line = raw.strip()
         hook = _HOOK_HEADER.match(line)
         if hook and _key(hook.group(1)) == "hooks" and _key(hook.group(3)) == "hooks":
             groups = events.setdefault(_key(hook.group(2)), [])
             if not groups:
-                groups.append([])
-            current = groups[-1]
+                groups.append({"matcher": None, "commands": []})
+            current = groups[-1]["commands"]
+            group = None
             continue
         event = _EVENT_HEADER.match(line)
         if event and _key(event.group(1)) == "hooks":
-            events.setdefault(_key(event.group(2)), []).append([])
+            group = {"matcher": None, "commands": []}
+            events.setdefault(_key(event.group(2)), []).append(group)
             current = None
             continue
         if line.startswith("["):
             current = None
+            group = None
             continue
+        if group is not None:
+            matcher = _MATCHER.match(line)
+            if matcher:
+                group["matcher"] = json.loads(matcher.group(1))
         if current is not None:
             command = _COMMAND.match(line)
             if command:
@@ -105,6 +126,16 @@ def managed_commands(events: dict) -> dict:
         if commands:
             managed[event] = commands
     return managed
+
+
+def managed_matchers(groups_by_event: dict) -> dict:
+    """event -> [[matcher, command], ...] for managed commands: the matcher decides whether the hook fires."""
+    pairs = {}
+    for event, groups in groups_by_event.items():
+        found = [[group["matcher"], command] for group in groups for command in group["commands"] if is_managed(command)]
+        if found:
+            pairs[event] = found
+    return pairs
 
 
 def compare(expected: dict, actual: dict) -> dict:
@@ -143,14 +174,24 @@ def check(home: str) -> dict:
         return {"status": "expectation_unreadable"}
     try:
         with open(os.path.join(home, "config.toml"), encoding="utf-8") as handle:
-            actual = managed_commands(hook_commands(handle.read()))
+            groups = hook_groups(handle.read())
+        actual = managed_commands({event: [group["commands"] for group in items] for event, items in groups.items()})
     except FileNotFoundError:
         return {"status": "config_missing", "missing": expected, "unexpected": {}}
     except (OSError, UnicodeDecodeError):
         return {"status": "config_unreadable"}
     difference = compare(expected, actual)
-    status = "mismatch" if difference["missing"] or difference["unexpected"] else "match"
-    return {"status": status, **difference}
+    matchers = {}
+    expected_matchers = document.get("matchers")
+    if isinstance(expected_matchers, dict):
+        actual_matchers = managed_matchers(groups)
+        for event, pairs in sorted(expected_matchers.items()):
+            have = {command: matcher for matcher, command in actual_matchers.get(event, [])}
+            changed = [f"{command} (expected {want!r}, found {have[command]!r})" for want, command in pairs if command in have and have[command] != want]
+            if changed:
+                matchers[event] = changed
+    status = "mismatch" if difference["missing"] or difference["unexpected"] or matchers else "match"
+    return {"status": status, **difference, "matchers": matchers}
 
 
 def _write_receipt(home: str, result: dict) -> None:
@@ -188,6 +229,8 @@ def render(result: dict) -> str:
         lines.append(f"- missing on {event}: " + ", ".join(commands))
     for event, commands in sorted(result.get("unexpected", {}).items()):
         lines.append(f"- not deployed by the sync, on {event}: " + ", ".join(commands))
+    for event, changes in sorted(result.get("matchers", {}).items()):
+        lines.append(f"- matcher changed on {event}: " + ", ".join(changes))
     return "\n".join(lines)
 
 
