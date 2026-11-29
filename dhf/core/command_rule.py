@@ -11,6 +11,7 @@ it; edit it here.
 from __future__ import annotations
 
 import fnmatch
+import glob
 import os
 
 _COMMAND_SEPARATORS = ";|&<>()`'\"\n\t "
@@ -65,6 +66,7 @@ def _shell_words(text: str) -> list[str]:
 
 
 _BRACE_LIMIT = 256
+_GLOB_MATCH_LIMIT = 1024
 
 
 class _TooManyExpansions(Exception):
@@ -240,6 +242,12 @@ def command_names_protected_path(command, base, core) -> bool:
             resolved = os.path.join(os.path.realpath(prefix), *components[fixed:])
             if _glob_reaches_protected(lexical, core) or _glob_reaches_protected(resolved, core):
                 return True
+            # What the glob matches on disk right now, through any symlink in it.
+            for count, match in enumerate(glob.iglob(lexical, recursive=False)):
+                if count >= _GLOB_MATCH_LIMIT:
+                    return True  # too many matches to check: fail closed
+                if core["_protected_path"](match) or core["_protected_path"](os.path.realpath(match)):
+                    return True
             continue
         parent, leaf = os.path.split(lexical)
         for candidate in (lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)):

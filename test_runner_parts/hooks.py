@@ -1065,6 +1065,7 @@ def test_harness_guard_governed_command_rule():
             "cat ~/.s?h/id_ed25519",
             f"cat {home.parent}/.co?ex/hooks/harness_guard.py",
             f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
+            f"cat {tmp_path}/codex-ali[a]s/runtime/tool-policy.json",
             "cat ~/.AWS/cred*",
             "cat ~/.aws/{credentials,config}",
             "cat ~/{.aws/credentials,.netrc}",
@@ -1172,7 +1173,7 @@ def test_guard_core_is_host_neutral_and_bundled():
     for word in ("codex", "claude", "apply_patch", "tool_input", "pretooluse", "hooks.json", "config.toml"):
         require(word not in rule.lower(), f"dhf/core/command_rule.py must stay host-neutral; found {word!r}")
     rule_imports = sorted(alias.name for node in ast.parse(rule, feature_version=(3, 9)).body if isinstance(node, ast.Import) for alias in node.names)
-    require(rule_imports == ["fnmatch", "os"], f"the command rule uses the standard library only: {rule_imports}")
+    require(rule_imports == ["fnmatch", "glob", "os"], f"the command rule uses the standard library only: {rule_imports}")
     require((ROOT / "codex" / "hooks" / "guard_command_rule.py").read_bytes() == rule.encode("utf-8"),
             "codex/hooks/guard_command_rule.py must be an exact copy of dhf/core/command_rule.py")
     tree = ast.parse(core, filename=str(core_path), feature_version=(3, 9))
