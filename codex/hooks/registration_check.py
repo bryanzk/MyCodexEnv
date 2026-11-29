@@ -25,28 +25,63 @@ import time
 MANAGED_HOOK_DIR = "/.codex/hooks/"
 EXPECTED_NAME = "hook-registration.json"
 RECEIPT_NAME = "registration-check.json"
-_EVENT_HEADER = re.compile(r"^\[\[hooks\.([A-Za-z]+)\]\]\s*(?:#.*)?$")
-_HOOK_HEADER = re.compile(r"^\[\[hooks\.([A-Za-z]+)\.hooks\]\]\s*(?:#.*)?$")
-_COMMAND = re.compile(r'^command\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?$')
+_PART = r'(?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*")'
+_EVENT_HEADER = re.compile(r"^\[\[\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\]\]\s*(?:#.*)?$")
+_HOOK_HEADER = re.compile(r"^\[\[\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\.\s*(" + _PART + r")\s*\]\]\s*(?:#.*)?$")
+_COMMAND = re.compile(r'^(?:command|"command")\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?$')
+
+
+def _key(part: str) -> str:
+    return json.loads(part) if part.startswith('"') else part
 
 
 def hook_commands(config_text: str) -> dict:
-    """Return event -> groups -> commands in file order."""
+    """Return event -> groups -> commands in file order.
+
+    With tomllib (Python 3.11+) the parsed TOML decides, so every valid
+    spelling counts. The registered interpreter is Python 3.9, so the line scan
+    also reads the spellings the sync writes: bare or quoted table and key
+    names (`[["hooks"."SessionStart"]]`, `"command" = ...`).
+    """
+    try:
+        import tomllib
+    except ImportError:
+        tomllib = None
+    if tomllib is not None:
+        try:
+            hooks = tomllib.loads(config_text).get("hooks", {})
+        except tomllib.TOMLDecodeError:
+            hooks = None
+        if isinstance(hooks, dict):
+            events = {}
+            for event, groups in hooks.items():
+                if not isinstance(groups, list):
+                    continue
+                events[event] = [
+                    [hook["command"] for hook in group.get("hooks", []) if isinstance(hook, dict) and isinstance(hook.get("command"), str)]
+                    for group in groups
+                    if isinstance(group, dict)
+                ]
+            return events
+    return _hook_commands_by_line(config_text)
+
+
+def _hook_commands_by_line(config_text: str) -> dict:
     events: dict = {}
     current = None
     for raw in config_text.splitlines():
         line = raw.strip()
-        event = _EVENT_HEADER.match(line)
-        if event:
-            events.setdefault(event.group(1), []).append([])
-            current = None
-            continue
         hook = _HOOK_HEADER.match(line)
-        if hook:
-            groups = events.setdefault(hook.group(1), [])
+        if hook and _key(hook.group(1)) == "hooks" and _key(hook.group(3)) == "hooks":
+            groups = events.setdefault(_key(hook.group(2)), [])
             if not groups:
                 groups.append([])
             current = groups[-1]
+            continue
+        event = _EVENT_HEADER.match(line)
+        if event and _key(event.group(1)) == "hooks":
+            events.setdefault(_key(event.group(2)), []).append([])
+            current = None
             continue
         if line.startswith("["):
             current = None

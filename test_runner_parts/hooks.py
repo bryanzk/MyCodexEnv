@@ -980,6 +980,36 @@ def test_session_start_registration_check():
         output, receipt = session_start()
         require(output is None and receipt["status"] == "match", f"a matching registration prints nothing: {output} {receipt}")
 
+        # The sync's parsed-merge fallback writes quoted table and key names.
+        import tomllib
+
+        def emit(path, table, lines):
+            for key, value in table.items():
+                if not isinstance(value, (dict, list)) or (isinstance(value, list) and not all(isinstance(item, dict) for item in value)):
+                    lines.append(f"{json.dumps(key)} = {json.dumps(value)}")
+            for key, value in table.items():
+                name = ".".join(json.dumps(part) for part in path + (key,))
+                if isinstance(value, dict):
+                    lines.extend(["", f"[{name}]"])
+                    emit(path + (key,), value, lines)
+                elif isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+                    for element in value:
+                        lines.extend(["", f"[[{name}]]"])
+                        emit(path + (key,), element, lines)
+
+        quoted_lines = []
+        emit((), {"hooks": tomllib.loads(template)["hooks"]}, quoted_lines)
+        quoted = "\n".join(quoted_lines) + "\n"
+        require('[["hooks"."SessionStart"]]' in quoted and '"command" = ' in quoted, "fixture must use the quoted spelling")
+        write(home / "config.toml", quoted)
+        output, receipt = session_start()
+        require(output is None and receipt["status"] == "match", f"the quoted spelling the sync writes must match: {receipt}")
+        spec = importlib.util.spec_from_file_location("registration_check_under_test", check)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        require(module.managed_commands(module._hook_commands_by_line(quoted)) == module.managed_commands(module.hook_commands(template)),
+                "the Python 3.9 line scan must read the quoted spelling like tomllib does")
+
         toggled = template + '\n[hooks.state."' + str(home / "config.toml") + ':pre_tool_use:0:0"]\nenabled = false\n'
         write(home / "config.toml", toggled)
         output, receipt = session_start()
