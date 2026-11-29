@@ -152,11 +152,13 @@ PY
 }
 
 unlock_runtime_files() {
+  # The relock trap comes first: an unlock that fails half way still relocks
+  # the files it already cleared.
+  trap 'python3 "${RUNTIME_IMMUTABLE}" lock --codex-home "${CODEX_HOME}" >/dev/null || echo "warning: could not set the immutable flag on ${CODEX_HOME} runtime files" >&2' EXIT
   if ! python3 "${RUNTIME_IMMUTABLE}" unlock --codex-home "${CODEX_HOME}" >/dev/null; then
     echo "cannot clear the immutable flag on ${CODEX_HOME} runtime files; run: python3 ${RUNTIME_IMMUTABLE} status --codex-home ${CODEX_HOME}" >&2
     exit 1
   fi
-  trap 'python3 "${RUNTIME_IMMUTABLE}" lock --codex-home "${CODEX_HOME}" >/dev/null || echo "warning: could not set the immutable flag on ${CODEX_HOME} runtime files" >&2' EXIT
 }
 
 preflight_source_attestation() {

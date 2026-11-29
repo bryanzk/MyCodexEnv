@@ -1066,6 +1066,8 @@ def test_harness_guard_governed_command_rule():
             f"cat {home.parent}/.co?ex/hooks/harness_guard.py",
             f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
             "cat ~/.AWS/cred*",
+            "cat ~/.aws/{credentials,config}",
+            "cat ~/{.aws/credentials,.netrc}",
             'cat "$CODEX_HOME"/config.toml',
             'cat ~/.aws/"credentials"',
             "cat \"${HOME}\"/'.netrc'",

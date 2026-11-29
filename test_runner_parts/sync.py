@@ -2194,6 +2194,9 @@ def _check_runtime_immutable_flags(helper_path):
     sync_text = SYNC.read_text(encoding="utf-8")
     require(sync_text.index("\nunlock_runtime_files\n") < sync_text.index('rsync_runtime_dir "${REPO_ROOT}/codex/hooks"'),
             "the sync must clear the flags before it writes hooks")
+    unlock_fn = sync_text[sync_text.index("unlock_runtime_files() {"):]
+    require(unlock_fn.index("trap 'python3") < unlock_fn.index('"${RUNTIME_IMMUTABLE}" unlock'),
+            "the relock trap must be registered before the unlock starts")
     require("trap 'python3 \"${RUNTIME_IMMUTABLE}\" lock" in sync_text,
             "the sync must set the flags again on exit")
     promote = sync_text[sync_text.index('if [[ "${PROMOTE_HARNESS_GUARD}" == "true" ]]; then'):]

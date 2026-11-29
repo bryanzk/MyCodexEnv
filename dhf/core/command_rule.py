@@ -64,6 +64,45 @@ def _shell_words(text: str) -> list[str]:
     return words
 
 
+_BRACE_LIMIT = 256
+
+
+def _brace_expansions(word: str) -> list[str]:
+    """Bash brace expansion of one word, `a{b,c}d` -> `abd`, `acd`, nested too.
+
+    Only comma lists are expanded (sequences such as {1..3} cannot name a
+    protected path differently). The result is capped; past the cap the
+    expansions found so far are returned with the word itself.
+    """
+    results: list[str] = []
+    pending = [word]
+    while pending and len(results) < _BRACE_LIMIT:
+        current = pending.pop()
+        depth, start, commas, found = 0, -1, [], None
+        for index, character in enumerate(current):
+            if character == "{":
+                if depth == 0:
+                    start, commas = index, []
+                depth += 1
+            elif character == "}" and depth:
+                depth -= 1
+                if depth == 0:
+                    if commas:
+                        found = (start, commas, index)
+                        break
+                    start = -1
+            elif character == "," and depth == 1:
+                commas.append(index)
+        if found is None:
+            results.append(current)
+            continue
+        start, commas, end = found
+        bounds = [start, *commas, end]
+        for left, right in zip(bounds, bounds[1:]):
+            pending.append(current[:start] + current[left + 1 : right] + current[end + 1 :])
+    return results if word in results or not pending else results + [word]
+
+
 def _command_words(command) -> list[str]:
     """Split a shell command into the words that could name a file.
 
@@ -71,7 +110,8 @@ def _command_words(command) -> list[str]:
     readings, all kept: the text split at every separator, quote, and blank;
     the text of each quoted span whole, so a path with a blank still counts;
     the words a shell would build, where `"$HOME"/.netrc` is one word; and
-    each argv element whole. An argv element or a quoted span may itself
+    each argv element whole. A word with a comma brace list (`{a,b}`) adds its
+    expansions, as Bash would. An argv element or a quoted span may itself
     hold a command line (`bash -lc "..."`), so it is split again. A backslash
     keeps the next character inside the word. A parse error must not let a
     command through, so nothing here can fail. `--opt=PATH` and `NAME=PATH`
@@ -115,6 +155,9 @@ def _command_words(command) -> list[str]:
         if word:
             words.append(word)
         words.extend(_shell_words(text))
+    for word in list(words):
+        if "{" in word and "," in word:
+            words.extend(_brace_expansions(word))
     for word in list(words):
         if "=" in word:
             words.append(word.rsplit("=", 1)[1])
