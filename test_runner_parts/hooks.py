@@ -1067,6 +1067,7 @@ def test_harness_guard_governed_command_rule():
             f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
             f"cat {tmp_path}/codex-ali[a]s/runtime/tool-policy.json",
             f"cat {tmp_path}/policy-hardlink.json",
+            f"cat {tmp_path}/hooks-alias/../auth.json",
             f"cat {tmp_path}/policy-hardlin?.json",
             "cat ~/.AWS/cred*",
             "cat ~/.aws/{credentials,config}",
@@ -1106,6 +1107,8 @@ def test_harness_guard_governed_command_rule():
         os.symlink(home, tmp_path / "codex-alias")
         os.symlink(home, tmp_path / "codex alias")
         os.link(home / "runtime" / "tool-policy.json", tmp_path / "policy-hardlink.json")
+        (home / "hooks").mkdir(exist_ok=True)
+        os.symlink(home / "hooks", tmp_path / "hooks-alias")
         for command in protected + harmless:
             require(shell(command) == {}, f"without the governed profile no shell command is parsed: {command!r}")
 

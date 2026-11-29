@@ -287,7 +287,13 @@ def command_names_protected_path(command, base, core) -> bool:
                     return True
             continue
         parent, leaf = os.path.split(lexical)
-        for candidate in (lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)):
+        candidates = [lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)]
+        if ".." in word:
+            # _lexical_path folds ".." before any symlink is resolved, but the
+            # shell resolves `link/..` through the link: check that target too.
+            raw = os.path.expanduser(os.path.expandvars(word))
+            candidates.append(os.path.realpath(raw if os.path.isabs(raw) else os.path.join(base or os.getcwd(), raw)))
+        for candidate in candidates:
             # check_inode: a hard link to a protected file is the same file, as for structured calls.
             if core["_protected_path"](candidate, check_inode=True):
                 return True
