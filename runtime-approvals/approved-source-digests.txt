@@ -48,3 +48,4 @@ sha256:1667eefd7db8ce39b30ca9d116e704aabe0588c686cf516392d6cd07069a399c  SHI-637
 sha256:5a6baf4efec82dc6018fd2b48f754651a2e5d08c6236808694238f678a4ea6be  SHI-637 retire Sepia, ccwf and gstack; DHF routes to existing skills
 sha256:caca9a75bdce73792927ebbefce4d89f43ad87d19b16005abc155ba57e6caa65  SHI-633 count compactions from host PostCompact events
 sha256:60edf62bb33a993b770b6c355b48149204c4a357debf50bf20d1768960e64892  SHI-641/634 governed shell rule, registration check, group grants, immutable flags
+sha256:369ef71e2b03c3a87600a77eaacd4bba484a2e626667bcd01929c61554aac87c  SHI-641/634 review fixes: ssh glob scope, registration repair path
