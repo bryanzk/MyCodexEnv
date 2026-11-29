@@ -252,13 +252,58 @@ _COMMAND_SEPARATORS = ";|&<>()`'\"\n\t "
 _GLOB_CHARACTERS = "*?["
 
 
+def _shell_words(text: str) -> list[str]:
+    """The words a POSIX shell would build: adjacent quoted and unquoted pieces
+    join into one word; blanks and operators outside quotes separate words. An
+    unterminated quote ends the word instead of failing."""
+    words: list[str] = []
+    word = ""
+    started = False
+    quote = ""
+    index = 0
+    while index < len(text):
+        character = text[index]
+        if quote == "'":
+            if character == "'":
+                quote = ""
+            else:
+                word += character
+        elif quote == '"':
+            if character == '"':
+                quote = ""
+            elif character == "\\" and index + 1 < len(text) and text[index + 1] in '"\\$`':
+                index += 1
+                word += text[index]
+            else:
+                word += character
+        elif character in "'\"":
+            quote = character
+            started = True
+        elif character == "\\" and index + 1 < len(text):
+            index += 1
+            word += text[index]
+            started = True
+        elif character in ";|&<>()` \t\n":
+            if word or started:
+                words.append(word)
+            word, started = "", False
+        else:
+            word += character
+            started = True
+        index += 1
+    if word:
+        words.append(word)
+    return words
+
+
 def _command_words(command) -> list[str]:
     """Split a shell command into the words that could name a file.
 
-    `command` is the command string or an argv list. Words come from three
+    `command` is the command string or an argv list. Words come from four
     readings, all kept: the text split at every separator, quote, and blank;
     the text of each quoted span whole, so a path with a blank still counts;
-    and each argv element whole. An argv element or a quoted span may itself
+    the words a shell would build, where `"$HOME"/.netrc` is one word; and
+    each argv element whole. An argv element or a quoted span may itself
     hold a command line (`bash -lc "..."`), so it is split again. A backslash
     keeps the next character inside the word. A parse error must not let a
     command through, so nothing here can fail. `--opt=PATH` and `NAME=PATH`
@@ -301,6 +346,7 @@ def _command_words(command) -> list[str]:
                 word += character
         if word:
             words.append(word)
+        words.extend(_shell_words(text))
     for word in list(words):
         if "=" in word:
             words.append(word.rsplit("=", 1)[1])
