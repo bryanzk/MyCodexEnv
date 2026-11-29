@@ -1038,6 +1038,8 @@ def test_harness_guard_governed_command_rule():
             'cat "$CODEX_HOME"/config.toml',
             'cat ~/.aws/"credentials"',
             "cat \"${HOME}\"/'.netrc'",
+            "cat ~/.aws/cred\\\nentials",
+            "cat \"$HOME/.aws/cred\\\nentials\"",
             "cat ~/.SSH/id_*",
             f'cat "{tmp_path}/codex alias/hooks/harness_guard.py"',
             ["cat", f"{tmp_path}/codex alias/hooks/harness_guard.py"],

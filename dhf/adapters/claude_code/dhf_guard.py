@@ -325,6 +325,8 @@ def _shell_words(text: str) -> list[str]:
         elif quote == '"':
             if character == '"':
                 quote = ""
+            elif character == "\\" and index + 1 < len(text) and text[index + 1] == "\n":
+                index += 1  # a line continuation disappears inside double quotes too
             elif character == "\\" and index + 1 < len(text) and text[index + 1] in '"\\$`':
                 index += 1
                 word += text[index]
@@ -335,7 +337,8 @@ def _shell_words(text: str) -> list[str]:
             started = True
         elif character == "\\" and index + 1 < len(text):
             index += 1
-            word += text[index]
+            if text[index] != "\n":  # a line continuation joins the two lines
+                word += text[index]
             started = True
         elif character in ";|&<>()` \t\n":
             if word or started:
