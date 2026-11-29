@@ -46,6 +46,7 @@ _PROFILE = {
     "credential_files": (),  # exact files that hold the host's own credentials
     "control_files": (),  # exact files of the harness control plane
     "control_roots": (),  # directories of the harness control plane
+    "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
 
 
@@ -64,12 +65,13 @@ def _resolved_too(paths) -> tuple[str, ...]:
     return tuple(result)
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=()) -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), command_rule_file="") -> None:
     _PROFILE["path_variables"] = tuple(path_variables)
     _PROFILE["root_aliases"] = tuple(root_aliases)
     _PROFILE["credential_files"] = _resolved_too(credential_files)
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = _resolved_too(control_roots)
+    _PROFILE["command_rule_file"] = command_rule_file
 
 
 def _lexical_path(raw: object, base: str | None = None) -> str | None:
@@ -248,114 +250,6 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
-_COMMAND_SEPARATORS = ";|&<>()`'\"\n\t "
-_GLOB_CHARACTERS = "*?["
-
-
-def _shell_words(text: str) -> list[str]:
-    """The words a POSIX shell would build: adjacent quoted and unquoted pieces
-    join into one word; blanks and operators outside quotes separate words. An
-    unterminated quote ends the word instead of failing."""
-    words: list[str] = []
-    word = ""
-    started = False
-    quote = ""
-    index = 0
-    while index < len(text):
-        character = text[index]
-        if quote == "'":
-            if character == "'":
-                quote = ""
-            else:
-                word += character
-        elif quote == '"':
-            if character == '"':
-                quote = ""
-            elif character == "\\" and index + 1 < len(text) and text[index + 1] == "\n":
-                index += 1  # a line continuation disappears inside double quotes too
-            elif character == "\\" and index + 1 < len(text) and text[index + 1] in '"\\$`':
-                index += 1
-                word += text[index]
-            else:
-                word += character
-        elif character in "'\"":
-            quote = character
-            started = True
-        elif character == "\\" and index + 1 < len(text):
-            index += 1
-            if text[index] != "\n":  # a line continuation joins the two lines
-                word += text[index]
-            started = True
-        elif character in ";|&<>()` \t\n":
-            if word or started:
-                words.append(word)
-            word, started = "", False
-        else:
-            word += character
-            started = True
-        index += 1
-    if word:
-        words.append(word)
-    return words
-
-
-def _command_words(command) -> list[str]:
-    """Split a shell command into the words that could name a file.
-
-    `command` is the command string or an argv list. Words come from four
-    readings, all kept: the text split at every separator, quote, and blank;
-    the text of each quoted span whole, so a path with a blank still counts;
-    the words a shell would build, where `"$HOME"/.netrc` is one word; and
-    each argv element whole. An argv element or a quoted span may itself
-    hold a command line (`bash -lc "..."`), so it is split again. A backslash
-    keeps the next character inside the word. A parse error must not let a
-    command through, so nothing here can fail. `--opt=PATH` and `NAME=PATH`
-    contribute the part after the last "=" as well.
-    """
-    if isinstance(command, str):
-        texts = [command]
-    elif isinstance(command, (list, tuple)):
-        texts = [item for item in command if isinstance(item, str)]
-    else:
-        texts = []
-    words: list[str] = list(texts) if isinstance(command, (list, tuple)) else []
-    pending = list(texts)
-    while pending:
-        text = pending.pop()
-        word = ""
-        quote = ""
-        span = ""
-        escaped = False
-        for character in text:
-            if quote:
-                if character == quote:
-                    words.append(span)
-                    pending.append(span)
-                    quote, span = "", ""
-                else:
-                    span += character
-            elif character in "'\"":
-                quote = character
-            if escaped:
-                word += character
-                escaped = False
-            elif character == "\\":
-                escaped = True
-            elif character in _COMMAND_SEPARATORS:
-                if word:
-                    words.append(word)
-                word = ""
-            else:
-                word += character
-        if word:
-            words.append(word)
-        words.extend(_shell_words(text))
-    for word in list(words):
-        if "=" in word:
-            words.append(word.rsplit("=", 1)[1])
-    return [word for word in words if word]
-
-
 def _protected_path(path: str) -> bool:
     return (
         _is_credential_target(path)
@@ -364,92 +258,29 @@ def _protected_path(path: str) -> bool:
     )
 
 
-def _glob_reaches_protected(pattern: str) -> bool:
-    """A glob such as ~/.ssh/id_* or ~/.[a]ws/credentials names protected files
-    without spelling one. The pattern is matched component by component: it
-    reaches a protected directory (or anything inside it) when its leading
-    components match that directory's, a private key when it can match one in
-    ~/.ssh, and a protected file when every component matches."""
-    import fnmatch
-
-    def parts(path):
-        return [part for part in path.split("/") if part]
-
-    def matches(pattern_parts, path_parts):
-        # Case-insensitive, as _same_path is: macOS volumes usually are.
-        return all(
-            fnmatch.fnmatchcase(path_part.casefold(), pattern_part.casefold())
-            for pattern_part, path_part in zip(pattern_parts, path_parts)
-        )
-
-    wanted = parts(pattern)
-    for root in _PROFILE["control_roots"] + _PERSISTENCE_ROOTS:
-        root_parts = parts(root)
-        if len(wanted) >= len(root_parts) and matches(wanted, root_parts):
-            return True
-    # In ~/.ssh only private keys are protected, as in _is_credential_target:
-    # a name starting with id_ and not ending in .pub, directly in that
-    # directory. The pattern is tried against common key names and the ones
-    # present there.
-    ssh = os.path.join(_HOME, ".ssh")
-    ssh_parts = parts(ssh)
-    if len(wanted) == len(ssh_parts) + 1 and matches(wanted, ssh_parts):
-        names = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"}
-        try:
-            names.update(name for name in os.listdir(ssh) if name.casefold().startswith("id_") and not name.casefold().endswith(".pub"))
-        except OSError:
-            pass
-        if any(fnmatch.fnmatchcase(name.casefold(), wanted[-1].casefold()) for name in names):
-            return True
-    exact = (
-        _PROFILE["credential_files"]
-        + _PROFILE["control_files"]
-        + (os.path.join(_HOME, ".aws", "credentials"), os.path.join(_HOME, ".netrc"))
-        + tuple(os.path.join(_HOME, name) for name in SHELL_STARTUP_FILES)
-        + tuple(os.path.join(_ETC, name) for name in SYSTEM_SHELL_STARTUP_FILES)
-    )
-    return any(len(parts(target)) == len(wanted) and matches(wanted, parts(target)) for target in exact)
-
-
-def command_names_protected_path(command, base: str | None = None) -> bool:
-    """True when a shell command's text names a credential, control-plane, or
-    OS persistence path, directly, relative to `base`, or through a glob.
-
-    This reads the command as text and does not know what the command does: a
-    read-only command that names a protected path matches too. That is why only
-    the governed profile uses it (docs/dhf-spec.md, section 8).
-    """
-    for word in _command_words(command):
-        lexical = _lexical_path(word, base)
-        if lexical is None:
-            continue
-        if any(character in lexical for character in _GLOB_CHARACTERS):
-            # The literal directories before the first wildcard may be a symlink
-            # into a protected place: match the pattern through them as well.
-            components = lexical.split("/")
-            fixed = next(index for index, part in enumerate(components) if any(character in part for character in _GLOB_CHARACTERS))
-            prefix = "/".join(components[:fixed]) or "/"
-            resolved = os.path.join(os.path.realpath(prefix), *components[fixed:])
-            if _glob_reaches_protected(lexical) or _glob_reaches_protected(resolved):
-                return True
-            continue
-        parent, leaf = os.path.split(lexical)
-        for candidate in (lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)):
-            if _protected_path(candidate):
-                return True
-    return False
-
-
 def decide_command(command, governance=None, base: str | None = None) -> str:
     """Return the reason code that blocks a shell command, or "" to let it through.
 
     The default profile never parses shell commands. In the governed profile a
     command whose text names a protected path is blocked (docs/dhf-spec.md,
-    section 8, governed profile).
+    section 8, governed profile). The text matching lives in the command-rule
+    module next to the adapter and is loaded only here, so a call outside the
+    governed profile does not pay for compiling it. When that module cannot be
+    loaded the command is blocked: a governed check that cannot run fails closed.
     """
     if governance is None:
         return ""
-    return "governed_command_names_protected_path" if command_names_protected_path(command, base) else ""
+    path = _PROFILE["command_rule_file"]
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("dhf_command_rule", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        hit = module.command_names_protected_path(command, base, globals())
+    except Exception:
+        return "governed_command_rule_unavailable"
+    return "governed_command_names_protected_path" if hit else ""
 
 
 def _receipt_text(value):

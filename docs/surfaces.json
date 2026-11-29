@@ -67,6 +67,11 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "dhf/core/command_rule.py",
+      "role": "host-neutral governed shell-command rule, loaded lazily by the Guard core",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "scripts/build_guard_bundle.py",
       "role": "inlines the Guard core into each host adapter and checks the copies are current",
       "audience": ["codex", "human"]
@@ -239,6 +244,11 @@
     {
       "path": "codex/hooks/registration_check.py",
       "role": "SessionStart check that reports DHF hook registration drift in config.toml without repairing it",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/guard_command_rule.py",
+      "role": "generated copy of dhf/core/command_rule.py that the Codex Guard loads for governed shell calls",
       "audience": ["runtime", "codex"]
     },
     {

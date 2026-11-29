@@ -520,11 +520,16 @@ never change the profile.
   call's working directory, or through a glob such as `~/.ssh/id_*`. The check
   reads the text and does not know what the command does, so a read-only
   command that names such a path is blocked too; the owner runs those in a
-  terminal. The other profiles never parse shell commands.
+  terminal. The other profiles never parse shell commands. The rule lives in
+  `dhf/core/command_rule.py` (copied to `codex/hooks/guard_command_rule.py`) and is
+  loaded only for these calls, so the hook does not compile it on every call;
+  if it cannot be loaded, governed shell calls are blocked with
+  `governed_command_rule_unavailable`.
 
 Governed block codes are `governed_write_without_phase`,
 `governed_phase_forbids_write`, `governed_write_outside_workspace`,
-`governed_unrecognized_mutation`, and `governed_command_names_protected_path`;
+`governed_unrecognized_mutation`, `governed_command_names_protected_path`, and
+`governed_command_rule_unavailable`;
 the host shows a hint after the code. `tests/fixtures/guard_light_profile_decisions.json`
 records the light profile's decisions from before the shell rule, and
 `test_guard_light_profile_decisions_unchanged` replays them.

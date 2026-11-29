@@ -1120,6 +1120,15 @@ def test_harness_guard_governed_command_rule():
         stored = "".join(path.read_text(encoding="utf-8") for path in (home / "harness").rglob("*.json*"))
         require("id_ed25519" not in stored and "auth.json" not in stored, "receipts and evidence must never store command text")
 
+        # Without the rule module next to it, a governed Guard fails closed for shell calls.
+        lone_dir = tmp_path / "lone-guard"
+        lone_dir.mkdir()
+        shutil.copy2(HARNESS_GUARD, lone_dir / "harness_guard.py")
+        shutil.copy2(ROOT / "codex" / "hooks" / "task_state.py", lone_dir / "task_state.py")
+        code, out, err = run_with_input([sys.executable, str(lone_dir / "harness_guard.py")],
+                                        json.dumps({"tool_name": "Bash", "cwd": str(workspace), "tool_input": {"command": "git status"}}), env=env)
+        require(code == 0 and reason(json.loads(out)) == "governed_command_rule_unavailable",
+                f"a governed Guard without guard_command_rule.py must block shell calls: {out} {err}")
         other = tmp_path / "other"
         (other / ".git").mkdir(parents=True)
         require(shell(f"cat {home / 'config.toml'}", cwd=other) == {}, "the governed profile is bound to its workspace")
@@ -1156,6 +1165,13 @@ def test_guard_core_is_host_neutral_and_bundled():
     lowered = core.lower()
     for word in ("codex", "claude", "apply_patch", "multi_edit", "tool_input", "pretooluse", "hooks.json", "config.toml"):
         require(word not in lowered, f"dhf/core/guard_core.py must stay host-neutral; found {word!r}")
+    rule = (ROOT / "dhf" / "core" / "command_rule.py").read_text(encoding="utf-8")
+    for word in ("codex", "claude", "apply_patch", "tool_input", "pretooluse", "hooks.json", "config.toml"):
+        require(word not in rule.lower(), f"dhf/core/command_rule.py must stay host-neutral; found {word!r}")
+    rule_imports = sorted(alias.name for node in ast.parse(rule, feature_version=(3, 9)).body if isinstance(node, ast.Import) for alias in node.names)
+    require(rule_imports == ["fnmatch", "os"], f"the command rule uses the standard library only: {rule_imports}")
+    require((ROOT / "codex" / "hooks" / "guard_command_rule.py").read_bytes() == rule.encode("utf-8"),
+            "codex/hooks/guard_command_rule.py must be an exact copy of dhf/core/command_rule.py")
     tree = ast.parse(core, filename=str(core_path), feature_version=(3, 9))
     top_imports = sorted(alias.name for node in tree.body if isinstance(node, ast.Import) for alias in node.names)
     require(top_imports == ["json", "os", "time"],
@@ -1177,11 +1193,16 @@ def test_guard_core_is_host_neutral_and_bundled():
         require(f"def {name}(" not in adapter_only, f"{name} belongs to the core, not to the Codex adapter")
     with tempfile.TemporaryDirectory() as tmp:
         stale_root = Path(tmp)
-        for relative in (build_guard_bundle.CORE, *build_guard_bundle.ADAPTERS):
+        copies = [path for pair in build_guard_bundle.MODULE_COPIES for path in pair]
+        for relative in (build_guard_bundle.CORE, *build_guard_bundle.ADAPTERS, *copies):
             write(stale_root / relative, (ROOT / relative).read_text(encoding="utf-8"))
+        require(build_guard_bundle.stale_adapters(stale_root) == [], "a fresh copy of the bundle must not be stale")
         write(stale_root / build_guard_bundle.CORE, core + "\n# drift\n")
         require(build_guard_bundle.stale_adapters(stale_root) == list(build_guard_bundle.ADAPTERS),
                 "a core change that is not re-inlined must be reported as stale")
+        source, copy = build_guard_bundle.MODULE_COPIES[0]
+        write(stale_root / source, (ROOT / source).read_text(encoding="utf-8") + "\n# drift\n")
+        require(copy in build_guard_bundle.stale_adapters(stale_root), "a changed command rule that is not copied must be reported as stale")
     print("[PASS] guard core is host-neutral and bundled into the Codex adapter")
 
 
