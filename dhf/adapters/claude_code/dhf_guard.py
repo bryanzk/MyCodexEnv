@@ -345,26 +345,26 @@ def _protected_path(path: str) -> bool:
 def _glob_reaches_protected(pattern: str) -> bool:
     """A glob such as ~/.ssh/id_* or <control root>/* names protected files
     without spelling one. The pattern's literal directory decides: it is a
-    protected directory, or it holds a protected file the pattern matches."""
+    protected directory, the private-key directory, or it holds a protected
+    file the pattern matches."""
     import fnmatch
 
     first = min(pattern.index(character) for character in _GLOB_CHARACTERS if character in pattern)
     directory = pattern[: pattern.rfind("/", 0, first) + 1] if "/" in pattern[:first] else ""
     if not directory:
         return False
-    if _same_path(directory.rstrip("/"), _HOME):
-        # A pattern directly under the home directory reaches the shell startup files.
-        return any(fnmatch.fnmatch(name, pattern[len(directory) :]) for name in SHELL_STARTUP_FILES)
     root = directory.rstrip("/") or "/"
-    if _same_path(root, _ETC):
-        return any(fnmatch.fnmatch(name, pattern[len(directory) :]) for name in SYSTEM_SHELL_STARTUP_FILES)
     if _same_path(root, os.path.join(_HOME, ".ssh")) or _protected_path(root):
         return True
-    exact = _PROFILE["credential_files"] + _PROFILE["control_files"]
-    return any(
-        _same_path(os.path.dirname(target), root) and fnmatch.fnmatch(os.path.basename(target), pattern[len(directory) :])
-        for target in exact
+    exact = (
+        _PROFILE["credential_files"]
+        + _PROFILE["control_files"]
+        + (os.path.join(_HOME, ".aws", "credentials"), os.path.join(_HOME, ".netrc"))
+        + tuple(os.path.join(_HOME, name) for name in SHELL_STARTUP_FILES)
+        + tuple(os.path.join(_ETC, name) for name in SYSTEM_SHELL_STARTUP_FILES)
     )
+    rest = pattern[len(directory) :]
+    return any(_same_path(os.path.dirname(target), root) and fnmatch.fnmatch(os.path.basename(target), rest) for target in exact)
 
 
 def command_names_protected_path(command, base: str | None = None) -> bool:
