@@ -8,7 +8,7 @@ agent runs, can rewrite or delete them in between. The owner can still clear
 the flag with `chflags nouchg`.
 
 Never applied to `config.toml`: Codex writes it, and so do the owner's hook
-toggles. Hooks run Python, which writes `__pycache__`; those directories are
+toggles. Symlinked hooks are locked at their destination. Hooks run Python, which writes `__pycache__`; those directories are
 left alone. On a platform without `os.chflags` (Linux) every command reports
 `unsupported` and changes nothing.
 
@@ -39,20 +39,28 @@ def supported() -> bool:
 
 
 def targets(home: Path) -> list[Path]:
-    """Regular files that are locked: everything under hooks/ except __pycache__, and the policy files."""
+    """Regular files that are locked: everything under hooks/ except __pycache__, and the policy files.
+
+    A symlinked hooks directory or file is followed: the Guard protects a link
+    and its destination alike, and the destination is what runs. config.toml is
+    never locked, also when a link resolves to it.
+    """
+    excluded = {os.path.realpath(home / "config.toml")}
     found: list[Path] = []
+
+    def add(path: Path) -> None:
+        real = Path(os.path.realpath(path))
+        if real.is_file() and str(real) not in excluded and real not in found:
+            found.append(real)
+
     hooks = home / "hooks"
-    if hooks.is_dir() and not hooks.is_symlink():
-        for directory, subdirectories, files in os.walk(hooks):
+    if hooks.is_dir():
+        for directory, subdirectories, files in os.walk(os.path.realpath(hooks)):
             subdirectories[:] = sorted(name for name in subdirectories if name not in SKIPPED_DIRECTORIES)
             for name in sorted(files):
-                path = Path(directory) / name
-                if path.is_file() and not path.is_symlink():
-                    found.append(path)
+                add(Path(directory) / name)
     for relative in POLICY_FILES:
-        path = home / relative
-        if path.is_file() and not path.is_symlink():
-            found.append(path)
+        add(home / relative)
     return found
 
 
@@ -91,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
                 try:
                     changed += set_locked(path, args.command == "lock")
                 except OSError as exc:
-                    failed.append(f"{path.relative_to(home)}: {exc.strerror}")
+                    failed.append(f"{path}: {exc.strerror}")
         locked = sum(1 for path in files if is_locked(path))
         result.update({"status": "failed" if failed else "ok", "changed": changed, "locked": locked, "failed": failed})
     if args.json:

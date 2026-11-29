@@ -289,19 +289,25 @@ def _protected_path(path: str) -> bool:
 
 
 def _glob_reaches_protected(pattern: str) -> bool:
-    """A glob such as ~/.ssh/id_* or <control root>/* names protected files
-    without spelling one. The pattern's literal directory decides: it is a
-    protected directory, the private-key directory, or it holds a protected
-    file the pattern matches."""
+    """A glob such as ~/.ssh/id_* or ~/.[a]ws/credentials names protected files
+    without spelling one. The pattern is matched component by component: it
+    reaches a protected directory (or anything inside it, or the private-key
+    directory) when its leading components match that directory's, and it
+    reaches a protected file when every component matches."""
     import fnmatch
 
-    first = min(pattern.index(character) for character in _GLOB_CHARACTERS if character in pattern)
-    directory = pattern[: pattern.rfind("/", 0, first) + 1] if "/" in pattern[:first] else ""
-    if not directory:
-        return False
-    root = directory.rstrip("/") or "/"
-    if _same_path(root, os.path.join(_HOME, ".ssh")) or _protected_path(root):
-        return True
+    def parts(path):
+        return [part for part in path.split("/") if part]
+
+    def matches(pattern_parts, path_parts):
+        return all(fnmatch.fnmatch(path_part, pattern_part) for pattern_part, path_part in zip(pattern_parts, path_parts))
+
+    wanted = parts(pattern)
+    roots = _PROFILE["control_roots"] + _PERSISTENCE_ROOTS + (os.path.join(_HOME, ".ssh"),)
+    for root in roots:
+        root_parts = parts(root)
+        if len(wanted) >= len(root_parts) and matches(wanted, root_parts):
+            return True
     exact = (
         _PROFILE["credential_files"]
         + _PROFILE["control_files"]
@@ -309,8 +315,7 @@ def _glob_reaches_protected(pattern: str) -> bool:
         + tuple(os.path.join(_HOME, name) for name in SHELL_STARTUP_FILES)
         + tuple(os.path.join(_ETC, name) for name in SYSTEM_SHELL_STARTUP_FILES)
     )
-    rest = pattern[len(directory) :]
-    return any(_same_path(os.path.dirname(target), root) and fnmatch.fnmatch(os.path.basename(target), rest) for target in exact)
+    return any(len(parts(target)) == len(wanted) and matches(wanted, parts(target)) for target in exact)
 
 
 def command_names_protected_path(command, base: str | None = None) -> bool:

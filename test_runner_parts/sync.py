@@ -2123,9 +2123,16 @@ def test_runtime_immutable_flags():
                          "runtime/tool-policy.json", "runtime/action-registry.json", "runtime/evidence.schema.json", "config.toml"):
             write(home / relative, "x")
         os.symlink(home / "config.toml", home / "hooks" / "link.toml")
-        names = sorted(str(path.relative_to(home)) for path in helper.targets(home))
+        real_home = Path(os.path.realpath(home))
+        names = sorted(str(path.relative_to(real_home)) for path in helper.targets(home))
         require(names == ["hooks/harness_guard.py", "hooks/task_state.py", "runtime/action-registry.json", "runtime/tool-policy.json"],
-                f"only hook files and policy files are locked, never config.toml, __pycache__, links, or other runtime files: {names}")
+                f"only hook files and policy files are locked, never config.toml (also through a link), __pycache__, or other runtime files: {names}")
+        shared = Path(tmp) / "shared-hooks"
+        os.rename(home / "hooks", shared)
+        os.symlink(shared, home / "hooks")
+        names = sorted(str(path) for path in helper.targets(home))
+        require(str(Path(os.path.realpath(shared)) / "harness_guard.py") in names and len(names) == 4,
+                f"a symlinked hooks directory is locked at its destination: {names}")
 
         flags = {}
 
