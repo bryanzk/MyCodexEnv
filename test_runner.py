@@ -29,6 +29,11 @@ import time
 import traceback
 from unittest import mock
 
+# Syncs that tests run into temporary homes must leave files editable and
+# removable: on macOS the sync would otherwise set the immutable flag on exit
+# (scripts/runtime_immutable.py). test_runtime_immutable_flags clears this itself.
+os.environ.setdefault("DHF_RUNTIME_IMMUTABLE", "0")
+
 
 # SHI-636: the suite lives in test_runner_parts/. Each part is executed in this
 # module's namespace, in a fixed order, so the split changes no behavior: every

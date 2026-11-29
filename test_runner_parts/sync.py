@@ -2114,6 +2114,16 @@ def test_verify_after_full_sync():
 def test_runtime_immutable_flags():
     """SHI-634: deployed hooks and policy files are locked between syncs; config.toml and __pycache__ never are."""
     helper_path = ROOT / "scripts" / "runtime_immutable.py"
+    saved_setting = os.environ.pop("DHF_RUNTIME_IMMUTABLE", None)
+    try:
+        _check_runtime_immutable_flags(helper_path)
+    finally:
+        if saved_setting is not None:
+            os.environ["DHF_RUNTIME_IMMUTABLE"] = saved_setting
+    print("[PASS] runtime immutable flags: targets, lock and unlock, sync wiring")
+
+
+def _check_runtime_immutable_flags(helper_path):
     spec = importlib.util.spec_from_file_location("runtime_immutable_under_test", helper_path)
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
@@ -2174,7 +2184,7 @@ def test_runtime_immutable_flags():
                     helper.main(["lock", "--codex-home", str(home), "--json"])
                 require(json.loads(out.getvalue())["status"] == "disabled", "DHF_RUNTIME_IMMUTABLE=0 turns lock into a no-op")
             finally:
-                os.environ.pop("DHF_RUNTIME_IMMUTABLE", None)
+                os.environ.pop("DHF_RUNTIME_IMMUTABLE", None)  # the caller restores the suite's setting
         finally:
             helper.os = real_os
         if not hasattr(os, "chflags"):
@@ -2195,4 +2205,3 @@ def test_runtime_immutable_flags():
     dry_run = (ROOT / "scripts" / "sync_dry_run.py").read_text(encoding="utf-8")
     require("clear_immutable(sandbox)" in dry_run and 'DHF_RUNTIME_IMMUTABLE="0"' in dry_run,
             "the dry-run sandbox must drop copied flags and never lock its copies")
-    print("[PASS] runtime immutable flags: targets, lock and unlock, sync wiring")
