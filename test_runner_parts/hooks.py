@@ -1068,6 +1068,7 @@ def test_harness_guard_governed_command_rule():
             "cat ~/.AWS/cred*",
             "cat ~/.aws/{credentials,config}",
             "cat ~/{.aws/credentials,.netrc}",
+            "cat ~/.aws/{credentials,config}{,}{,}{,}{,}{,}{,}{,}{,}",
             'cat "$CODEX_HOME"/config.toml',
             'cat ~/.aws/"credentials"',
             "cat \"${HOME}\"/'.netrc'",

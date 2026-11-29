@@ -67,16 +67,22 @@ def _shell_words(text: str) -> list[str]:
 _BRACE_LIMIT = 256
 
 
+class _TooManyExpansions(Exception):
+    """A brace expression expands past the limit, so it cannot be checked whole."""
+
+
 def _brace_expansions(word: str) -> list[str]:
     """Bash brace expansion of one word, `a{b,c}d` -> `abd`, `acd`, nested too.
 
     Only comma lists are expanded (sequences such as {1..3} cannot name a
-    protected path differently). The result is capped; past the cap the
-    expansions found so far are returned with the word itself.
+    protected path differently). Past the cap the word cannot be checked
+    whole, so _TooManyExpansions is raised and the caller fails closed.
     """
     results: list[str] = []
     pending = [word]
-    while pending and len(results) < _BRACE_LIMIT:
+    while pending:
+        if len(results) + len(pending) > _BRACE_LIMIT:
+            raise _TooManyExpansions(word)
         current = pending.pop()
         depth, start, commas, found = 0, -1, [], None
         for index, character in enumerate(current):
@@ -100,7 +106,7 @@ def _brace_expansions(word: str) -> list[str]:
         bounds = [start, *commas, end]
         for left, right in zip(bounds, bounds[1:]):
             pending.append(current[:start] + current[left + 1 : right] + current[end + 1 :])
-    return results if word in results or not pending else results + [word]
+    return results
 
 
 def _command_words(command) -> list[str]:
@@ -217,7 +223,11 @@ def command_names_protected_path(command, base, core) -> bool:
     read-only command that names a protected path matches too. That is why only
     the governed profile uses it (docs/dhf-spec.md, section 8).
     """
-    for word in _command_words(command):
+    try:
+        words = _command_words(command)
+    except _TooManyExpansions:
+        return True  # a brace expression too large to check whole is treated as naming a protected path
+    for word in words:
         lexical = core["_lexical_path"](word, base)
         if lexical is None:
             continue
