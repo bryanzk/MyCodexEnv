@@ -2182,13 +2182,16 @@ def test_runtime_immutable_flags():
             require(code == 0 and "unsupported" in out, f"without os.chflags the helper reports unsupported and changes nothing: {out} {err}")
 
     sync_text = SYNC.read_text(encoding="utf-8")
-    first_write = min(sync_text.index('rsync_runtime_dir "${REPO_ROOT}/codex/hooks"'), sync_text.index("\nexec 9>"))
     require(sync_text.index("\nunlock_runtime_files\n") < sync_text.index('rsync_runtime_dir "${REPO_ROOT}/codex/hooks"'),
             "the sync must clear the flags before it writes hooks")
-    require(first_write > 0 and "trap 'python3 \"${RUNTIME_IMMUTABLE}\" lock" in sync_text,
+    require("trap 'python3 \"${RUNTIME_IMMUTABLE}\" lock" in sync_text,
             "the sync must set the flags again on exit")
     promote = sync_text[sync_text.index('if [[ "${PROMOTE_HARNESS_GUARD}" == "true" ]]; then'):]
-    require(promote.index("unlock_runtime_files") < promote.index("sync_harness_targets"), "Guard promotion must clear the flags first")
+    require(promote.index("acquire_sync_lock") < promote.index("unlock_runtime_files") < promote.index("sync_harness_targets"),
+            "Guard promotion must take the sync lock, then clear the flags, then write")
+    main_path = sync_text[sync_text.index('if [[ "${TRANSITION_VERDICT}" == "equal" ]]; then'):]
+    require(main_path.index("\nacquire_sync_lock\n") < main_path.index("\nunlock_runtime_files\n"),
+            "a full sync must take the lock before it touches the flags")
     dry_run = (ROOT / "scripts" / "sync_dry_run.py").read_text(encoding="utf-8")
     require("clear_immutable(sandbox)" in dry_run and 'DHF_RUNTIME_IMMUTABLE="0"' in dry_run,
             "the dry-run sandbox must drop copied flags and never lock its copies")
