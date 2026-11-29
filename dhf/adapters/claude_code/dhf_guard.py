@@ -309,18 +309,45 @@ _GLOB_CHARACTERS = "*?["
 def _command_words(command) -> list[str]:
     """Split a shell command into the words that could name a file.
 
-    `command` is the command string or an argv list; an argv element may itself
-    hold a whole command line (`bash -lc "..."`), so every element is split
-    again. Quoting is not interpreted on purpose: a quoted path still names the
-    file, and a parse error must not let a command through. `--opt=PATH` and
-    `NAME=PATH` contribute the part after the last "=" as well.
+    `command` is the command string or an argv list. Words come from three
+    readings, all kept: the text split at every separator, quote, and blank;
+    the text of each quoted span whole, so a path with a blank still counts;
+    and each argv element whole. An argv element or a quoted span may itself
+    hold a command line (`bash -lc "..."`), so it is split again. A backslash
+    keeps the next character inside the word. A parse error must not let a
+    command through, so nothing here can fail. `--opt=PATH` and `NAME=PATH`
+    contribute the part after the last "=" as well.
     """
-    texts = [command] if isinstance(command, str) else [item for item in command if isinstance(item, str)] if isinstance(command, (list, tuple)) else []
-    words: list[str] = []
-    for text in texts:
+    if isinstance(command, str):
+        texts = [command]
+    elif isinstance(command, (list, tuple)):
+        texts = [item for item in command if isinstance(item, str)]
+    else:
+        texts = []
+    words: list[str] = list(texts) if isinstance(command, (list, tuple)) else []
+    pending = list(texts)
+    while pending:
+        text = pending.pop()
         word = ""
+        quote = ""
+        span = ""
+        escaped = False
         for character in text:
-            if character in _COMMAND_SEPARATORS:
+            if quote:
+                if character == quote:
+                    words.append(span)
+                    pending.append(span)
+                    quote, span = "", ""
+                else:
+                    span += character
+            elif character in "'\"":
+                quote = character
+            if escaped:
+                word += character
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character in _COMMAND_SEPARATORS:
                 if word:
                     words.append(word)
                 word = ""
@@ -354,7 +381,11 @@ def _glob_reaches_protected(pattern: str) -> bool:
         return [part for part in path.split("/") if part]
 
     def matches(pattern_parts, path_parts):
-        return all(fnmatch.fnmatch(path_part, pattern_part) for pattern_part, path_part in zip(pattern_parts, path_parts))
+        # Case-insensitive, as _same_path is: macOS volumes usually are.
+        return all(
+            fnmatch.fnmatchcase(path_part.casefold(), pattern_part.casefold())
+            for pattern_part, path_part in zip(pattern_parts, path_parts)
+        )
 
     wanted = parts(pattern)
     roots = _PROFILE["control_roots"] + _PERSISTENCE_ROOTS + (os.path.join(_HOME, ".ssh"),)

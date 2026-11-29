@@ -1034,6 +1034,11 @@ def test_harness_guard_governed_command_rule():
             "cat ~/.s?h/id_ed25519",
             f"cat {home.parent}/.co?ex/hooks/harness_guard.py",
             f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
+            "cat ~/.AWS/cred*",
+            "cat ~/.SSH/id_*",
+            f'cat "{tmp_path}/codex alias/hooks/harness_guard.py"',
+            ["cat", f"{tmp_path}/codex alias/hooks/harness_guard.py"],
+            f"cat {tmp_path}/codex\\ alias/config.toml",
             "grep token ~/.aws/credentials",
             "echo 'export X=1' >> ~/.zshrc",
             "cp agent.plist ~/Library/LaunchAgents/agent.plist",
@@ -1052,6 +1057,7 @@ def test_harness_guard_governed_command_rule():
             "echo .zshrc is a file name",
         ]
         os.symlink(home, tmp_path / "codex-alias")
+        os.symlink(home, tmp_path / "codex alias")
         for command in protected + harmless:
             require(shell(command) == {}, f"without the governed profile no shell command is parsed: {command!r}")
 
