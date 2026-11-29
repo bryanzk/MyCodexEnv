@@ -50,3 +50,4 @@ sha256:caca9a75bdce73792927ebbefce4d89f43ad87d19b16005abc155ba57e6caa65  SHI-633
 sha256:60edf62bb33a993b770b6c355b48149204c4a357debf50bf20d1768960e64892  SHI-641/634 governed shell rule, registration check, group grants, immutable flags
 sha256:369ef71e2b03c3a87600a77eaacd4bba484a2e626667bcd01929c61554aac87c  SHI-641/634 review fixes: ssh glob scope, registration repair path
 sha256:a4134db0aec8690f9c4fb80ef7bc187ec035488bbaaef7429aa23111b6c901b2  SHI-641/634 lazy governed shell rule, brace lists, relock trap order
+sha256:623831998cd902087b111bfba5ca2a02038a09183314b09bccce5b7549c6ac40  SHI-641/634 brace overflow, on-disk glob matches, brace sequences
