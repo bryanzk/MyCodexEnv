@@ -283,11 +283,11 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
-def _protected_path(path: str) -> bool:
+def _protected_path(path: str, *, check_inode: bool = False) -> bool:
     return (
-        _is_credential_target(path)
-        or _is_control_plane_target(path)
-        or _is_persistence_target(path)
+        _is_credential_target(path, check_inode=check_inode)
+        or _is_control_plane_target(path, check_inode=check_inode)
+        or _is_persistence_target(path, check_inode=check_inode)
     )
 
 

@@ -283,11 +283,12 @@ def command_names_protected_path(command, base, core) -> bool:
             for count, match in enumerate(glob.iglob(lexical, recursive=False)):
                 if count >= _GLOB_MATCH_LIMIT:
                     return True  # too many matches to check: fail closed
-                if core["_protected_path"](match) or core["_protected_path"](os.path.realpath(match)):
+                if core["_protected_path"](match, check_inode=True) or core["_protected_path"](os.path.realpath(match)):
                     return True
             continue
         parent, leaf = os.path.split(lexical)
         for candidate in (lexical, os.path.join(os.path.realpath(parent), leaf), os.path.realpath(lexical)):
-            if core["_protected_path"](candidate):
+            # check_inode: a hard link to a protected file is the same file, as for structured calls.
+            if core["_protected_path"](candidate, check_inode=True):
                 return True
     return False
