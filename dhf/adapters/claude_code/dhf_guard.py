@@ -385,7 +385,13 @@ def command_names_protected_path(command, base: str | None = None) -> bool:
         if lexical is None:
             continue
         if any(character in lexical for character in _GLOB_CHARACTERS):
-            if _glob_reaches_protected(lexical):
+            # The literal directories before the first wildcard may be a symlink
+            # into a protected place: match the pattern through them as well.
+            components = lexical.split("/")
+            fixed = next(index for index, part in enumerate(components) if any(character in part for character in _GLOB_CHARACTERS))
+            prefix = "/".join(components[:fixed]) or "/"
+            resolved = os.path.join(os.path.realpath(prefix), *components[fixed:])
+            if _glob_reaches_protected(lexical) or _glob_reaches_protected(resolved):
                 return True
             continue
         parent, leaf = os.path.split(lexical)

@@ -445,6 +445,8 @@ That file is generated from the template (`scripts/hook_registration.py expected
 and recorded in `~/.codex/harness/registration-check.json`; nothing is blocked
 or repaired, and a hook the owner turned off still counts as registered. A
 match prints nothing.
+The Guard treats `runtime/hook-registration.json` and
+`runtime/action-registry.json` as control-plane files in every profile.
 
 The deployed hooks (every file under `~/.codex/hooks/` except `__pycache__`)
 and the runtime policy files (`tool-policy.json`, `harness-scope.json`,

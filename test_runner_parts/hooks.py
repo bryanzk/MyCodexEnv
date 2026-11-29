@@ -1033,6 +1033,7 @@ def test_harness_guard_governed_command_rule():
             "cat ~/.[a]ws/credentials",
             "cat ~/.s?h/id_ed25519",
             f"cat {home.parent}/.co?ex/hooks/harness_guard.py",
+            f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
             "grep token ~/.aws/credentials",
             "echo 'export X=1' >> ~/.zshrc",
             "cp agent.plist ~/Library/LaunchAgents/agent.plist",
@@ -1050,6 +1051,7 @@ def test_harness_guard_governed_command_rule():
             "python3 -m pytest -q",
             "echo .zshrc is a file name",
         ]
+        os.symlink(home, tmp_path / "codex-alias")
         for command in protected + harmless:
             require(shell(command) == {}, f"without the governed profile no shell command is parsed: {command!r}")
 
@@ -1078,6 +1080,9 @@ def test_harness_guard_governed_command_rule():
         require(shell(f"cat {home / 'config.toml'}", cwd=other) == {}, "the governed profile is bound to its workspace")
         code, out, err = run([sys.executable, str(codex_task), "profile", "light", "--reason", "TEST"], cwd=workspace, env=env)
         require(code == 0 and shell(f"cat {home / 'config.toml'}") == {}, "returning to light stops parsing shell commands")
+        for name in ("action-registry.json", "hook-registration.json"):
+            blocked = _run_harness_guard({"tool_name": "write", "cwd": str(workspace), "tool_input": {"path": str(home / "runtime" / name), "content": "{}"}}, env)
+            require(reason(blocked) == "active_control_plane_mutation", f"runtime/{name} is a control-plane file in every profile: {blocked}")
     print("[PASS] harness guard governed command rule")
 
 
