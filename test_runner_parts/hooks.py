@@ -1022,7 +1022,8 @@ def test_session_start_registration_check():
         context = output["hookSpecificOutput"]["additionalContext"]
         require(receipt["status"] == "mismatch" and receipt["missing"] == {"PreToolUse": ["/usr/bin/python3 ~/.codex/hooks/harness_guard.py"]}
                 and receipt["unexpected"] == {"PostToolUse": ["/bin/sh ~/.codex/hooks/extra.sh"]}, f"the receipt must name both differences: {receipt}")
-        require(output["continue"] is True and "missing on PreToolUse" in context and "Do not edit config.toml" in context,
+        require(output["continue"] is True and "missing on PreToolUse" in context and "Do not edit config.toml" in context
+                and "codex/config.template.toml" in context and "hook_registration.py compare" in context,
                 f"a mismatch must be reported to the session without blocking it: {output}")
         require((home / "config.toml").read_text(encoding="utf-8").count("harness_guard.py") == 0, "the check must never repair config.toml")
 
@@ -1086,6 +1087,9 @@ def test_harness_guard_governed_command_rule():
         harmless = [
             "git status",
             "ls ~/.ssh/known_hosts",
+            "cat ~/.ssh/id_*.pub",
+            "cat ~/.ssh/known_host[s]",
+            "ls ~/.s?h",
             "cat README.md",
             f"cat {home}/sessions/notes.txt",
             "python3 -m pytest -q",

@@ -367,9 +367,9 @@ def _protected_path(path: str) -> bool:
 def _glob_reaches_protected(pattern: str) -> bool:
     """A glob such as ~/.ssh/id_* or ~/.[a]ws/credentials names protected files
     without spelling one. The pattern is matched component by component: it
-    reaches a protected directory (or anything inside it, or the private-key
-    directory) when its leading components match that directory's, and it
-    reaches a protected file when every component matches."""
+    reaches a protected directory (or anything inside it) when its leading
+    components match that directory's, a private key when it can match one in
+    ~/.ssh, and a protected file when every component matches."""
     import fnmatch
 
     def parts(path):
@@ -383,10 +383,23 @@ def _glob_reaches_protected(pattern: str) -> bool:
         )
 
     wanted = parts(pattern)
-    roots = _PROFILE["control_roots"] + _PERSISTENCE_ROOTS + (os.path.join(_HOME, ".ssh"),)
-    for root in roots:
+    for root in _PROFILE["control_roots"] + _PERSISTENCE_ROOTS:
         root_parts = parts(root)
         if len(wanted) >= len(root_parts) and matches(wanted, root_parts):
+            return True
+    # In ~/.ssh only private keys are protected, as in _is_credential_target:
+    # a name starting with id_ and not ending in .pub, directly in that
+    # directory. The pattern is tried against common key names and the ones
+    # present there.
+    ssh = os.path.join(_HOME, ".ssh")
+    ssh_parts = parts(ssh)
+    if len(wanted) == len(ssh_parts) + 1 and matches(wanted, ssh_parts):
+        names = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"}
+        try:
+            names.update(name for name in os.listdir(ssh) if name.casefold().startswith("id_") and not name.casefold().endswith(".pub"))
+        except OSError:
+            pass
+        if any(fnmatch.fnmatchcase(name.casefold(), wanted[-1].casefold()) for name in names):
             return True
     exact = (
         _PROFILE["credential_files"]

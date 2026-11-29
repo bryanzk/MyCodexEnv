@@ -445,6 +445,9 @@ That file is generated from the template (`scripts/hook_registration.py expected
 and recorded in `~/.codex/harness/registration-check.json`; nothing is blocked
 or repaired, and a hook the owner turned off still counts as registered. A
 match prints nothing.
+A sync whose source equals the deployed commit exits before it renders
+`config.toml`, so the owner repairs drift by copying the missing `[[hooks.*]]`
+blocks from the template and re-running `scripts/hook_registration.py compare`.
 The Guard treats `runtime/hook-registration.json` and
 `runtime/action-registry.json` as control-plane files in every profile.
 

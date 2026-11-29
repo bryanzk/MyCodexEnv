@@ -177,7 +177,10 @@ def _write_receipt(home: str, result: dict) -> None:
 def render(result: dict) -> str:
     lines = [
         "DHF hook registration check: ~/.codex/config.toml does not register the hooks the last sync deployed.",
-        "Tell the owner in your first reply. Do not edit config.toml; the owner repairs it by running the sync.",
+        "Tell the owner in your first reply. Do not edit config.toml yourself.",
+        "Owner: copy the missing [[hooks.*]] blocks from MyCodexEnv's codex/config.template.toml into ~/.codex/config.toml,"
+        " then check with `python3 scripts/hook_registration.py compare --template codex/config.template.toml --config ~/.codex/config.toml`."
+        " A sync whose source equals the deployed commit does not rewrite config.toml.",
     ]
     if result.get("status") == "config_missing":
         lines.append("- config.toml is missing.")
