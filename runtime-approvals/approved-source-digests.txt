@@ -52,3 +52,4 @@ sha256:369ef71e2b03c3a87600a77eaacd4bba484a2e626667bcd01929c61554aac87c  SHI-641
 sha256:a4134db0aec8690f9c4fb80ef7bc187ec035488bbaaef7429aa23111b6c901b2  SHI-641/634 lazy governed shell rule, brace lists, relock trap order
 sha256:623831998cd902087b111bfba5ca2a02038a09183314b09bccce5b7549c6ac40  SHI-641/634 brace overflow, on-disk glob matches, brace sequences
 sha256:02c48e928ad62dcd1fc1e3e6ec7fcf434b7d5814ff33520691ccb5059eef7146  SHI-641/634 hard links and link/.. in the governed shell rule
+sha256:b5f814af4d0bb6a452aa25a62d4a85be20905af4df3202f4dbb9e8a3e1e2ef82  SHI-634 registration check reports matcher drift
