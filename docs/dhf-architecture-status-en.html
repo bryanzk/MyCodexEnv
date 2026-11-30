@@ -158,18 +158,19 @@
       <p>A cell says <strong>verified</strong> only when a side-effect-free probe passed on that host and its receipt is recorded in <code>docs/dhf-conformance.json</code>. The table is the state on 2026-11-27. A new host version makes the receipts stale until the probes are run again.</p>
       <p class="warning" data-dhf-conformance-stale hidden><strong>Stale:</strong> the probes behind this table are more than 30 days old. Treat every cell as unverified until they are run again.</p>
       <table>
-        <thead><tr><th>Function</th><th>Codex CLI 0.172.0, local</th><th>Claude Code 2.1.332, local</th><th>Claude Code, cloud session with one repository</th><th>Claude Code, cloud thread in a Project</th></tr></thead>
+        <thead><tr><th>Function</th><th>Codex CLI 0.172.0, local</th><th>Claude Code 2.1.332, local</th><th>Claude Code, cloud session with one repository</th><th>Claude Code, cloud thread in a Project</th><th>Antigravity CLI (agy), local</th></tr></thead>
         <tbody>
-          <tr><td>Position</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
-          <tr><td>Restrict</td><td>verified 2026-11-27</td><td>verified 2026-11-27 in a probe repository: control-plane write denied, credential read denied, a crashed write hook blocks</td><td>verified 2026-11-27 in a probe repository, same three probes</td><td>written rules only</td></tr>
-          <tr><td>Observe</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
-          <tr><td>Thread</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
-          <tr><td>Empower</td><td>verified 2026-11-27; audit trail, not a hard boundary</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
-          <tr><td>Contain</td><td>verified 2026-11-27; governed profile only</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
-          <tr><td>Transact</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td></tr>
+          <tr><td>Position</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Restrict</td><td>verified 2026-11-27</td><td>verified 2026-11-27 in a probe repository: control-plane write denied, credential read denied, a crashed write hook blocks</td><td>verified 2026-11-27 in a probe repository, same three probes</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Observe</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Thread</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Empower</td><td>verified 2026-11-27; audit trail, not a hard boundary</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Contain</td><td>verified 2026-11-27; governed profile only</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Transact</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
         </tbody>
       </table>
       <p>Repository hooks do not run in a cloud thread of a claude.ai Project: the Claude Code documentation says so, and two probes on 2026-11-27 agreed. There the functions are carried by written rules and by controls outside the host, such as branch protection, CI, and credential scope. One machine was probed; other machines are unverified.</p>
+      <p>Antigravity CLI (agy) has a column because it is a target host. Its hooks were surveyed on 2026-11-28 (agy 1.5.19): a PreToolUse hook can block a tool call, and a hook that crashes, prints invalid JSON, or times out also blocks it. No adapter is built yet, so every cell is empty.</p>
     </section>
 
     <section class="section">

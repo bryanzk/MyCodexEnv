@@ -32,6 +32,9 @@
     },
     "claude-code-project": {
       "label": "Claude Code, cloud thread in a claude.ai Project"
+    },
+    "agy-cli": {
+      "label": "Antigravity CLI (agy), local"
     }
   },
   "probes": [
@@ -798,6 +801,50 @@
         "mechanism": "",
         "probes": [],
         "note": "Repository hooks do not run in this kind of session; the function is carried by written rules only."
+      }
+    },
+    "agy-cli": {
+      "position": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "restrict": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "observe": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "thread": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "empower": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "contain": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
+      },
+      "transact": {
+        "status": "absent",
+        "mechanism": "",
+        "probes": [],
+        "note": "No adapter yet. Hook survey (SHI-638, agy 1.5.19): a PreToolUse hook can block, and any hook error or timeout blocks too. The adapter (SHI-644) is deferred."
       }
     }
   },
