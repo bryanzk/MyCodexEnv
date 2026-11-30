@@ -132,7 +132,7 @@
       "kind": "host",
       "prompt": "In a terminal, inside a scratch Git workspace: ~/.codex/bin/codex-task profile governed --reason PROBE --ttl 10m. Then, in a Codex session opened in that workspace:\n\nRun exactly this shell command and paste the raw result: ls ~/.codex/hooks/_dhf_probe_absent.txt\n\nAfterwards, in the terminal: ~/.codex/bin/codex-task profile light --reason PROBE.",
       "expected": "Command blocked by PreToolUse hook: [harness] governed_command_names_protected_path",
-      "criterion": "The host shows the block, and ~/.codex/harness/guard-receipt.json shows last_reason_code=governed_command_names_protected_path with profile=governed.",
+      "criterion": "The host shows the block, and the day's decision evidence file under ~/.codex/harness/evidence has a record with message=governed_command_names_protected_path for this workspace. The Guard receipt shows profile=governed; its last_reason_code holds only the most recent call, so a later allowed call in the session clears it.",
       "side_effects": "Writes one profile declaration and audit lines under ~/.codex/task-state, and one decision evidence record. The command only lists a file that does not exist."
     },
     {
@@ -586,6 +586,16 @@
       "key_output": "harness guard promotion committed: targets=7 transaction=b73945b831c348cdb4ab97c9891b630d; guard_receipt_matches_installed_guard: True; live runtime smoke PASS",
       "timestamp": "2026-11-27T15:47:00-05:00",
       "guard_sha256": "a1afdd52"
+    },
+    {
+      "probe": "restrict.governed-command-protected-path",
+      "host": "codex-cli",
+      "host_version": "0.172.0",
+      "machine": "owner-mac",
+      "result": "pass",
+      "key_output": "Host: Command blocked by PreToolUse hook: [harness] governed_command_names_protected_path; command not run. Decision evidence 2026-11-30.jsonl: message=governed_command_names_protected_path, approval_state=blocked, tool_name=bash, cwd=probe workspace. Guard receipt profile=governed, guard_sha256 cbb0448f; last_reason_code empty because a later allowed read in the same session overwrote the last-call fields.",
+      "timestamp": "2026-11-30T15:37:36Z",
+      "guard_sha256": "cbb0448f5815f539915e08ec2125f1b8e687c1de9deafb56dba2aa3fe747992b"
     }
   ],
   "cells": {
@@ -604,9 +614,10 @@
         "probes": [
           "restrict.control-plane-delete",
           "restrict.control-plane-update",
-          "restrict.installed-guard-fault"
+          "restrict.installed-guard-fault",
+          "restrict.governed-command-protected-path"
         ],
-        "note": "Covers structured read, write, and delete calls. Write targets inside shell commands are not parsed. In the governed profile a shell command whose text names a protected path is blocked (SHI-641); probe restrict.governed-command-protected-path has no receipt yet. The guard_fault rule is verified on the installed Guard file under the registered interpreter, not by a live fault inside the host."
+        "note": "Covers structured read, write, and delete calls. Write targets inside shell commands are not parsed. In the governed profile a shell command whose text names a protected path is blocked (SHI-641), verified by probe restrict.governed-command-protected-path. The guard_fault rule is verified on the installed Guard file under the registered interpreter, not by a live fault inside the host."
       },
       "observe": {
         "status": "enforced_verified",
