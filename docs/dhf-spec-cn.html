@@ -419,7 +419,7 @@
       <p>本节记录规范已经规定、实现还没有做到的地方。每一条做到后，从本节删除。</p>
       <ul>
         <li>核心出错时拦截：崩溃这一种情形已实现，并已推广到运行时；在 Python 3.12 和 3.9.6 上通过测试，还没有在宿主里遇到过真实故障。超时和无法解析的返回由宿主决定，适配器无法自行保证。无法编译的文件不能执行这条规则。</li>
-        <li>「执行」类动作的缺口：三个落点的源码已实现（SHI-641、SHI-634），已推广到本机运行时。命令文本检查有了宿主探测回执（<code>restrict.governed-command-protected-path</code>），另两个落点还没有。不可改标志只在 macOS 上有效，owner 用 <code>chflags nouchg</code> 可以解除。会话开始时的核对只报告，不修复。命令文本检查只在 governed 档、只在 Codex 适配器上生效，它按文字匹配：用变量拼出的路径、脚本里写出的路径都查不出。</li>
+        <li>「执行」类动作的缺口：三个落点的源码已实现（SHI-641、SHI-634），已推广到本机运行时。命令文本检查有了宿主探测回执（<code>restrict.governed-command-protected-path</code>），另两个落点还没有。不可改标志只在 macOS 上有效，owner 用 <code>chflags nouchg</code> 可以解除。会话开始时的核对只报告，不修复。命令文本检查只在 governed 档、只在 Codex 适配器上生效，它按文字匹配，已知查不出的写法有：用变量、命令替换、eval 或解码在运行时拼出的路径（行首的 <code>$HOME</code>、<code>$CODEX_HOME</code> 除外）；写在脚本文件里的路径；通配符写在符号链接目录名里、后面再跟 <code>..</code> 的路径；检查时还不存在的文件所对应的通配符。这些写法记在 SHI-659，按 owner 的决定不逐个补。</li>
         <li>成组授权：源码已实现，尚未推广。授权写在 owner 的会话消息里，所以只在那个会话、那个仓库内有效。agent 用 <code>codex-task grant-check</code> 核对，每次使用写一条审计记录。核对要 agent 自己传入会话 id：同一仓库里并行的另一个会话的授权，agent 也能借用。agent 是否真的先核对，没有机械检查。</li>
         <li>本仓库的动作登记表：已建，见 <code>codex/runtime/action-registry.json</code>。除了 <code>codex-task grant-check</code>，没有别的程序读它。</li>
         <li>路径规范化：控制面文件、控制面目录和凭据文件是符号链接时，链接和它的目标都受保护（2026-11-27 起）。shell 启动文件是符号链接时，经链接写入被拦，直接写它的目标不被拦。</li>
