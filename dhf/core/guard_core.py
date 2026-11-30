@@ -48,7 +48,7 @@ _PROFILE = {
     "control_roots": (),  # directories of the harness control plane
     "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
-_RESOLVED: dict[str, tuple] = {}  # class -> what its protected names resolve to; see _resolved_class()
+_RESOLVED: dict = {}  # per process: the registry, and per class what its names resolve to; see _resolved_class()
 
 
 def _resolved_too(paths) -> tuple[str, ...]:
@@ -189,7 +189,10 @@ def _protected_classes() -> dict[str, tuple[tuple[str, ...], tuple[str, ...], tu
     check reads this registry, so an object added here gets every check. Do not
     protect an object anywhere else.
     """
-    return {
+    registry = _RESOLVED.get("registry")
+    if registry is not None:
+        return registry
+    registry = _RESOLVED["registry"] = {
         "credential": (
             _PROFILE["credential_files"] + (os.path.join(_HOME, ".aws", "credentials"), os.path.join(_HOME, ".netrc")),
             (),
@@ -203,6 +206,7 @@ def _protected_classes() -> dict[str, tuple[tuple[str, ...], tuple[str, ...], tu
             (),
         ),
     }
+    return registry
 
 
 def _names_match(path: str, files, roots, key_dirs) -> bool:
@@ -236,9 +240,19 @@ def _resolved_class(kind: str):
     found = _RESOLVED.get(kind)
     if found is None:
         files, roots, key_dirs = _protected_classes()[kind]
-        real_files = [os.path.realpath(path) for path in files]
+        # Many files share a directory: resolve each directory once, and a
+        # file by itself only when its last component is a symlink.
+        parents: dict[str, str] = {}
+        real_files = []
+        for path in files:
+            parent, leaf = os.path.split(path)
+            if parent not in parents:
+                parents[parent] = os.path.realpath(parent)
+            real_files.append(os.path.realpath(path) if os.path.islink(path) else os.path.join(parents[parent], leaf))
         real_roots = [os.path.realpath(path) for path in roots]
-        links = [link for root in roots for link in _symlinks_under(root, deep=True)]
+        # The sealed system volume cannot gain or change a symlink, and listing
+        # its launch directories costs more than the rest of this function.
+        links = [link for root in roots if not _within(root, "/System") for link in _symlinks_under(root, deep=True)]
         links += [
             link
             for directory in key_dirs
