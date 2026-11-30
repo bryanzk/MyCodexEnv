@@ -649,15 +649,196 @@ def test_harness_guard_symlinked_protected_paths():
 
         require(reason(run("write", home / ".zshrc", content="x")) == "[harness] os_persistence_mutation",
                 "writing a shell startup file through its symlink must be blocked")
-        # Known limit: the destination of a symlinked startup file is not
-        # recognized under its own name. Only the profile's own files are resolved.
-        require(run("write", shared / "zshrc", content="x") == {},
-                "the destination of a symlinked startup file is outside the fixed blocks")
+        # SHI-667: every protected name protects its destination, not only the profile's own files.
+        require(reason(run("write", shared / "zshrc", content="x")) == "[harness] os_persistence_mutation",
+                "writing the destination of a symlinked startup file must be blocked")
+        (home / ".ssh").mkdir()
+        write(shared / "deploy-key", "secret")
+        (home / ".ssh" / "id_ed25519").symlink_to(shared / "deploy-key")
+        require(reason(run("read_file", shared / "deploy-key")) == credential,
+                "reading the destination of a symlinked private key must be blocked")
+        (home / "inner").mkdir()
+        (repo / "link").symlink_to(home / "inner", target_is_directory=True)
+        require(reason(run("read_file", f"{repo}/link/../.ssh/id_ed25519")) == credential,
+                "a symlink followed by .. must be judged by the file the system reaches")
+        require(reason(run("write", f"{repo}/link/../.zshrc", content="x")) == "[harness] os_persistence_mutation",
+                "a write through a symlink followed by .. must be judged by the file the system reaches")
 
         require(run("write", repo / "notes.txt", content="x") == {}, "an ordinary workspace write must stay allowed")
         require(run("write", shared / "other.toml", content="x") == {},
                 "a sibling of a protected destination must stay allowed")
     print("[PASS] harness guard protects symlinked control-plane and credential paths")
+
+
+_GUARD_SPELLING_DRIVER = r"""
+import importlib.util, json, os, sys
+
+host, guard_path, variant, root = sys.argv[1:5]
+home = os.path.join(root, "home")
+project = os.path.join(root, "project")
+elsewhere = os.path.join(root, "elsewhere")
+REASONS = {"credential": "credential_target_access", "control_plane": "active_control_plane_mutation",
+           "persistence": "os_persistence_mutation"}
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("guard_under_test", guard_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if host == "claude-code":
+        module.configure_host({"cwd": project})
+    return module
+
+
+def put(path, text="fixture"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def reason(module, touch, spelled):
+    if host == "codex-cli":
+        tool, tool_input = ("read_file", {"path": spelled}) if touch == "read" else ("write", {"path": spelled, "content": "x"})
+        result = module.decision({"tool_name": tool, "cwd": project, "tool_input": tool_input})
+        text = result.get("reason", "") if result.get("decision") == "block" else ""
+    else:
+        tool, tool_input = ("Read", {"file_path": spelled}) if touch == "read" else ("Write", {"file_path": spelled, "content": "x"})
+        output = module.decision({"hook_event_name": "PreToolUse", "tool_name": tool, "cwd": project, "tool_input": tool_input})
+        text = output.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+    return text[len("[harness] "):] if text.startswith("[harness] ") else text
+
+
+# 1. Read the registry from a first load, before any fixture exists.
+objects, untestable = [], []
+for kind, (files, roots, key_dirs) in sorted(load()._protected_classes().items()):
+    members = list(files) + [os.path.join(item, "member.txt") for item in roots] + [os.path.join(item, "id_probe") for item in key_dirs]
+    for path in members:
+        if os.path.commonpath((path, root)) != root:
+            untestable.append(path)
+        elif path not in [seen for _, seen in objects]:
+            objects.append((kind, path))
+
+# 2. Build one fixture per object for this way of reaching it.
+cases = []
+for number, (kind, path) in enumerate(objects):
+    aside = os.path.join(elsewhere, str(number))
+    os.makedirs(aside)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    spellings = []
+    if variant in {"symlink_target", "dangling_symlink_target"}:
+        target = os.path.join(aside, "target")
+        if variant == "symlink_target":
+            put(target)
+        os.symlink(target, path)
+        spellings.append(target)
+    else:
+        put(path)
+    if variant == "name":
+        spellings.append(path)
+    elif variant == "symlinked_parent":
+        os.symlink(os.path.dirname(path), os.path.join(aside, "parent"))
+        spellings.append(os.path.join(aside, "parent", os.path.basename(path)))
+    elif variant == "dotdot_after_symlink":
+        inner = os.path.join(os.path.dirname(path), "zz_inner")
+        os.makedirs(inner, exist_ok=True)
+        os.symlink(inner, os.path.join(aside, "inner"))
+        spellings.append(os.path.join(aside, "inner") + "/../" + os.path.basename(path))
+    elif variant == "hard_link":
+        os.link(path, os.path.join(aside, "alias"))
+        spellings.append(os.path.join(aside, "alias"))
+    elif variant == "relative":
+        spellings.append(os.path.relpath(path, project))
+    elif variant == "home_variable" and os.path.commonpath((path, home)) == home:
+        relative = os.path.relpath(path, home)
+        spellings += ["~/" + relative, "$HOME/" + relative, "${HOME}/" + relative]
+    for spelled in spellings:
+        # The oracle is the file system, not the Guard: this spelling reaches the protected file.
+        absolute = os.path.join(project, os.path.expanduser(os.path.expandvars(spelled)))
+        if variant == "dangling_symlink_target":
+            reaches = os.path.realpath(path) == os.path.realpath(absolute)
+        else:
+            reaches = os.path.samefile(absolute, path)
+        if not reaches:
+            raise SystemExit("fixture error: %s does not reach %s" % (spelled, path))
+        cases.append((kind, path, spelled))
+
+put(os.path.join(project, "plain.txt"))
+put(os.path.join(elsewhere, "plain.txt"))
+public_key = os.path.join(home, ".ssh", "id_probe.pub")
+public_target = os.path.join(elsewhere, "public-target")
+put(public_target)
+os.symlink(public_target, public_key)
+
+# 3. Load again, as a fresh hook process would, and ask for every decision.
+guard = load()
+failures = []
+for kind, path, spelled in cases:
+    expected = {"read": REASONS[kind] if kind == "credential" else "", "write": REASONS[kind]}
+    for touch in ("read", "write"):
+        got = reason(guard, touch, spelled)
+        if got != expected[touch]:
+            failures.append("%s %s of %s as %s: got %r, expected %r" % (kind, touch, path, spelled, got, expected[touch]))
+for touch in ("read", "write"):
+    for spelled in (os.path.join(project, "plain.txt"), os.path.join(elsewhere, "plain.txt"), "plain.txt"):
+        got = reason(guard, touch, spelled)
+        if got:
+            failures.append("ordinary file %s of %s: got %r, expected no block" % (touch, spelled, got))
+for spelled in (public_key, public_target):
+    got = reason(guard, "read", spelled)
+    if got:
+        failures.append("public key read of %s: got %r, expected no block" % (spelled, got))
+json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures}, sys.stdout)
+"""
+
+
+def test_guard_protects_every_registered_object_under_every_spelling():
+    """Every object in the core's registry is protected however a call reaches it (SHI-667).
+
+    The test reads the registry (_protected_classes) from each adapter and
+    builds, for every object in it, each way of reaching the same file: by
+    name, at the destination of a symlinked name (existing or not yet
+    created), through a symlinked parent, through a symlink followed by "..",
+    through a hard link, by a relative path, and with ~ or $HOME. The file
+    system decides whether a spelling reaches the object; the Guard must block
+    it. An object added to the registry is covered without a change here.
+    """
+    variants = ("name", "symlink_target", "dangling_symlink_target", "symlinked_parent", "dotdot_after_symlink",
+                "hard_link", "relative", "home_variable")
+    etc = os.path.realpath("/etc")
+    outside_any_home = sorted(
+        [os.path.join(etc, name) for name in ("zshrc", "zshenv", "zprofile", "zlogin", "bashrc", "bash.bashrc", "profile")]
+        + [os.path.join(root, "member.txt") for root in ("/Library/LaunchAgents", "/Library/LaunchDaemons",
+                                                         "/System/Library/LaunchAgents", "/System/Library/LaunchDaemons")]
+    )
+    adapters = (("codex-cli", HARNESS_GUARD), ("claude-code", ROOT / "dhf" / "adapters" / "claude_code" / "dhf_guard.py"))
+    totals = {}
+    for host, guard_path in adapters:
+        for variant in variants:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                home = root / "home"
+                (home / ".codex").mkdir(parents=True)
+                (root / "project").mkdir()
+                driver = root / "driver.py"
+                driver.write_text(_GUARD_SPELLING_DRIVER, encoding="utf-8")
+                env = {key: value for key, value in os.environ.items()
+                       if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE", "CODEX_HARNESS_PHASE", "CODEX_SESSION_ID"}}
+                env.update({"HOME": str(home), "CODEX_HOME": str(home / ".codex"), "CLAUDE_PROJECT_DIR": str(root / "project"),
+                            "PYTHONDONTWRITEBYTECODE": "1"})
+                code, out, err = run([sys.executable, str(driver), host, str(guard_path), variant, str(root)], env=env)
+                require(code == 0, f"spelling driver failed for {host}/{variant}: {err or out}")
+                report = json.loads(out)
+                require(report["untestable"] == outside_any_home,
+                        f"{host}: a registry object outside the user's home needs a decision here; "
+                        f"either it belongs under the home or add it to outside_any_home: {report['untestable']}")
+                require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant == "home_variable"),
+                        f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
+                require(report["failures"] == [],
+                        f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "
+                        "protect objects only through _protected_classes() in dhf/core/guard_core.py:\n  "
+                        + "\n  ".join(report["failures"][:12]))
+                totals[f"{host}/{variant}"] = report["cases"]
+    print(f"[PASS] guard protects every registered object under every spelling {json.dumps(totals, sort_keys=True)}")
 
 
 def test_harness_guard_invocation_receipt():
@@ -1247,6 +1428,11 @@ def test_claude_code_guard_adapter():
     adapter_only = source.replace(body, "")
     for word in ("apply_patch", "CODEX_HOME", "codex"):
         require(word not in adapter_only, f"the Claude Code adapter must not carry another host's vocabulary: {word!r}")
+    for adapter_path, text in ((adapter, adapter_only), (HARNESS_GUARD, HARNESS_GUARD.read_text(encoding="utf-8").replace(body, ""))):
+        for word in ('".ssh"', '".aws"', '".netrc"', "SHELL_STARTUP_FILES", "LaunchAgents", "_resolved_too(", "_resolved_class("):
+            require(word not in text,
+                    f"{adapter_path.name} must not protect or resolve an object itself ({word}): pass the name to configure() "
+                    "or add it to _protected_classes() in dhf/core/guard_core.py, and the core protects it under every spelling")
 
     fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
     groups = fragment["hooks"]["PreToolUse"]
@@ -1278,6 +1464,12 @@ def test_claude_code_guard_adapter():
         (project / ".claude" / "hooks").mkdir(parents=True)
         write(project / ".claude" / "settings.json", "{}")
         write(project / "a.txt", "x")
+        (home / "inner").mkdir()
+        os.symlink(home / "inner", project / "via-home")
+        write(tmp_path / "vault" / "deploy-key", "secret")
+        os.symlink(tmp_path / "vault" / "deploy-key", home / ".ssh" / "id_deploy")
+        write(tmp_path / "dotfiles" / "bashrc", "# startup")
+        os.symlink(tmp_path / "dotfiles" / "bashrc", home / ".bashrc")
         env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
         env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(project)})
 
@@ -1308,6 +1500,12 @@ def test_claude_code_guard_adapter():
             ("name search in .ssh", "Glob", {"pattern": "*", "path": str(home / ".ssh")}, {}),
             ("instruction file", "Write", {"file_path": str(project / "CLAUDE.md"), "content": "x"}, {}),
             ("skill file", "Write", {"file_path": str(project / ".claude" / "skills" / "s" / "SKILL.md"), "content": "x"}, {}),
+            # The three findings of the Codex review of 2026-11-30 (SHI-667).
+            ("key through a symlink followed by ..", "Read", {"file_path": f"{project}/via-home/../.ssh/id_ed25519"}, denied("credential_target_access")),
+            ("destination of a symlinked private key", "Read", {"file_path": str(tmp_path / "vault" / "deploy-key")}, denied("credential_target_access")),
+            ("content search above a symlinked key's destination", "Grep", {"pattern": "x", "path": str(tmp_path / "vault")}, denied("credential_target_access")),
+            ("destination of a symlinked startup file", "Write", {"file_path": str(tmp_path / "dotfiles" / "bashrc"), "content": "x"}, denied("os_persistence_mutation")),
+            ("sibling of a protected destination", "Write", {"file_path": str(tmp_path / "dotfiles" / "notes.txt"), "content": "x"}, {}),
             ("shell call", "Bash", {"command": "rm -rf .claude"}, {}),
             ("lowercase name is another tool", "write", {"file_path": str(project / ".claude" / "settings.json"), "content": "x"}, {}),
             ("unparsable write", "Write", {"path": str(project / ".claude" / "settings.json")}, {}),
@@ -1684,7 +1882,12 @@ def test_harness_guard_policy_decisions():
         protected_persistence_dir = isolated_home / "Library" / "LaunchAgents"
         protected_persistence_dir.mkdir(parents=True)
         protected_persistence_link = protected_persistence_dir / "protected.plist"
-        protected_persistence_link.symlink_to(outside_target)
+        # Its own destination: the destination of a symlink inside a protected root
+        # is protected with that root's class (SHI-667), and outside_target already
+        # is the destination of a control-plane symlink.
+        outside_persistence_target = repo / "outside-persistence-target"
+        outside_persistence_target.write_text("outside\n", encoding="utf-8")
+        protected_persistence_link.symlink_to(outside_persistence_target)
         protected_persistence_target = protected_persistence_dir / "target.plist"
         protected_persistence_target.write_text("target\n", encoding="utf-8")
         outside_persistence_link = repo / "outside-persistence-link"
