@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial
+- next_safe_task: SHI-633 observation items; SHI-634 items 4-5 and SHI-644/632 deferred by owner
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-30T10:41:57-05:00 SHI-641 probe receipt: governed command rule verified on owner's Mac after promotion
-- latest_verification: 2026-11-30T10:41:57-05:00 command=owner ran probe restrict.governed-command-protected-path in Codex 0.172.0; dhf_conformance.py check; exit_code=0; key_output=Host blocked ls of ~/.codex/hooks path with governed_command_names_protected_path; decision evidence record present; guard sha cbb0448f; conformance table consistent
+- latest_checkpoint: 2026-11-30T11:36:14-05:00 SHI-637 parallel trial: worktrees A and B merged on integration branch; one State Log entry
+- latest_verification: 2026-11-30T11:36:14-05:00 command=test_runner.py in wt-a, wt-b, and integration; conformance check; content drift; check_surfaces; exit_code=1; key_output=each run 170 ran, 162 passed, 4 failed, same 4 cloud-env failures as main f8c473b; no merge conflict; control run with two State Log appends conflicted
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial"}
+- next_action: {"command":"SHI-633 observation items; SHI-634 items 4-5 and SHI-644/632 deferred by owner"}
 
 ## Archived State Log Entries
 
@@ -491,3 +491,29 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial
 - checkpoint_data: {"constraints":[],"next_action":{"command":"SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"owner ran probe restrict.governed-command-protected-path in Codex 0.172.0; dhf_conformance.py check","exit_code":0,"freshness":"fresh","key_output":"Host blocked ls of ~/.codex/hooks path with governed_command_names_protected_path; decision evidence record present; guard sha cbb0448f; conformance table consistent","timestamp":"2026-11-30T10:41:57-05:00"}}
+
+### 2026-11-30T11:36:14-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-637 parallel trial: worktrees A and B merged on integration branch; one State Log entry
+- git:
+  - branch: claude/shi-637-parallel-integration
+  - latest_commit: 974315b
+  - dirty_status: clean
+  - dirty_count: 0
+- gate_decision: continue-to-boundary
+- changed_surfaces:
+  - `docs/dhf-conformance.json`
+  - `docs/dhf-architecture-status-en.html`
+  - `docs/dhf-architecture-status-cn.html`
+  - `docs/dhf-spec.md`
+  - `docs/dhf-spec-cn.html`
+  - `docs/dhf-spec-en.html`
+- verification:
+  - command: `test_runner.py in wt-a, wt-b, and integration; conformance check; content drift; check_surfaces`
+  - exit_code: 1
+  - key_output: each run 170 ran, 162 passed, 4 failed, same 4 cloud-env failures as main f8c473b; no merge conflict; control run with two State Log appends conflicted
+- blockers:
+  - none
+- next_safe_task: SHI-633 observation items; SHI-634 items 4-5 and SHI-644/632 deferred by owner
+- checkpoint_data: {"constraints":[],"next_action":{"command":"SHI-633 observation items; SHI-634 items 4-5 and SHI-644/632 deferred by owner"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"test_runner.py in wt-a, wt-b, and integration; conformance check; content drift; check_surfaces","exit_code":1,"freshness":"fresh","key_output":"each run 170 ran, 162 passed, 4 failed, same 4 cloud-env failures as main f8c473b; no merge conflict; control run with two State Log appends conflicted","timestamp":"2026-11-30T11:36:14-05:00"}}
