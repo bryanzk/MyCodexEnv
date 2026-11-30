@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path
+- next_safe_task: SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-29T08:19:13-05:00 SHI-641/634: governed shell rule, session-start registration check, action registry + group grants, immutable flags
-- latest_verification: 2026-11-29T08:19:13-05:00 command=python3 test_runner.py on main 102a46b and on this branch, cloud clone; exit_code=1; key_output=branch ran=170 passed=161 failed=5: the 4 cloud-env failures of main plus identity stale (Layer A/C await owner refresh); light-profile diff 0 of 157 cases
+- latest_checkpoint: 2026-11-30T10:41:57-05:00 SHI-641 probe receipt: governed command rule verified on owner's Mac after promotion
+- latest_verification: 2026-11-30T10:41:57-05:00 command=owner ran probe restrict.governed-command-protected-path in Codex 0.172.0; dhf_conformance.py check; exit_code=0; key_output=Host blocked ls of ~/.codex/hooks path with governed_command_names_protected_path; decision evidence record present; guard sha cbb0448f; conformance table consistent
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path"}
+- next_action: {"command":"SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial"}
 
 ## Archived State Log Entries
 
@@ -467,3 +467,27 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path
 - checkpoint_data: {"constraints":[],"next_action":{"command":"Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"python3 test_runner.py on main 102a46b and on this branch, cloud clone","exit_code":1,"freshness":"fresh","key_output":"branch ran=170 passed=161 failed=5: the 4 cloud-env failures of main plus identity stale (Layer A/C await owner refresh); light-profile diff 0 of 157 cases","timestamp":"2026-11-29T13:19:13Z"}}
+
+### 2026-11-30T10:41:57-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-641 probe receipt: governed command rule verified on owner's Mac after promotion
+- git:
+  - branch: claude/shi-641-probe-receipt
+  - latest_commit: f4dd59c
+  - dirty_status: dirty
+  - dirty_count: 4
+- gate_decision: continue-to-boundary
+- changed_surfaces:
+  - `docs/dhf-conformance.json`
+  - `docs/dhf-spec.md`
+  - `docs/dhf-spec-cn.html`
+  - `docs/dhf-spec-en.html`
+- verification:
+  - command: `owner ran probe restrict.governed-command-protected-path in Codex 0.172.0; dhf_conformance.py check`
+  - exit_code: 0
+  - key_output: Host blocked ls of ~/.codex/hooks path with governed_command_names_protected_path; decision evidence record present; guard sha cbb0448f; conformance table consistent
+- blockers:
+  - none
+- next_safe_task: SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial
+- checkpoint_data: {"constraints":[],"next_action":{"command":"SHI-634 items 4-5 deferred; next: SHI-633 observation items or SHI-637 two-worktree trial"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"owner ran probe restrict.governed-command-protected-path in Codex 0.172.0; dhf_conformance.py check","exit_code":0,"freshness":"fresh","key_output":"Host blocked ls of ~/.codex/hooks path with governed_command_names_protected_path; decision evidence record present; guard sha cbb0448f; conformance table consistent","timestamp":"2026-11-30T10:41:57-05:00"}}
