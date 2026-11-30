@@ -435,7 +435,7 @@ def test_dhf_conformance_table_and_version_rule():
             and "restrict.control-plane-delete" not in one_rerun["evidence"],
             f"rerunning one probe must not hide stale evidence for another: {one_rerun}")
     missing_after_upgrade = dhf_conformance.missing_host_receipts(partial, "codex-cli", "9.9.9")
-    require([item for item in missing_after_upgrade if item.startswith("restrict ")] == ["restrict (run: restrict.control-plane-update)"],
+    require([item for item in missing_after_upgrade if item.startswith("restrict ")] == ["restrict (run: restrict.control-plane-update, restrict.governed-command-protected-path)"],
             "the version rule must require every host probe of an enforced cell on the installed version")
     require(any(item.startswith("position ") for item in missing_after_upgrade),
             "the version rule must cover every enforced cell of the host, not only Restrict")
