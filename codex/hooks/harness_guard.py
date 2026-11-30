@@ -79,6 +79,7 @@ _PROFILE = {
     "credential_files": (),  # exact files that hold the host's own credentials
     "control_files": (),  # exact files of the harness control plane
     "control_roots": (),  # directories of the harness control plane
+    "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
 
 
@@ -97,12 +98,13 @@ def _resolved_too(paths) -> tuple[str, ...]:
     return tuple(result)
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=()) -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), command_rule_file="") -> None:
     _PROFILE["path_variables"] = tuple(path_variables)
     _PROFILE["root_aliases"] = tuple(root_aliases)
     _PROFILE["credential_files"] = _resolved_too(credential_files)
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = _resolved_too(control_roots)
+    _PROFILE["command_rule_file"] = command_rule_file
 
 
 def _lexical_path(raw: object, base: str | None = None) -> str | None:
@@ -281,6 +283,39 @@ def decide(touches, governance=None) -> str:
     return ""
 
 
+def _protected_path(path: str, *, check_inode: bool = False) -> bool:
+    return (
+        _is_credential_target(path, check_inode=check_inode)
+        or _is_control_plane_target(path, check_inode=check_inode)
+        or _is_persistence_target(path, check_inode=check_inode)
+    )
+
+
+def decide_command(command, governance=None, base: str | None = None) -> str:
+    """Return the reason code that blocks a shell command, or "" to let it through.
+
+    The default profile never parses shell commands. In the governed profile a
+    command whose text names a protected path is blocked (docs/dhf-spec.md,
+    section 8, governed profile). The text matching lives in the command-rule
+    module next to the adapter and is loaded only here, so a call outside the
+    governed profile does not pay for compiling it. When that module cannot be
+    loaded the command is blocked: a governed check that cannot run fails closed.
+    """
+    if governance is None:
+        return ""
+    path = _PROFILE["command_rule_file"]
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("dhf_command_rule", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        hit = module.command_names_protected_path(command, base, globals())
+    except Exception:
+        return "governed_command_rule_unavailable"
+    return "governed_command_names_protected_path" if hit else ""
+
+
 def _receipt_text(value):
     return value[:RECEIPT_TEXT_LIMIT] if isinstance(value, str) else ""
 
@@ -441,6 +476,10 @@ configure(
         os.path.join(_CODEX_HOME, "runtime", "tool-policy.json"),
         os.path.join(_CODEX_HOME, "runtime", "harness-scope.json"),
         os.path.join(_CODEX_HOME, "runtime", "harness-guard-targets.json"),
+        # The action registry decides what a group grant covers; the hook
+        # registration file is what the session-start check compares against.
+        os.path.join(_CODEX_HOME, "runtime", "action-registry.json"),
+        os.path.join(_CODEX_HOME, "runtime", "hook-registration.json"),
         os.path.join(_CODEX_HOME, "harness", "deployed-manifest.json"),
     ),
     # task-state holds the owner's profile and phase declarations.
@@ -449,6 +488,8 @@ configure(
         os.path.join(_CODEX_HOME, "rules"),
         os.path.join(_CODEX_HOME, "task-state"),
     ),
+    # Loaded only for shell calls in the governed profile.
+    command_rule_file=os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard_command_rule.py"),
 )
 _PROFILE_DIR = os.path.join(_CODEX_HOME_INPUT, "task-state", "profiles")
 _GOVERNED_HINTS = {
@@ -456,6 +497,8 @@ _GOVERNED_HINTS = {
     "governed_phase_forbids_write": "the declared phase does not permit writes; declare development to write",
     "governed_write_outside_workspace": "the target is outside this workspace, the temp directories, and extra_write_roots in harness-scope.json",
     "governed_unrecognized_mutation": "the governed profile blocks write calls it cannot classify",
+    "governed_command_names_protected_path": "the governed profile blocks shell commands that name a credential, control-plane, or OS persistence path, even read-only ones; the owner runs such commands in a terminal",
+    "governed_command_rule_unavailable": "guard_command_rule.py next to the Guard could not be loaded, so the governed profile blocks shell commands; the owner re-runs the sync",
 }
 _STATE = {"profile": "light", "phase": None}
 
@@ -639,9 +682,33 @@ def governance(payload: dict[str, object]) -> dict[str, object] | None:
     }
 
 
+def shell_command(payload: dict[str, object]) -> object:
+    """The command of a shell call, as a string or argv list, or None.
+
+    Any tool other than apply_patch that carries a command is a shell call:
+    Codex has named it shell, local_shell, exec_command, and Bash over time.
+    """
+    if tool_name(payload) == "apply_patch":
+        return None
+    data = tool_input(payload)
+    for source in (data, payload):
+        for key in ("command", "cmd"):
+            value = source.get(key)
+            if isinstance(value, str) or (isinstance(value, list) and value):
+                return value
+    return None
+
+
 def decision(payload: dict[str, object]) -> dict[str, str]:
     touches = structured_action(payload)
     if touches is None:
+        command = shell_command(payload)
+        if command is not None and tool_name(payload) not in MUTATION_TOOLS:
+            # Shell commands are parsed only in the governed profile, and only for protected paths.
+            governed = governance(payload)
+            base = tool_input(payload).get("workdir") or tool_input(payload).get("cwd") or payload.get("cwd")
+            reason_code = decide_command(command, governed, _lexical_path(base) if isinstance(base, str) else None)
+            return block(reason_code) if reason_code else {}
         # A write call the adapter cannot parse is only recorded, except in the governed profile.
         if tool_name(payload) in MUTATION_TOOLS and governance(payload) is not None:
             return block("governed_unrecognized_mutation")

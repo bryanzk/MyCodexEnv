@@ -380,3 +380,93 @@ def resolve_declared_phase(payload: dict[str, Any], policy: dict[str, Any]) -> t
         return phase, reason
     except Exception:
         return None, "TRANSCRIPT_INVALID"
+
+
+GROUP_GRANT_PATTERN = re.compile(
+    r"^\s*(?:成组授权|group-grant)\s*[:：]\s*(.+?)\s*$",
+    flags=re.IGNORECASE,
+)
+GROUP_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+GROUP_GRANT_NONE = {"none", "无"}
+
+
+def _read_all_events(path: Path) -> tuple[list[dict[str, Any]] | None, str | None]:
+    """Every event of a transcript. A line that does not decode is skipped,
+    except the first: the host may be writing the last line right now."""
+    events: list[dict[str, Any]] = []
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for index, line in enumerate(handle):
+                try:
+                    event = json.loads(line)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    if index == 0:
+                        return None, "TRANSCRIPT_INVALID"
+                    continue
+                if isinstance(event, dict):
+                    events.append(event)
+    except OSError:
+        return None, "NO_TRANSCRIPT"
+    return (events, None) if events else (None, "TRANSCRIPT_INVALID")
+
+
+def _owner_texts(events: list[dict[str, Any]]) -> list[str]:
+    """Text of every message the owner typed, in order.
+
+    A user message counts only when the host confirms it with the user_message
+    event right after it, as for the phase marker: text the host injects into
+    the user role is not the owner's.
+    """
+    texts: list[str] = []
+    for index in range(1, len(events) - 1):
+        if not _is_user_message(events[index]) or not _is_owner_confirmation(events[index + 1]):
+            continue
+        content = events[index]["payload"].get("content")
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "input_text" and isinstance(block.get("text"), str):
+                texts.append(block["text"])
+    return texts
+
+
+def resolve_group_grants(session_id: Any, raw_cwd: Any) -> tuple[set[str] | None, str]:
+    """Return the groups the owner granted in this session, or None and a reason.
+
+    The grant lives in the session's own transcript, so it is valid in that
+    session only and ends with it. The session must be a user thread opened in
+    the same repository (or directory) as `raw_cwd`. The last grant line wins;
+    `none` withdraws every grant.
+    """
+    if not isinstance(session_id, str) or UUID_PATTERN.fullmatch(session_id) is None:
+        return None, "INVALID_SESSION_ID"
+    transcript = _find_root_transcript(session_id)
+    if transcript is None:
+        return None, "NO_TRANSCRIPT"
+    events, error = _read_all_events(transcript)
+    if events is None:
+        return None, error or "TRANSCRIPT_INVALID"
+    meta, error = _session_meta(events, session_id)
+    if meta is None or meta.get("id") != session_id:
+        return None, error or "TRANSCRIPT_IDENTITY_MISMATCH"
+    if meta.get("thread_source") != "user":
+        return None, "THREAD_SOURCE_NOT_ELIGIBLE"
+    root_repo = _git_root_from_cwd(meta.get("cwd"))
+    current_repo = _git_root_from_cwd(raw_cwd)
+    if root_repo is not None or current_repo is not None:
+        if root_repo is None or current_repo is None or root_repo != current_repo:
+            return None, "ROOT_REPO_MISMATCH"
+    elif _canonical_cwd(meta.get("cwd")) is None or _canonical_cwd(meta.get("cwd")) != _canonical_cwd(raw_cwd):
+        return None, "ROOT_WORKSPACE_MISMATCH"
+    granted: set[str] | None = None
+    for text in _owner_texts(events):
+        for line in text.splitlines():
+            match = GROUP_GRANT_PATTERN.fullmatch(line)
+            if match is None:
+                continue
+            names = {name.strip().lower() for name in re.split(r"[,，\s]+", match.group(1)) if name.strip()}
+            if names & GROUP_GRANT_NONE:
+                granted = set()
+            elif names and all(GROUP_NAME_PATTERN.fullmatch(name) for name in names):
+                granted = names
+    if granted is None:
+        return set(), "NO_GROUP_GRANT"
+    return granted, "GROUP_GRANTED" if granted else "GROUP_GRANT_WITHDRAWN"

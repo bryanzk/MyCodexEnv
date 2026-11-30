@@ -46,6 +46,7 @@ _PROFILE = {
     "credential_files": (),  # exact files that hold the host's own credentials
     "control_files": (),  # exact files of the harness control plane
     "control_roots": (),  # directories of the harness control plane
+    "command_rule_file": "",  # the command-rule module next to the adapter (governed shell check)
 }
 
 
@@ -64,12 +65,13 @@ def _resolved_too(paths) -> tuple[str, ...]:
     return tuple(result)
 
 
-def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=()) -> None:
+def configure(*, path_variables=(), root_aliases=(), credential_files=(), control_files=(), control_roots=(), command_rule_file="") -> None:
     _PROFILE["path_variables"] = tuple(path_variables)
     _PROFILE["root_aliases"] = tuple(root_aliases)
     _PROFILE["credential_files"] = _resolved_too(credential_files)
     _PROFILE["control_files"] = _resolved_too(control_files)
     _PROFILE["control_roots"] = _resolved_too(control_roots)
+    _PROFILE["command_rule_file"] = command_rule_file
 
 
 def _lexical_path(raw: object, base: str | None = None) -> str | None:
@@ -246,6 +248,39 @@ def decide(touches, governance=None) -> str:
         if not any(_within(target, root) for root in governance.get("write_roots", ())):
             return "governed_write_outside_workspace"
     return ""
+
+
+def _protected_path(path: str, *, check_inode: bool = False) -> bool:
+    return (
+        _is_credential_target(path, check_inode=check_inode)
+        or _is_control_plane_target(path, check_inode=check_inode)
+        or _is_persistence_target(path, check_inode=check_inode)
+    )
+
+
+def decide_command(command, governance=None, base: str | None = None) -> str:
+    """Return the reason code that blocks a shell command, or "" to let it through.
+
+    The default profile never parses shell commands. In the governed profile a
+    command whose text names a protected path is blocked (docs/dhf-spec.md,
+    section 8, governed profile). The text matching lives in the command-rule
+    module next to the adapter and is loaded only here, so a call outside the
+    governed profile does not pay for compiling it. When that module cannot be
+    loaded the command is blocked: a governed check that cannot run fails closed.
+    """
+    if governance is None:
+        return ""
+    path = _PROFILE["command_rule_file"]
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("dhf_command_rule", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        hit = module.command_names_protected_path(command, base, globals())
+    except Exception:
+        return "governed_command_rule_unavailable"
+    return "governed_command_names_protected_path" if hit else ""
 
 
 def _receipt_text(value):

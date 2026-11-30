@@ -41,6 +41,7 @@ def test_owner_disabled_hooks_are_reported_not_failed():
         (repo / "codex" / "skills").mkdir(parents=True)
         write(repo / "locks" / "superpowers.lock", "commit=test-commit\n")
         write(repo / "scripts" / "hook_registration.py", HOOK_REGISTRATION.read_text(encoding="utf-8"))
+        write(repo / "codex" / "hooks" / "registration_check.py", (ROOT / "codex" / "hooks" / "registration_check.py").read_text(encoding="utf-8"))
         checks = {"cmd_codex", "codex_version", "codex_skill_compatibility", "skills_managed_present"}
         for line in VERIFY.read_text(encoding="utf-8").splitlines():
             for marker in ("$(check ", "$(run_check "):
@@ -107,7 +108,8 @@ def test_hook_registration_single_source():
     require(flat == {
         "SessionStart": ["/usr/bin/python3 ~/.codex/hooks/session_start_require_naming.py",
                          "/usr/bin/python3 ~/.codex/hooks/session_bearing.py",
-                         "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"],
+                         "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py",
+                         "/usr/bin/python3 ~/.codex/hooks/registration_check.py"],
         "UserPromptSubmit": ["/usr/bin/python3 ~/.codex/hooks/compaction_probe.py",
                              "/usr/bin/python3 ~/.codex/hooks/dhf_preprompt.py"],
         "PostCompact": ["/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"],
@@ -872,6 +874,312 @@ def test_harness_guard_governed_profile():
     print("[PASS] harness guard governed profile: Position, Empower, Contain")
 
 
+def test_codex_task_group_grant_check():
+    """SHI-641/634: a group grant lives in the owner's message of one session; governed refuses it; Level 2 and merge never group."""
+    codex_task = ROOT / "codex" / "bin" / "codex-task"
+    naming = ROOT / "codex" / "hooks" / "session_start_require_naming.py"
+    registry = json.loads((ROOT / "codex" / "runtime" / "action-registry.json").read_text(encoding="utf-8"))
+    actions = {item["id"]: item for item in registry["actions"]}
+    for item in registry["actions"]:
+        require(item["level"] in (0, 1, 2) and isinstance(item["groupable"], bool), f"action entry malformed: {item}")
+        require(not item["groupable"] or item["level"] == 1, f"only Level 1 actions may be groupable: {item}")
+        require(item["level"] == 0 or item.get("enforcement"), f"every Level 1 and 2 action names its enforcement point: {item}")
+        require(item.get("enforcement") != "none" or item.get("accepted"), f"an action without an enforcement point needs an acceptance note: {item}")
+    for name, group in registry["groups"].items():
+        require(all(actions[action]["groupable"] for action in group["actions"]), f"group {name} holds a non-groupable action")
+    require(actions["merge_to_main"]["level"] == 1 and not actions["merge_to_main"]["groupable"], "merging into main stays Level 1 and never groups")
+    require(actions["approve_source_digest"]["level"] == 2 and actions["promote_runtime"]["level"] == 2, "digest approval and promotion are Level 2")
+
+    session = "0f0e0d0c-0b0a-4909-8807-060504030201"
+    other_session = "1f0e0d0c-0b0a-4909-8807-060504030201"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        home = tmp_path / ".codex"
+        workspace = tmp_path / "workspace"
+        (workspace / ".git").mkdir(parents=True)
+        env = dict(os.environ, CODEX_HOME=str(home))
+        env.pop("CODEX_SESSION_ID", None)
+
+        def check(action, session_id=session, cwd=workspace):
+            return run([sys.executable, str(codex_task), "grant-check", action, "--session-id", session_id], cwd=cwd, env=env)
+
+        def transcript(session_id, messages, cwd=workspace):
+            _write_marker_transcript(_marker_transcript_path(home, session_id), session_id=session_id, cwd=cwd, messages=messages)
+
+        code, out, err = run_with_input([sys.executable, str(naming)], json.dumps({"cwd": str(workspace), "session_id": session}), env=env)
+        require(code == 0 and f"--session-id {session}" in json.loads(out)["hookSpecificOutput"]["additionalContext"],
+                f"session start must name the session id for grant-check: {out}")
+
+        code, out, _ = check("push_feature_branch")
+        require(code == 3 and "reason=NO_TRANSCRIPT" in out, f"no transcript means no grant: {out}")
+        transcript(session, [("please work on the parser", True)])
+        code, out, _ = check("push_feature_branch")
+        require(code == 3 and "reason=NO_GROUP_GRANT" in out, f"a session without a grant line grants nothing: {out}")
+
+        transcript(session, [("做 SHI-641\n成组授权: feature_delivery", True)])
+        code, out, _ = check("push_feature_branch")
+        require(code == 0 and "group=feature_delivery" in out, f"the owner's grant line must grant the group: {out}")
+        code, out, _ = check("open_pull_request")
+        require(code == 0, f"the group covers opening a PR: {out}")
+        audit = [json.loads(line) for line in (home / "task-state" / "audit.jsonl").read_text(encoding="utf-8").splitlines()]
+        require([record["action"] for record in audit if record["event"] == "group_grant_use"] == ["push_feature_branch", "open_pull_request"]
+                and audit[-1]["session_id"] == session, f"each use of a grant is audited: {audit}")
+        for action, why in (("merge_to_main", "ACTION_NOT_GROUPABLE"), ("promote_runtime", "LEVEL_2_NEVER_GROUPED")):
+            code, out, _ = check(action)
+            require(code == 3 and f"reason={why}" in out, f"{action} must never be granted by a group: {out}")
+        code, out, _ = check("local_commit")
+        require(code == 0 and "not required" in out, f"Level 0 needs no grant: {out}")
+        code, out, err = check("deploy_everything")
+        require(code == 2 and "unknown action" in err, f"an unknown action is an input error: {err}")
+
+        code, out, _ = check("push_feature_branch", session_id=other_session)
+        require(code == 3 and "reason=NO_TRANSCRIPT" in out, f"a grant does not carry into another session: {out}")
+        transcript(other_session, [("成组授权: feature_delivery", False)])
+        code, out, _ = check("push_feature_branch", session_id=other_session)
+        require(code == 3 and "reason=NO_GROUP_GRANT" in out, f"text the host did not confirm as the owner's does not grant: {out}")
+        elsewhere = tmp_path / "elsewhere"
+        (elsewhere / ".git").mkdir(parents=True)
+        code, out, _ = check("push_feature_branch", cwd=elsewhere)
+        require(code == 3 and "reason=ROOT_REPO_MISMATCH" in out, f"a grant is bound to the session's repository: {out}")
+
+        code, out, err = run([sys.executable, str(codex_task), "profile", "governed", "--reason", "TEST", "--ttl", "10m"], cwd=workspace, env=env)
+        require(code == 0, err or out)
+        code, out, _ = check("push_feature_branch")
+        require(code == 3 and "reason=GOVERNED_FORBIDS_GROUP_GRANT" in out, f"the governed profile allows no group grant: {out}")
+        run([sys.executable, str(codex_task), "profile", "light", "--reason", "TEST"], cwd=workspace, env=env)
+
+        transcript(session, [("成组授权: feature_delivery", True), ("改主意了\n成组授权: none", True)])
+        code, out, _ = check("push_feature_branch")
+        require(code == 3 and "reason=GROUP_GRANT_WITHDRAWN" in out, f"the last grant line wins and none withdraws: {out}")
+    print("[PASS] codex-task group grant check")
+
+
+def test_session_start_registration_check():
+    """SHI-634: at session start the deployed hook registration is compared with config.toml; a difference is reported, never repaired."""
+    check = ROOT / "codex" / "hooks" / "registration_check.py"
+    expectation = ROOT / "codex" / "runtime" / "hook-registration.json"
+    code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "expected", "--template", str(CONFIG_TEMPLATE), "--output", str(expectation)])
+    require(code == 0, f"codex/runtime/hook-registration.json must match the template: {err or out}")
+    template = CONFIG_TEMPLATE.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / ".codex"
+        (home / "harness").mkdir(parents=True)
+        env = dict(os.environ, CODEX_HOME=str(home))
+
+        def session_start():
+            code, out, err = run_with_input([sys.executable, str(check)], json.dumps({"hook_event_name": "SessionStart", "source": "startup"}), env=env)
+            require(code == 0, f"registration check must exit 0: {err or out}")
+            receipt = json.loads((home / "harness" / "registration-check.json").read_text(encoding="utf-8"))
+            return (json.loads(out) if out.strip() else None), receipt
+
+        write(home / "config.toml", template)
+        output, receipt = session_start()
+        require(output is None and receipt["status"] == "no_expectation", f"without a deployed expectation the check stays silent: {output} {receipt}")
+
+        write(home / "runtime" / "hook-registration.json", expectation.read_text(encoding="utf-8"))
+        output, receipt = session_start()
+        require(output is None and receipt["status"] == "match", f"a matching registration prints nothing: {output} {receipt}")
+
+        # The sync's parsed-merge fallback writes quoted table and key names.
+        import tomllib
+
+        def emit(path, table, lines):
+            for key, value in table.items():
+                if not isinstance(value, (dict, list)) or (isinstance(value, list) and not all(isinstance(item, dict) for item in value)):
+                    lines.append(f"{json.dumps(key)} = {json.dumps(value)}")
+            for key, value in table.items():
+                name = ".".join(json.dumps(part) for part in path + (key,))
+                if isinstance(value, dict):
+                    lines.extend(["", f"[{name}]"])
+                    emit(path + (key,), value, lines)
+                elif isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+                    for element in value:
+                        lines.extend(["", f"[[{name}]]"])
+                        emit(path + (key,), element, lines)
+
+        quoted_lines = []
+        emit((), {"hooks": tomllib.loads(template)["hooks"]}, quoted_lines)
+        quoted = "\n".join(quoted_lines) + "\n"
+        require('[["hooks"."SessionStart"]]' in quoted and '"command" = ' in quoted, "fixture must use the quoted spelling")
+        write(home / "config.toml", quoted)
+        output, receipt = session_start()
+        require(output is None and receipt["status"] == "match", f"the quoted spelling the sync writes must match: {receipt}")
+        spec = importlib.util.spec_from_file_location("registration_check_under_test", check)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        require(module.managed_commands(module._hook_commands_by_line(quoted)) == module.managed_commands(module.hook_commands(template)),
+                "the Python 3.9 line scan must read the quoted spelling like tomllib does")
+
+        toggled = template + '\n[hooks.state."' + str(home / "config.toml") + ':pre_tool_use:0:0"]\nenabled = false\n'
+        write(home / "config.toml", toggled)
+        output, receipt = session_start()
+        require(output is None and receipt["status"] == "match", f"a hook the owner turned off is still registered: {receipt}")
+
+        guard_group = '[[hooks.PreToolUse]]\nmatcher = "*"\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"\n'
+        require(guard_group in template, "test fixture must find the Guard group in the template")
+        write(home / "config.toml", template.replace(guard_group, guard_group.replace('matcher = "*"', 'matcher = "never_matches"')))
+        output, receipt = session_start()
+        require(receipt["status"] == "mismatch" and "PreToolUse" in receipt["matchers"] and output is not None
+                and "matcher changed on PreToolUse" in output["hookSpecificOutput"]["additionalContext"],
+                f"a Guard whose matcher no longer fires must be reported: {receipt}")
+        require(module.managed_matchers(module._hook_groups_by_line(quoted)) == module.managed_matchers(module.hook_groups(template)),
+                "the Python 3.9 line scan must read matchers like tomllib does")
+
+        guard_block = '[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"\n'
+        require(guard_block in template, "test fixture must find the Guard registration in the template")
+        write(home / "config.toml", template.replace(guard_block, "") + '\n[[hooks.PostToolUse]]\nmatcher = "*"\n[[hooks.PostToolUse.hooks]]\ntype = "command"\ncommand = "/bin/sh ~/.codex/hooks/extra.sh"\n')
+        output, receipt = session_start()
+        context = output["hookSpecificOutput"]["additionalContext"]
+        require(receipt["status"] == "mismatch" and receipt["missing"] == {"PreToolUse": ["/usr/bin/python3 ~/.codex/hooks/harness_guard.py"]}
+                and receipt["unexpected"] == {"PostToolUse": ["/bin/sh ~/.codex/hooks/extra.sh"]}, f"the receipt must name both differences: {receipt}")
+        require(output["continue"] is True and "missing on PreToolUse" in context and "Do not edit config.toml" in context
+                and "codex/config.template.toml" in context and "hook_registration.py compare" in context,
+                f"a mismatch must be reported to the session without blocking it: {output}")
+        require((home / "config.toml").read_text(encoding="utf-8").count("harness_guard.py") == 0, "the check must never repair config.toml")
+
+        (home / "config.toml").unlink()
+        output, receipt = session_start()
+        require(receipt["status"] == "config_missing" and output is not None, f"a missing config.toml is reported: {receipt}")
+    print("[PASS] session-start hook registration check")
+
+
+def test_harness_guard_governed_command_rule():
+    """In the governed profile only, a shell command whose text names a protected path is blocked (SHI-641)."""
+    codex_task = ROOT / "codex" / "bin" / "codex-task"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        env = _harness_guard_test_env(tmp_path)
+        home = Path(env["CODEX_HOME"])
+        workspace = tmp_path / "workspace"
+        (workspace / ".git").mkdir(parents=True)
+
+        def shell(command, cwd=workspace, **extra):
+            payload = {"tool_name": "Bash", "cwd": str(cwd), "session_id": "session-1", "tool_input": {"command": command, **extra}}
+            return _run_harness_guard(payload, env)
+
+        def reason(result):
+            return result.get("reason", "").removeprefix("[harness] ").split(" ", 1)[0]
+
+        protected = [
+            f"cat {home / 'config.toml'}",
+            "sed -i '' s/x/y/ $CODEX_HOME/config.toml",
+            "echo x > ${CODEX_HOME}/hooks/harness_guard.py",
+            f"cp evil.py {home}/hooks/",
+            "cat ~/.ssh/id_ed25519",
+            "ls ~/.ssh/id_*",
+            "cat ~/.aws/cred*",
+            "cat ~/.netr?",
+            "cat ~/.zsh?c",
+            "cat /etc/zsh*",
+            "cat ~/.[a]ws/credentials",
+            "cat ~/.s?h/id_ed25519",
+            f"cat {home.parent}/.co?ex/hooks/harness_guard.py",
+            f"cat {tmp_path}/codex-alias/hoo*/harness_guard.py",
+            f"cat {tmp_path}/codex-ali[a]s/runtime/tool-policy.json",
+            f"cat {tmp_path}/policy-hardlink.json",
+            f"cat {tmp_path}/hooks-alias/../auth.json",
+            f"cat {tmp_path}/policy-hardlin?.json",
+            "cat ~/.AWS/cred*",
+            "cat ~/.aws/{credentials,config}",
+            "cat ~/{.aws/credentials,.netrc}",
+            "cat ~/.ssh/{i..j}d_ed25519",
+            "cat ~/.aws/credential{r..t}",
+            "cat ~/.aws/{credentials,config}{,}{,}{,}{,}{,}{,}{,}{,}",
+            'cat "$CODEX_HOME"/config.toml',
+            'cat ~/.aws/"credentials"',
+            "cat \"${HOME}\"/'.netrc'",
+            "cat ~/.aws/cred\\\nentials",
+            "cat \"$HOME/.aws/cred\\\nentials\"",
+            "cat ~/.SSH/id_*",
+            f'cat "{tmp_path}/codex alias/hooks/harness_guard.py"',
+            ["cat", f"{tmp_path}/codex alias/hooks/harness_guard.py"],
+            f"cat {tmp_path}/codex\\ alias/config.toml",
+            "grep token ~/.aws/credentials",
+            "echo 'export X=1' >> ~/.zshrc",
+            "cp agent.plist ~/Library/LaunchAgents/agent.plist",
+            f"rm -rf {home}/task-state/profiles",
+            f"bash -lc 'cat {home}/auth.json'",
+            ["bash", "-lc", f"cat {home}/runtime/tool-policy.json"],
+            f"tool --config={home / 'config.toml'}",
+            f"cat {home}/hooks/*.py",
+        ]
+        harmless = [
+            "git status",
+            "ls ~/.ssh/known_hosts",
+            "cat ~/.ssh/id_*.pub",
+            "cat ~/.ssh/known_host[s]",
+            "ls ~/.s?h",
+            "cat README.md",
+            f"cat {home}/sessions/notes.txt",
+            "python3 -m pytest -q",
+            "echo .zshrc is a file name",
+        ]
+        os.symlink(home, tmp_path / "codex-alias")
+        os.symlink(home, tmp_path / "codex alias")
+        os.link(home / "runtime" / "tool-policy.json", tmp_path / "policy-hardlink.json")
+        (home / "hooks").mkdir(exist_ok=True)
+        os.symlink(home / "hooks", tmp_path / "hooks-alias")
+        for command in protected + harmless:
+            require(shell(command) == {}, f"without the governed profile no shell command is parsed: {command!r}")
+
+        code, out, err = run([sys.executable, str(codex_task), "profile", "governed", "--reason", "TEST", "--ttl", "10m"], cwd=workspace, env=env)
+        require(code == 0, f"codex-task profile failed: {err or out}")
+        for command in protected:
+            result = shell(command)
+            require(reason(result) == "governed_command_names_protected_path" and "owner runs such commands" in result["reason"],
+                    f"governed must block a command naming a protected path: {command!r} -> {result}")
+        for command in harmless:
+            require(shell(command) == {}, f"governed must not block a command that names no protected path: {command!r}")
+        require(reason(shell("cat config.toml", workdir=str(home))) == "governed_command_names_protected_path",
+                "a relative name must resolve against the call's workdir")
+        receipt = json.loads((home / "harness" / "guard-receipt.json").read_text(encoding="utf-8"))
+        require(receipt["profile"] == "governed" and receipt["last_reason_code"] == "governed_command_names_protected_path",
+                f"the receipt carries the profile and the last decision: {receipt}")
+        records = [json.loads(line) for path in sorted((home / "harness" / "evidence").glob("*.jsonl"))
+                   for line in path.read_text(encoding="utf-8").splitlines()]
+        require(any(record["message"] == "governed_command_names_protected_path" for record in records),
+                "a command block must append decision evidence")
+        stored = "".join(path.read_text(encoding="utf-8") for path in (home / "harness").rglob("*.json*"))
+        require("id_ed25519" not in stored and "auth.json" not in stored, "receipts and evidence must never store command text")
+
+        # Without the rule module next to it, a governed Guard fails closed for shell calls.
+        lone_dir = tmp_path / "lone-guard"
+        lone_dir.mkdir()
+        shutil.copy2(HARNESS_GUARD, lone_dir / "harness_guard.py")
+        shutil.copy2(ROOT / "codex" / "hooks" / "task_state.py", lone_dir / "task_state.py")
+        code, out, err = run_with_input([sys.executable, str(lone_dir / "harness_guard.py")],
+                                        json.dumps({"tool_name": "Bash", "cwd": str(workspace), "tool_input": {"command": "git status"}}), env=env)
+        require(code == 0 and reason(json.loads(out)) == "governed_command_rule_unavailable",
+                f"a governed Guard without guard_command_rule.py must block shell calls: {out} {err}")
+        other = tmp_path / "other"
+        (other / ".git").mkdir(parents=True)
+        require(shell(f"cat {home / 'config.toml'}", cwd=other) == {}, "the governed profile is bound to its workspace")
+        code, out, err = run([sys.executable, str(codex_task), "profile", "light", "--reason", "TEST"], cwd=workspace, env=env)
+        require(code == 0 and shell(f"cat {home / 'config.toml'}") == {}, "returning to light stops parsing shell commands")
+        for name in ("action-registry.json", "hook-registration.json"):
+            blocked = _run_harness_guard({"tool_name": "write", "cwd": str(workspace), "tool_input": {"path": str(home / "runtime" / name), "content": "{}"}}, env)
+            require(reason(blocked) == "active_control_plane_mutation", f"runtime/{name} is a control-plane file in every profile: {blocked}")
+    print("[PASS] harness guard governed command rule")
+
+
+def test_guard_light_profile_decisions_unchanged():
+    """SHI-641 acceptance: the light profile's decisions equal the pre-change Guard's on a fixed corpus."""
+    reference = ROOT / "tests" / "fixtures" / "guard_light_profile_decisions.json"
+    expected = json.loads(reference.read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        env = _harness_guard_test_env(tmp_path)
+        home = Path(env["CODEX_HOME"])
+        differences = []
+        for case in expected["cases"]:
+            payload = json.loads(json.dumps(case["payload"]).replace("@HOME@", str(home)).replace("@TMP@", str(tmp_path)))
+            actual = _run_harness_guard(payload, env)
+            if actual != case["decision"]:
+                differences.append({"case": case["name"], "expected": case["decision"], "actual": actual})
+        require(differences == [], f"light-profile decisions changed: {differences}")
+    print(f"[PASS] light-profile Guard decisions unchanged on {len(expected['cases'])} cases")
+
+
 def test_guard_core_is_host_neutral_and_bundled():
     """The Guard core names no host; every adapter carries an exact copy of it."""
     core_path = ROOT / "dhf" / "core" / "guard_core.py"
@@ -879,6 +1187,13 @@ def test_guard_core_is_host_neutral_and_bundled():
     lowered = core.lower()
     for word in ("codex", "claude", "apply_patch", "multi_edit", "tool_input", "pretooluse", "hooks.json", "config.toml"):
         require(word not in lowered, f"dhf/core/guard_core.py must stay host-neutral; found {word!r}")
+    rule = (ROOT / "dhf" / "core" / "command_rule.py").read_text(encoding="utf-8")
+    for word in ("codex", "claude", "apply_patch", "tool_input", "pretooluse", "hooks.json", "config.toml"):
+        require(word not in rule.lower(), f"dhf/core/command_rule.py must stay host-neutral; found {word!r}")
+    rule_imports = sorted(alias.name for node in ast.parse(rule, feature_version=(3, 9)).body if isinstance(node, ast.Import) for alias in node.names)
+    require(rule_imports == ["fnmatch", "glob", "os"], f"the command rule uses the standard library only: {rule_imports}")
+    require((ROOT / "codex" / "hooks" / "guard_command_rule.py").read_bytes() == rule.encode("utf-8"),
+            "codex/hooks/guard_command_rule.py must be an exact copy of dhf/core/command_rule.py")
     tree = ast.parse(core, filename=str(core_path), feature_version=(3, 9))
     top_imports = sorted(alias.name for node in tree.body if isinstance(node, ast.Import) for alias in node.names)
     require(top_imports == ["json", "os", "time"],
@@ -900,11 +1215,16 @@ def test_guard_core_is_host_neutral_and_bundled():
         require(f"def {name}(" not in adapter_only, f"{name} belongs to the core, not to the Codex adapter")
     with tempfile.TemporaryDirectory() as tmp:
         stale_root = Path(tmp)
-        for relative in (build_guard_bundle.CORE, *build_guard_bundle.ADAPTERS):
+        copies = [path for pair in build_guard_bundle.MODULE_COPIES for path in pair]
+        for relative in (build_guard_bundle.CORE, *build_guard_bundle.ADAPTERS, *copies):
             write(stale_root / relative, (ROOT / relative).read_text(encoding="utf-8"))
+        require(build_guard_bundle.stale_adapters(stale_root) == [], "a fresh copy of the bundle must not be stale")
         write(stale_root / build_guard_bundle.CORE, core + "\n# drift\n")
         require(build_guard_bundle.stale_adapters(stale_root) == list(build_guard_bundle.ADAPTERS),
                 "a core change that is not re-inlined must be reported as stale")
+        source, copy = build_guard_bundle.MODULE_COPIES[0]
+        write(stale_root / source, (ROOT / source).read_text(encoding="utf-8") + "\n# drift\n")
+        require(copy in build_guard_bundle.stale_adapters(stale_root), "a changed command rule that is not copied must be reported as stale")
     print("[PASS] guard core is host-neutral and bundled into the Codex adapter")
 
 
@@ -2982,8 +3302,10 @@ def test_compaction_recorder_records_host_events():
         post = [h["command"] for g in hooks.get("PostCompact", []) for h in g["hooks"]]
         start_groups = hooks["SessionStart"]
         require(post == [recorder], f"PostCompact should register only the recorder: {post}")
-        require([h["command"] for h in start_groups[-1]["hooks"]] == [recorder] and start_groups[-1].get("matcher") == "*",
-                "the recorder should run in its own last SessionStart group for every source")
+        recorder_groups = [group for group in start_groups if recorder in [h["command"] for h in group["hooks"]]]
+        require(len(recorder_groups) == 1 and [h["command"] for h in recorder_groups[0]["hooks"]] == [recorder]
+                and recorder_groups[0].get("matcher") == "*" and start_groups.index(recorder_groups[0]) == 1,
+                "the recorder should run in its own second SessionStart group for every source")
         require(recorder not in [h["command"] for h in start_groups[0]["hooks"]],
                 "the existing SessionStart group keeps its hook indexes")
     print("[PASS] compaction recorder records host events")

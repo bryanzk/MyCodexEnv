@@ -97,6 +97,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 ## Runtime Surfaces
 - `docs/surfaces.json`: canonical machine-readable runtime surface inventory; edit this first when adding, renaming, or retiring runtime surfaces.
 - `scripts/check_surfaces.py`: validates `docs/surfaces.json` against files on disk, this Runtime Surfaces mirror, and opt-in public landing nav links.
+- `scripts/runtime_immutable.py`: `lock`/`unlock`/`status` of the user immutable flag on the deployed hooks and runtime policy files (macOS; a no-op on Linux). The sync clears the flags when it starts and sets them on exit.
 - `scripts/dhf_content_drift.py`: read-only public-documentation drift reporter; every finding carries a stable `key` so it can be fixed or recorded as accepted.
 - `docs/dhf-content-drift-accept.json`: deliberate differences the drift check should not re-report, each with a reason; stale entries are surfaced so exemptions cannot outlive the difference.
 - `docs/repo-index.md`: low-token repo navigation and checked runtime surface mirror.
@@ -104,7 +105,8 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `docs/harness-state.md`: append-only harness state, checkpoint, and next-safe-task log.
 - `docs/dhf-spec.md`: host-neutral DHF specification: eight invariants, normalized action, and the seven-function contract.
 - `dhf/core/guard_core.py`: host-neutral Guard core: path identity, protected-target decision, and invocation receipt.
-- `scripts/build_guard_bundle.py`: inlines the Guard core into each host adapter and checks the copies are current.
+- `dhf/core/command_rule.py`: host-neutral governed shell-command rule (does a command's text name a protected path?); the core loads it only for shell calls in the governed profile, so other calls do not compile it.
+- `scripts/build_guard_bundle.py`: inlines the Guard core into each host adapter, copies `dhf/core/command_rule.py` next to the Codex adapter, and checks the copies are current.
 - `dhf/adapters/claude_code/dhf_guard.py`: Claude Code adapter of the Guard: PreToolUse hook installed into a repository's .claude/hooks.
 - `scripts/install_claude_code_guard.py`: installs the Claude Code Guard adapter and its two hook registrations into one repository.
 - `docs/dhf-claude-code-adapter.md`: Claude Code adapter reference: session kinds, tool mapping, protected locations, fault rule, install.
@@ -124,6 +126,8 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `codex/runtime/tool-policy.json`: stage-aware tool and permission policy with low/medium/high annotations for every guard category, unknown-phase read-only fallback, configured agent-dispatch patterns, and Plan Governor Shadow status.
 - `codex/runtime/harness-scope.json`: canonical governed roots, protected/persistence screening patterns, and the 32-file/1-MiB/4-MiB integrity-watch limits; these new controls do not modify `tool-policy.json`.
 - `codex/runtime/harness-guard-targets.json`: exact seven-target source/runtime mapping consumed by harness promotion and verification.
+- `codex/runtime/hook-registration.json`: managed hook commands generated from `codex/config.template.toml` by `scripts/hook_registration.py expected --write`; `codex/hooks/registration_check.py` compares `~/.codex/config.toml` with it at session start.
+- `codex/runtime/action-registry.json`: MyCodexEnv actions with their level (0, 1, 2), enforcement point or acceptance note, and which Level 1 actions an owner group grant may cover; read by `codex-task grant-check`.
 - `codex/runtime/resolve_codex_cli.sh`: resolve a Codex CLI only after its `--version` smoke passes, preferring the npm global CLI before ChatGPT/Codex app bundle fallbacks for launchd and stale-shim recovery.
 - `codex/runtime/dhf-packet.schema.json`: portable DHF packet schema for incubation, consumer handoff, and future extraction boundaries.
 - `codex/runtime/evidence.schema.json`: compatibility local evidence JSONL event contract, including `agent_team_validated` receipts and optional compaction transition decision fields.
@@ -136,12 +140,14 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `codex/config.template.toml`: Codex config template and the single source of the lifecycle-hook registration (`[[hooks.*]]`), deployed only by approved sync. `scripts/hook_registration.py` reads it.
 - `codex/hooks/harness_guard.py`: PreToolUse guard with legacy block wire shape, governed/out-of-scope decisions, per-tool structured targets, protected/persistence screening, and integrity-watch freeze. Env/payload phase is accepted only in governed Git workspaces; precedence then continues through transcript, TTL self-declaration, snapshot, and `unknown`.
 - `codex/hooks/task_state.py`: same-Git-root or same canonical non-Git workspace phase resolution, including transcript and TTL state reads.
-- `codex/bin/codex-task`: audited TTL-bound `declare`/`revoke`; declarations do not downgrade high-risk categories or unlock protected roots.
+- `codex/bin/codex-task`: audited TTL-bound `declare`/`revoke`/`profile`; declarations do not downgrade high-risk categories or unlock protected roots. `grant-check <action> --session-id <id>` confirms an owner group grant from the session transcript and audits each use; the governed profile refuses every group grant.
 - `codex/hooks/compaction_counter.py`: shared decoded top-level `compacted` event counter for the codex-fluent session scanner.
 - `codex/hooks/compaction_recorder.py`: `PostCompact` and `SessionStart` recorder of per-session host compaction ordinals in `~/.codex/harness/compaction_ordinals.json`.
 - `codex/hooks/compaction_probe.py`: UserPromptSubmit probe that injects the recorded ordinal for complete records and counts misses without writing evidence.
 - `codex/hooks/context_meter.py`: W2a-capability-gated context pressure helper with ordinal-only no-persistence degradation.
 - `codex/hooks/session_bearing.py`: bounded silent-failure SessionStart recovery and boundary-context injector.
+- `codex/hooks/registration_check.py`: SessionStart check that compares the DHF hooks registered in `~/.codex/config.toml` with the deployed expectation, reports a difference to the session and in `~/.codex/harness/registration-check.json`, and never repairs. It also holds the parser behind `scripts/hook_registration.py`.
+- `codex/hooks/guard_command_rule.py`: exact copy of `dhf/core/command_rule.py`, kept by `scripts/build_guard_bundle.py`; when it cannot be loaded, the governed Guard blocks shell calls with `governed_command_rule_unavailable`.
 - `codex/hooks/harness_observer.py`: PostToolUse evidence observer hook.
 - `codex/hooks/dhf_preprompt.py`: generic `UserPromptSubmit` DHF dispatcher; malformed or missing-cwd payloads continue, opt-out wins first, non-ShipQ prompts need explicit generic activation, and ShipQ cwd delegates lazily to the adapter.
 - `codex/hooks/shipq_dhf_preprompt.py`: ShipQ-only DHF preprompt adapter, never registered globally and loaded only by the generic dispatcher for ShipQ cwd.

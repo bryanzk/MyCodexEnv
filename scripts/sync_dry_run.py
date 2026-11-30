@@ -21,6 +21,7 @@ import argparse
 import difflib
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -88,6 +89,21 @@ def copy_managed(real: Path, sandbox: Path) -> None:
             # A linked config gets the same home-path rewrite through its sandbox copy.
             copy = target.resolve()
             copy.write_text(rewrite(copy.read_text(encoding="utf-8"), real, sandbox), encoding="utf-8")
+
+
+def clear_immutable(sandbox: Path) -> None:
+    """Copies keep the source's file flags on macOS. The deployed hooks and policy
+    files carry the immutable flag (scripts/runtime_immutable.py), so clear it on
+    the sandbox copies: the sync rewrites them and the sandbox must be removable."""
+    if not hasattr(os, "chflags") or not hasattr(stat, "UF_IMMUTABLE"):
+        return
+    for path in walk(sandbox, follow=False):
+        try:
+            flags = os.lstat(path).st_flags
+            if flags & stat.UF_IMMUTABLE:
+                os.chflags(path, flags & ~stat.UF_IMMUTABLE, follow_symlinks=False)
+        except OSError:
+            continue
 
 
 def contain_links(real: Path, sandbox: Path) -> None:
@@ -227,11 +243,13 @@ def main(argv: list[str] | None = None) -> int:
     real_before = real_fingerprint(real)
     try:
         copy_managed(real, sandbox)
+        clear_immutable(sandbox)
         before = {rel: content(path, rel, sandbox, real) for rel, path in snapshot(sandbox).items()}
         command = [str(sync), "--repo-root", str(repo), "--codex-home", str(sandbox), *extra]
         if "--skip-superpowers-sync" not in command:
             command.append("--skip-superpowers-sync")
-        proc = subprocess.run(command, capture_output=True, text=True, check=False)
+        # The sandbox copy must stay removable: the preview never sets the immutable flag.
+        proc = subprocess.run(command, capture_output=True, text=True, check=False, env=dict(os.environ, DHF_RUNTIME_IMMUTABLE="0"))
         after = {rel: content(path, rel, sandbox, real) for rel, path in snapshot(sandbox).items()}
         if real_fingerprint(real) != real_before:
             print(f"dry-run: ERROR: files under {real} changed during the preview; inspect them", file=sys.stderr)

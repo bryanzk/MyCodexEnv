@@ -12,6 +12,11 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "scripts/runtime_immutable.py",
+      "role": "lock and unlock the deployed hooks and runtime policy files with the macOS immutable flag",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "docs/dhf-content-drift-accept.json",
       "role": "recorded deliberate differences that the public-documentation drift check should not re-report",
       "audience": ["codex", "human"]
@@ -59,6 +64,11 @@
     {
       "path": "dhf/core/guard_core.py",
       "role": "host-neutral Guard core: path identity, protected-target decision, and invocation receipt",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/core/command_rule.py",
+      "role": "host-neutral governed shell-command rule, loaded lazily by the Guard core",
       "audience": ["codex", "human"]
     },
     {
@@ -129,6 +139,16 @@
     {
       "path": "codex/runtime/harness-guard-targets.json",
       "role": "canonical seven-target harness promotion manifest",
+      "audience": ["runtime", "codex", "human"]
+    },
+    {
+      "path": "codex/runtime/hook-registration.json",
+      "role": "deployed DHF hook registration that the session-start check compares config.toml with",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/runtime/action-registry.json",
+      "role": "MyCodexEnv action registry: levels, enforcement points, and groupable Level 1 actions",
       "audience": ["runtime", "codex", "human"]
     },
     {
@@ -219,6 +239,16 @@
     {
       "path": "codex/hooks/session_bearing.py",
       "role": "bounded silent-failure SessionStart recovery and boundary-context injector",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/registration_check.py",
+      "role": "SessionStart check that reports DHF hook registration drift in config.toml without repairing it",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/guard_command_rule.py",
+      "role": "generated copy of dhf/core/command_rule.py that the Codex Guard loads for governed shell calls",
       "audience": ["runtime", "codex"]
     },
     {

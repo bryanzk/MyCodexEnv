@@ -186,6 +186,67 @@ def status(args: argparse.Namespace) -> int:
     return 0
 
 
+def load_action_registry() -> dict:
+    return json.loads((HOOKS_DIR.parent / "runtime" / "action-registry.json").read_text(encoding="utf-8"))
+
+
+def grant_check(args: argparse.Namespace) -> int:
+    """Exit 0 when the owner's group grant in this session covers the action.
+
+    Exit 3 when it does not, exit 2 on bad input. Every exit 0 that rests on a
+    grant appends a group_grant_use record to the audit log.
+    """
+    try:
+        registry = load_action_registry()
+    except (OSError, ValueError) as exc:
+        print(f"codex-task: cannot read the action registry: {exc}", file=sys.stderr)
+        return 2
+    actions = {item.get("id"): item for item in registry.get("actions", []) if isinstance(item, dict)}
+    action = actions.get(args.action)
+    if action is None:
+        print(f"codex-task: unknown action {args.action!r}; known: {', '.join(sorted(actions))}", file=sys.stderr)
+        return 2
+
+    def refuse(reason: str) -> int:
+        print(f"not granted action={args.action} reason={reason}")
+        return 3
+
+    if action.get("level") == 0:
+        print(f"not required action={args.action} level=0")
+        return 0
+    if action.get("level") != 1:
+        return refuse("LEVEL_2_NEVER_GROUPED")
+    if action.get("groupable") is not True:
+        return refuse("ACTION_NOT_GROUPABLE")
+    profile, _ = task_state.resolve_profile(os.getcwd())
+    if profile == "governed":
+        return refuse("GOVERNED_FORBIDS_GROUP_GRANT")
+    session_id = args.session_id or os.environ.get("CODEX_SESSION_ID")
+    if not session_id or task_state.UUID_PATTERN.fullmatch(session_id) is None:
+        print("codex-task: --session-id must be this session's id (the session-start context names it)", file=sys.stderr)
+        return 2
+    granted, reason = task_state.resolve_group_grants(session_id, os.getcwd())
+    if granted is None:
+        return refuse(reason)
+    groups = sorted(name for name, group in registry.get("groups", {}).items()
+                    if name in granted and args.action in group.get("actions", []))
+    if not groups:
+        return refuse(reason if reason != "GROUP_GRANTED" else "GROUP_DOES_NOT_COVER_ACTION")
+    workspace = task_state.workspace_key(os.getcwd())
+    append_audit({
+        "event": "group_grant_use",
+        "schema_version": 1,
+        "action": args.action,
+        "group": groups[0],
+        "session_id": session_id,
+        "workspace": str(workspace),
+        "profile": profile,
+        "used_at": datetime.now(timezone.utc).isoformat(),
+    })
+    print(f"granted action={args.action} group={groups[0]} session={session_id}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="codex-task")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -201,8 +262,12 @@ def main(argv: list[str]) -> int:
     profile_parser.add_argument("--reason", required=True)
     profile_parser.add_argument("--ttl", default="8h")
     commands.add_parser("status", help="show this workspace's profile and declared phase")
+    grant_parser = commands.add_parser("grant-check", help="does the owner's group grant in this session cover an action?")
+    grant_parser.add_argument("action", help="an action id from runtime/action-registry.json")
+    grant_parser.add_argument("--session-id")
     args = parser.parse_args(argv)
-    return {"declare": declare, "revoke": revoke, "profile": profile, "status": status}[args.command](args)
+    handlers = {"declare": declare, "revoke": revoke, "profile": profile, "status": status, "grant-check": grant_check}
+    return handlers[args.command](args)
 
 
 if __name__ == "__main__":

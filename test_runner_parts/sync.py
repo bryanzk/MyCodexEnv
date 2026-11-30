@@ -2109,3 +2109,102 @@ def test_verify_after_full_sync():
                 "verifier must reject a dangling symlink at the retired runtime hook path")
 
     print("[PASS] full sync + verify")
+
+
+def test_runtime_immutable_flags():
+    """SHI-634: deployed hooks and policy files are locked between syncs; config.toml and __pycache__ never are."""
+    helper_path = ROOT / "scripts" / "runtime_immutable.py"
+    saved_setting = os.environ.pop("DHF_RUNTIME_IMMUTABLE", None)
+    try:
+        _check_runtime_immutable_flags(helper_path)
+    finally:
+        if saved_setting is not None:
+            os.environ["DHF_RUNTIME_IMMUTABLE"] = saved_setting
+    print("[PASS] runtime immutable flags: targets, lock and unlock, sync wiring")
+
+
+def _check_runtime_immutable_flags(helper_path):
+    spec = importlib.util.spec_from_file_location("runtime_immutable_under_test", helper_path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / ".codex"
+        for relative in ("hooks/harness_guard.py", "hooks/task_state.py", "hooks/__pycache__/task_state.cpython-39.pyc",
+                         "runtime/tool-policy.json", "runtime/action-registry.json", "runtime/evidence.schema.json", "config.toml"):
+            write(home / relative, "x")
+        os.symlink(home / "config.toml", home / "hooks" / "link.toml")
+        real_home = Path(os.path.realpath(home))
+        names = sorted(str(path.relative_to(real_home)) for path in helper.targets(home))
+        require(names == ["hooks/harness_guard.py", "hooks/task_state.py", "runtime/action-registry.json", "runtime/tool-policy.json"],
+                f"only hook files and policy files are locked, never config.toml (also through a link), __pycache__, or other runtime files: {names}")
+        shared = Path(tmp) / "shared-hooks"
+        os.rename(home / "hooks", shared)
+        os.symlink(shared, home / "hooks")
+        names = sorted(str(path) for path in helper.targets(home))
+        require(str(Path(os.path.realpath(shared)) / "harness_guard.py") in names and len(names) == 4,
+                f"a symlinked hooks directory is locked at its destination: {names}")
+
+        flags = {}
+
+        class Shim:
+            def __getattr__(self, name):
+                return getattr(os, name)
+
+            @staticmethod
+            def lstat(path):
+                return types.SimpleNamespace(st_flags=flags.get(str(path), 0))
+
+            @staticmethod
+            def chflags(path, value, follow_symlinks=True):
+                require(follow_symlinks is False, "flags must never follow a symlink")
+                flags[str(path)] = value
+
+        real_os = helper.os
+        helper.os = Shim()
+        try:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                require(helper.main(["lock", "--codex-home", str(home), "--json"]) == 0, "lock must succeed")
+            result = json.loads(out.getvalue())
+            require(result["status"] == "ok" and result["locked"] == 4 and result["changed"] == 4, f"lock sets the flag on every target: {result}")
+            require(all(value & stat.UF_IMMUTABLE for value in flags.values()) and str(home / "config.toml") not in flags,
+                    f"lock must not touch config.toml: {flags}")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                helper.main(["lock", "--codex-home", str(home), "--json"])
+            require(json.loads(out.getvalue())["changed"] == 0, "locking twice changes nothing")
+            os.environ["DHF_RUNTIME_IMMUTABLE"] = "0"
+            try:
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    helper.main(["unlock", "--codex-home", str(home), "--json"])
+                require(json.loads(out.getvalue())["locked"] == 0, "unlock clears the flag even when locking is turned off")
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    helper.main(["lock", "--codex-home", str(home), "--json"])
+                require(json.loads(out.getvalue())["status"] == "disabled", "DHF_RUNTIME_IMMUTABLE=0 turns lock into a no-op")
+            finally:
+                os.environ.pop("DHF_RUNTIME_IMMUTABLE", None)  # the caller restores the suite's setting
+        finally:
+            helper.os = real_os
+        if not hasattr(os, "chflags"):
+            code, out, err = run([sys.executable, str(helper_path), "lock", "--codex-home", str(home)])
+            require(code == 0 and "unsupported" in out, f"without os.chflags the helper reports unsupported and changes nothing: {out} {err}")
+
+    sync_text = SYNC.read_text(encoding="utf-8")
+    require(sync_text.index("\nunlock_runtime_files\n") < sync_text.index('rsync_runtime_dir "${REPO_ROOT}/codex/hooks"'),
+            "the sync must clear the flags before it writes hooks")
+    unlock_fn = sync_text[sync_text.index("unlock_runtime_files() {"):]
+    require(unlock_fn.index("trap 'python3") < unlock_fn.index('"${RUNTIME_IMMUTABLE}" unlock'),
+            "the relock trap must be registered before the unlock starts")
+    require("trap 'python3 \"${RUNTIME_IMMUTABLE}\" lock" in sync_text,
+            "the sync must set the flags again on exit")
+    promote = sync_text[sync_text.index('if [[ "${PROMOTE_HARNESS_GUARD}" == "true" ]]; then'):]
+    require(promote.index("acquire_sync_lock") < promote.index("unlock_runtime_files") < promote.index("sync_harness_targets"),
+            "Guard promotion must take the sync lock, then clear the flags, then write")
+    main_path = sync_text[sync_text.index('if [[ "${TRANSITION_VERDICT}" == "equal" ]]; then'):]
+    require(main_path.index("\nacquire_sync_lock\n") < main_path.index("\nunlock_runtime_files\n"),
+            "a full sync must take the lock before it touches the flags")
+    dry_run = (ROOT / "scripts" / "sync_dry_run.py").read_text(encoding="utf-8")
+    require("clear_immutable(sandbox)" in dry_run and 'DHF_RUNTIME_IMMUTABLE="0"' in dry_run,
+            "the dry-run sandbox must drop copied flags and never lock its copies")

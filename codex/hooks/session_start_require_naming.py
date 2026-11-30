@@ -64,9 +64,22 @@ def build_message(cwd_value: str) -> str:
     )
 
 
+SESSION_ID_PATTERN = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+
+
+def session_line(session_id: object) -> str:
+    """Name the session id: `codex-task grant-check` needs it to find this session's group grants."""
+    if not isinstance(session_id, str) or SESSION_ID_PATTERN.fullmatch(session_id) is None:
+        return ""
+    return (
+        f"\n本会话 id：`{session_id}`。依靠 owner 的成组授权做动作前，先运行 "
+        f"`~/.codex/bin/codex-task grant-check <action> --session-id {session_id}`，退出码 0 才算已授权。"
+    )
+
+
 def main() -> int:
     payload = load_payload()
-    message = build_message(str(payload.get("cwd", ".")))
+    message = build_message(str(payload.get("cwd", "."))) + session_line(payload.get("session_id"))
     response = {
         "continue": True,
         "hookSpecificOutput": {

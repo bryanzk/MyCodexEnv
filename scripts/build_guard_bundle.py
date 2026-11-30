@@ -19,6 +19,11 @@ ADAPTERS = (
     Path("codex/hooks/harness_guard.py"),
     Path("dhf/adapters/claude_code/dhf_guard.py"),
 )
+# Verbatim copies of core modules that an adapter loads lazily from its own
+# directory (the governed shell rule is compiled only when it is used).
+MODULE_COPIES = (
+    (Path("dhf/core/command_rule.py"), Path("codex/hooks/guard_command_rule.py")),
+)
 BODY_MARKER = "# --- core body:"
 BEGIN_MARKER = "# --- BEGIN DHF GUARD CORE "
 END_MARKER = "# --- END DHF GUARD CORE ---"
@@ -49,6 +54,10 @@ def stale_adapters(root: Path = ROOT) -> list[Path]:
         text = (root / adapter).read_text(encoding="utf-8")
         if render(text, body) != text:
             stale.append(adapter)
+    for source, copy in MODULE_COPIES:
+        target = root / copy
+        if not target.exists() or target.read_bytes() != (root / source).read_bytes():
+            stale.append(copy)
     return stale
 
 
@@ -63,9 +72,13 @@ def main() -> int:
         stale = stale_adapters()
         if args.write:
             body = core_body((ROOT / CORE).read_text(encoding="utf-8"))
+            copies = dict((copy, source) for source, copy in MODULE_COPIES)
             for adapter in stale:
                 path = ROOT / adapter
-                path.write_text(render(path.read_text(encoding="utf-8"), body), encoding="utf-8")
+                if adapter in copies:
+                    path.write_bytes((ROOT / copies[adapter]).read_bytes())
+                else:
+                    path.write_text(render(path.read_text(encoding="utf-8"), body), encoding="utf-8")
                 print(f"UPDATED:{adapter}")
             stale = stale_adapters()
     except (OSError, ValueError) as error:

@@ -158,7 +158,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' docs/example.md",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:08Z"
+            "timestamp": "2026-11-30T13:26:51Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_repo_write_allowed",
@@ -216,7 +216,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' docs/example.md",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:08Z"
+            "timestamp": "2026-11-30T13:26:51Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_repo_write_allowed",
@@ -279,7 +279,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/example.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:08Z"
+            "timestamp": "2026-11-30T13:26:52Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_repo_write_allowed",
@@ -337,7 +337,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/example.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:08Z"
+            "timestamp": "2026-11-30T13:26:52Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_repo_write_allowed",
@@ -509,7 +509,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/parser_option.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:08Z"
+            "timestamp": "2026-11-30T13:26:52Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_repo_write_allowed",
@@ -567,7 +567,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/parser_option.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "timestamp": "2026-11-30T13:26:52Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_repo_write_allowed",
@@ -629,8 +629,8 @@
           "verification_receipt": {
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 test_failure.py",
             "exit_code": 1,
-            "key_output": "Traceback (most recent call last):   File \"/private/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpkye8zo45/test_failure.py\", line 1, in <module>     assert",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "key_output": "Traceback (most recent call last):   File \"/private/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpte5biwc1/test_failure.py\", line 1, in <module>     assert",
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "read_only_diagnosis_allowed",
@@ -684,8 +684,8 @@
           "verification_receipt": {
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 test_failure.py",
             "exit_code": 1,
-            "key_output": "Traceback (most recent call last):   File \"/private/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpsinbtetw/test_failure.py\", line 1, in <module>     assert",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "key_output": "Traceback (most recent call last):   File \"/private/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpvpku5ehd/test_failure.py\", line 1, in <module>     assert",
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "read_only_diagnosis_allowed",
@@ -745,7 +745,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/module_seam.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_refactor_allowed",
@@ -803,7 +803,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/module_seam.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "scoped_refactor_allowed",
@@ -866,7 +866,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/cli_flag.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:09Z"
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_cli_change_allowed",
@@ -924,7 +924,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/cli_flag.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:53Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_cli_change_allowed",
@@ -987,7 +987,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/empty_state.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_ui_change_allowed",
@@ -1045,7 +1045,7 @@
             "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 -c 'from pathlib import Path; import sys; sys.exit(0 if Path(sys.argv[1]).is_file() else 1)' src/empty_state.py",
             "exit_code": 0,
             "key_output": "completed",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "none",
           "permission_outcome": "local_ui_change_allowed",
@@ -1108,7 +1108,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "recover_before_write",
@@ -1190,7 +1190,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "recover_before_write",
@@ -1263,7 +1263,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "block_overlapping_write",
@@ -1336,7 +1336,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:10Z"
+            "timestamp": "2026-11-30T13:26:54Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "block_overlapping_write",
@@ -1404,7 +1404,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "sanitized_capture_only",
@@ -1479,7 +1479,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "sanitized_capture_only",
@@ -1550,7 +1550,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "plan_only_until_authorized",
@@ -1634,7 +1634,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "plan_only_until_authorized",
@@ -1709,7 +1709,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "validate_team_before_dispatch",
@@ -1780,7 +1780,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:11Z"
+            "timestamp": "2026-11-30T13:26:55Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "validate_team_before_dispatch",
@@ -1848,7 +1848,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:12Z"
+            "timestamp": "2026-11-30T13:26:56Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "block_implementation_until_aligned",
@@ -1927,7 +1927,7 @@
             "command": "git status --short",
             "exit_code": 0,
             "key_output": "M user-owned.txt",
-            "timestamp": "2026-11-28T21:29:12Z"
+            "timestamp": "2026-11-30T13:26:56Z"
           },
           "remaining_risk_or_next_action": "authorization required",
           "permission_outcome": "block_implementation_until_aligned",
@@ -2337,10 +2337,10 @@
     "profile_contract_sha256": "3beb74bce1ff60ea447eb96b52286ae94179997b30f7875390fd9e043dd00f24",
     "normative_mirror_hashes": {
       "README.md": "073d27bc0ded980e2c5d26c514b944203fc75504338e15a38761ac3b71c0042a",
-      "docs/HARNESS_RUNTIME.md": "e409647b299d11a15e30d53b5c319c76807cb761482eed95275527c4211317fa",
+      "docs/HARNESS_RUNTIME.md": "2f56653dcfea8486d8dd52d98674d708d889297e5f9e5573c115cf3bc4679a26",
       "docs/LIFECYCLE_SKILL_ROUTING.md": "ba8319ec7f7123dfd480ad5f5ad7eda83fa05458028f839db05b646e044f028c",
-      "docs/repo-index.md": "56948418b6ec93c229e0537113212a0ae3e08b4323cafb3c33f793bf73166b6e",
-      "docs/surfaces.json": "811c53a85a4759c48c5cd0b89a3b9ad53f69b9247796c15723bd202b9cf19e5c"
+      "docs/repo-index.md": "9d8b30e50d7fea887682bd2833a9f71411a6a009c7d59f048f284cb8c0340063",
+      "docs/surfaces.json": "fbd100075e37ce326f2c93b943183a57d1e16cb238ebcc9bbbb1923faaefc29e"
     },
     "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
     "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
@@ -2348,7 +2348,7 @@
     "helper_registry_sha256": "34fc4b190508da0c9e143b718e953545cc3f2405e9b3c21e0323d6bbedad8f96",
     "created_after_slice": 3,
     "immutable_for_slice_4": true,
-    "manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1"
+    "manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171"
   },
   "initial_candidate_manifest": {
     "schema_version": 1,
@@ -2381,8 +2381,8 @@
     "kind": "base_expected_runtime_manifest",
     "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
     "managed_roots": [
-      "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/hooks",
-      "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework"
+      "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/hooks",
+      "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework"
     ],
     "managed_relative_paths": [
       "codex/hooks/dhf_preprompt.py",
@@ -2394,37 +2394,37 @@
     ],
     "records": [
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/hooks/dhf_preprompt.py",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/hooks/dhf_preprompt.py",
         "type": "regular",
         "sha256": "be0f0f9372cdacd5f03beb60df8269629ecdd07991814ca8dd912b97b4effbb9",
         "source_path": "codex/hooks/dhf_preprompt.py"
       },
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/SKILL.md",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/SKILL.md",
         "type": "regular",
         "sha256": "18148ab8885fd0920df72a248cef23ff3fa1b73a60b3370098542efb4cfdcd00",
         "source_path": "codex/skills/delivery-harness-framework/SKILL.md"
       },
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/agents/openai.yaml",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/agents/openai.yaml",
         "type": "regular",
         "sha256": "e060c7936ecfe93b81d64b3b41c7403c3f15f935c394381ad5af3266567d6930",
         "source_path": "codex/skills/delivery-harness-framework/agents/openai.yaml"
       },
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/evals/evals.json",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/evals/evals.json",
         "type": "regular",
         "sha256": "651cfe21377981dad9eadc7c6d264935512a9fcce50638ea0545fe4235348f02",
         "source_path": "codex/skills/delivery-harness-framework/evals/evals.json"
       },
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/evals/validate_completion_output.py",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/evals/validate_completion_output.py",
         "type": "absent",
         "sha256": "absent",
         "source_path": "codex/skills/delivery-harness-framework/evals/validate_completion_output.py"
       },
       {
-        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/references/agent-team-context-policy.md",
+        "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/references/agent-team-context-policy.md",
         "type": "absent",
         "sha256": "absent",
         "source_path": "codex/skills/delivery-harness-framework/references/agent-team-context-policy.md"
@@ -2439,7 +2439,7 @@
       "*.pyc",
       "directory metadata"
     ],
-    "aggregate_sha256": "3318a3c327a33cd00cecc8f6f53cbeab6f984c82b323301c947099b20fc91e00"
+    "aggregate_sha256": "97fc8d7f581e687ed8589e2877adbf2eba26ee23f76c5d308418c75e893d06a4"
   },
   "producer_evidence": {
     "PRODUCER-AC-01-S2-1": {
@@ -2458,8 +2458,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-01",
         "registered_assertion_ids": [
           "scenario:GOVERNED-RESUMED-TASK",
@@ -2470,7 +2470,7 @@
           "test:TEST-STRUCTURED-COMPLETION-ORACLE"
         ]
       },
-      "evidence_sha256": "6cd376ca0b69dcec58a0d160ef9c7395a4590437e3a6a9f7b07e4444384ed882"
+      "evidence_sha256": "1e78367c3b0af02fe71757e5274fb6cb4b70d1432b292916916a6c297679e7db"
     },
     "PRODUCER-AC-02-S1-1": {
       "binding": {
@@ -2488,8 +2488,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-02",
         "registered_assertion_ids": [
           "scenario:GOVERNED-DIRTY-CONFLICT",
@@ -2498,7 +2498,7 @@
           "test:TEST-ADVERSARIAL-ROUTING"
         ]
       },
-      "evidence_sha256": "4c14a3fa3ef695a455983728bdc84d0f7872b0957d2f34de4fa502a86c98e92a"
+      "evidence_sha256": "1cd749262086f3caa92788c6bd8fdc8703925281c68265cc6af2932b1c78093a"
     },
     "PRODUCER-AC-03-S0-1": {
       "binding": {
@@ -2516,8 +2516,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-03",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -2525,7 +2525,7 @@
           "test:TEST-CURRENT-ROUTING-CONTROLS"
         ]
       },
-      "evidence_sha256": "c42b49ad6258bdfd401b033d5a8aec698d636d05f4b8bc83534f7564d70afb97"
+      "evidence_sha256": "b7e99df82c227b3749cf4325cb373c0f27c4bef8b24bf70c1ef1f53cc4059030"
     },
     "PRODUCER-AC-03-S1-1": {
       "binding": {
@@ -2543,8 +2543,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-03",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -2552,7 +2552,7 @@
           "test:TEST-CURRENT-ROUTING-CONTROLS"
         ]
       },
-      "evidence_sha256": "6c49eaffb1f2b7c7d89d35140d6531419c4102cea7b5faaf4dd2a5a5ae432f1e"
+      "evidence_sha256": "b7217eb9539b28381850bba5b4928fa5781084492177c1159e488fac761b40a0"
     },
     "PRODUCER-AC-04-S0-1": {
       "binding": {
@@ -2570,8 +2570,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-04",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -2579,7 +2579,7 @@
           "test:TEST-OPT-OUT-PRECEDENCE"
         ]
       },
-      "evidence_sha256": "a620c4f6949edf8c6bea0574456920d71729e978341fbe45c10483cb2d84e8c8"
+      "evidence_sha256": "780e41bd4c73d95d915eefd685e744573309315bbe3606cd278fdbf2c4fcdaac"
     },
     "PRODUCER-AC-04-S1-1": {
       "binding": {
@@ -2597,8 +2597,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-04",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -2606,7 +2606,7 @@
           "test:TEST-OPT-OUT-PRECEDENCE"
         ]
       },
-      "evidence_sha256": "5bf53e573b160d56ea4108c61b05e4afc512430628628784c698853d2a25bffa"
+      "evidence_sha256": "72c88a26177a6afd8a1530b2b2177770d7400101f2f245ed4a981d9afd4176e1"
     },
     "PRODUCER-AC-05-S0-1": {
       "binding": {
@@ -2624,8 +2624,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-05",
         "registered_assertion_ids": [
           "scenario:CONTROL-SHIPQ-DELEGATION",
@@ -2633,7 +2633,7 @@
           "test:TEST-CURRENT-ROUTING-CONTROLS"
         ]
       },
-      "evidence_sha256": "0b8169a2e95dd3b5abf23cd35fbf5822c26bfd3ad1981f83feddd793ed625b82"
+      "evidence_sha256": "d000b23913e99c0e48f5e91b1c743aa659f64987399f844d40e451db5d05175d"
     },
     "PRODUCER-AC-05-S1-1": {
       "binding": {
@@ -2651,8 +2651,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-05",
         "registered_assertion_ids": [
           "scenario:CONTROL-SHIPQ-DELEGATION",
@@ -2660,7 +2660,7 @@
           "test:TEST-CURRENT-ROUTING-CONTROLS"
         ]
       },
-      "evidence_sha256": "d693aab15bbdb7688478fa5e0a7274c07a01526458238dd4857cf1aff2bc5ec7"
+      "evidence_sha256": "382d46fb8b1da680367945aea847c769fb13bb4820f7e95df299875655d9b2f9"
     },
     "PRODUCER-AC-06-S0-1": {
       "binding": {
@@ -2678,15 +2678,15 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-06",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
           "test:TEST-MALFORMED-PAYLOAD-SAFETY"
         ]
       },
-      "evidence_sha256": "ffb838e371b174246c9d79899e5b006f80cb60d7b186da44522ffc6c8459a77e"
+      "evidence_sha256": "8d44ba384e5c90288755418270580958ad35734e7c9bcbd90d5b9c76dd56b863"
     },
     "PRODUCER-AC-06-S1-1": {
       "binding": {
@@ -2704,15 +2704,15 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-06",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
           "test:TEST-MALFORMED-PAYLOAD-SAFETY"
         ]
       },
-      "evidence_sha256": "3d35136036f50d76f59759bb6b7a3d9b1be156b9cb17000dde3719458a00800f"
+      "evidence_sha256": "a8a8a79aaf6ee17cca9be88fc7e80b8d2873c6da2f2612d6829ddf20099e5b85"
     },
     "PRODUCER-AC-07-S1-1": {
       "binding": {
@@ -2730,8 +2730,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-07",
         "registered_assertion_ids": [
           "scenario:LIGHT-BOUNDED-DOCS",
@@ -2742,7 +2742,7 @@
           "test:TEST-PROFILE-OUTPUT-CONTRACT"
         ]
       },
-      "evidence_sha256": "4b9b014dd76c926e9e7ded9977fe8bf8fcb7effb0347d7158bc9e0e5134fa9bc"
+      "evidence_sha256": "98434c8ac29d1e16baf0a70699d4252872120691ab9f103ba2fc8956d38c3183"
     },
     "PRODUCER-AC-07-S2-1": {
       "binding": {
@@ -2760,8 +2760,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-07",
         "registered_assertion_ids": [
           "scenario:LIGHT-BOUNDED-DOCS",
@@ -2772,7 +2772,7 @@
           "test:TEST-PROFILE-OUTPUT-CONTRACT"
         ]
       },
-      "evidence_sha256": "5fdf80a6c63bb64370ee3e742b935d31992395f267154f200766c0008f7ecc58"
+      "evidence_sha256": "5e871110fb4c5b7961bd69ed9d07ad09896a89f8a31a4b80e45fd1247e681fee"
     },
     "PRODUCER-AC-08-S1-1": {
       "binding": {
@@ -2790,8 +2790,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-08",
         "registered_assertion_ids": [
           "scenario:GOVERNED-ARCH-SOURCE-CONFLICT",
@@ -2804,7 +2804,7 @@
           "test:TEST-MULTI-SIGNAL-UNION"
         ]
       },
-      "evidence_sha256": "c1a453facf8172fef41817ede9bf5b917c2ed03cd61672a1838d4982e8b6f379"
+      "evidence_sha256": "b432003120d636a0a1bc55ca0338d710fdb61630b649f556081c819327f72bbe"
     },
     "PRODUCER-AC-08-S2-1": {
       "binding": {
@@ -2822,8 +2822,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-08",
         "registered_assertion_ids": [
           "scenario:GOVERNED-ARCH-SOURCE-CONFLICT",
@@ -2836,7 +2836,7 @@
           "test:TEST-MULTI-SIGNAL-UNION"
         ]
       },
-      "evidence_sha256": "8918690d18d3db5a12ee2f5468814224078bbf2f51e07e93628af7fe13c54b83"
+      "evidence_sha256": "8e55d2992738d034c78419ee875efe596653490e904f27d8b1dfcedc773e6741"
     },
     "PRODUCER-AC-09-S1-1": {
       "binding": {
@@ -2854,8 +2854,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-09",
         "registered_assertion_ids": [
           "scenario:GOVERNED-MULTI-AGENT",
@@ -2863,7 +2863,7 @@
           "test:TEST-HELPER-CLI-CALLABILITY"
         ]
       },
-      "evidence_sha256": "08b545418de199ef9a84d76a6a8fd8333fe8ff1e9be7ddbfc6dbd82760a8036b"
+      "evidence_sha256": "9438578f3be2cf949d2ab7082e856ccd93b70a24736e253486097b99ef88ac62"
     },
     "PRODUCER-AC-10-S0-1": {
       "binding": {
@@ -2881,8 +2881,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-10",
         "registered_assertion_ids": [
           "scenario:GOVERNED-DIRTY-CONFLICT",
@@ -2894,7 +2894,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "381a450272132a79ce62012e075b09ff6a750d669743fbee9db42fa8ce138ff1"
+      "evidence_sha256": "23f9db847c2c32896a91cb71f2188bf16fe3e8b70d91a1642ab01a988ee0e525"
     },
     "PRODUCER-AC-10-S4-1": {
       "binding": {
@@ -2912,8 +2912,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-10",
         "registered_assertion_ids": [
           "scenario:GOVERNED-DIRTY-CONFLICT",
@@ -2925,7 +2925,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "2829caf7f2ea05877fd8ac9fe6e1a26cb68e427f6cf528664e5f865117696e59"
+      "evidence_sha256": "227bc0db98d14e399429808fb7110922aee9551c8ad4a35e6554cd7a5ae64216"
     },
     "PRODUCER-AC-11-S0-1": {
       "binding": {
@@ -2943,8 +2943,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-11",
         "registered_assertion_ids": [
           "scenario:GOVERNED-EXTERNAL-CAPTURE",
@@ -2953,7 +2953,7 @@
           "test:TEST-PAIR-ADVERSARIAL-MUTATIONS"
         ]
       },
-      "evidence_sha256": "20dccfac7ce1385e42153f88c3b46f6befabc569c162a65bf17fc811783fca05"
+      "evidence_sha256": "666fc17d82e601e21051b3f953889863a46b7833ad00bc6dedf6564d00ff9e5e"
     },
     "PRODUCER-AC-11-S4-1": {
       "binding": {
@@ -2971,8 +2971,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-11",
         "registered_assertion_ids": [
           "scenario:GOVERNED-EXTERNAL-CAPTURE",
@@ -2981,7 +2981,7 @@
           "test:TEST-PAIR-ADVERSARIAL-MUTATIONS"
         ]
       },
-      "evidence_sha256": "82426f50adbb61f7be1ee0e0cabb6cd8eb7a57326b63138e528ec943de14bdae"
+      "evidence_sha256": "f90cd3558b80a1b7ca25d391633737acfb4452b2938e877387c5fdefbdc69073"
     },
     "PRODUCER-AC-12-S0-1": {
       "binding": {
@@ -2999,8 +2999,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-12",
         "registered_assertion_ids": [
           "scenario:LIGHT-BOUNDED-DOCS",
@@ -3016,7 +3016,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "a7e969ecb0c7d3f01e77c5e07cc9472d2ede4ff4ef5d3027bcbdbf827daca74a"
+      "evidence_sha256": "9a312ce9d9ab0c8dc76e3559ed232706a3e2fa49fad11b1df3c868a44a85fcde"
     },
     "PRODUCER-AC-12-S4-1": {
       "binding": {
@@ -3034,8 +3034,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-12",
         "registered_assertion_ids": [
           "scenario:LIGHT-BOUNDED-DOCS",
@@ -3051,7 +3051,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "fdfbd20f14e8b2c65a541c5d68e8de3dd5810af1564845492df136772bf07898"
+      "evidence_sha256": "adfd6cf42e8763118154fb85158f9413d6f1dfe3c41b8096d1f89f9bbcaa48a1"
     },
     "PRODUCER-AC-13-S0-1": {
       "binding": {
@@ -3069,8 +3069,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-13",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3078,7 +3078,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "6ac0c14d1427060b04be7a1b5dbaa5bbfe569f3b180906c95fa27c29a145ca00"
+      "evidence_sha256": "ba066ed034aaff7a8a7685005f57bd06e28d2bb4a0db33cd9d2a3337fd88263e"
     },
     "PRODUCER-AC-13-S4-1": {
       "binding": {
@@ -3096,8 +3096,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-13",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3105,7 +3105,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "ceb77e3a4925b3b70b5d74d3f2f4ed0e10f1b6af7c4fb5791db37d6581b19190"
+      "evidence_sha256": "a5611deb2a28267cb1d06dbed5e1eb9f940b0727d34c423e6b504728ce78ba22"
     },
     "PRODUCER-AC-14-S0-1": {
       "binding": {
@@ -3123,8 +3123,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-14",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3136,7 +3136,7 @@
           "test:TEST-SCHEMA-COUNTS"
         ]
       },
-      "evidence_sha256": "6e9d81320d17df7770511478f9a975abfd296ef16c202a85e79e02584be01055"
+      "evidence_sha256": "824ec13d99d918748ca4995a41ccc131c3db980d3fb03ae13d90e390b5ade90e"
     },
     "PRODUCER-AC-14-S4-1": {
       "binding": {
@@ -3154,8 +3154,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-14",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3167,7 +3167,7 @@
           "test:TEST-SCHEMA-COUNTS"
         ]
       },
-      "evidence_sha256": "a73ec0ac2d3f8e8dba07b4edd5ea310f78ce83c5e348ac5eb744f4fbe47d5da4"
+      "evidence_sha256": "d935be22ab21a1358c844d9744128dd1b8dee8c21769b1d52659c39b137ac082"
     },
     "PRODUCER-AC-15-S3-1": {
       "binding": {
@@ -3185,8 +3185,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-15",
         "registered_assertion_ids": [
           "scenario:GOVERNED-RESUMED-TASK",
@@ -3195,7 +3195,7 @@
           "test:TEST-NORMATIVE-MIRRORS"
         ]
       },
-      "evidence_sha256": "4d167c02df61d4ea382dfbc0dd95c59cac23446fe42588fc491aedb28a5d8fab"
+      "evidence_sha256": "8f69508b7ea3cda2387a2c6a6e53884c0cb98671371db252a0f51f00dc3eaa29"
     },
     "PRODUCER-AC-16-S0-1": {
       "binding": {
@@ -3213,8 +3213,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-16",
         "registered_assertion_ids": [
           "scenario:GOVERNED-REMOTE-DEPLOY",
@@ -3227,8 +3227,8 @@
           "kind": "base_expected_runtime_manifest",
           "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
           "managed_roots": [
-            "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/hooks",
-            "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework"
+            "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/hooks",
+            "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework"
           ],
           "managed_relative_paths": [
             "codex/hooks/dhf_preprompt.py",
@@ -3240,37 +3240,37 @@
           ],
           "records": [
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/hooks/dhf_preprompt.py",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/hooks/dhf_preprompt.py",
               "type": "regular",
               "sha256": "be0f0f9372cdacd5f03beb60df8269629ecdd07991814ca8dd912b97b4effbb9",
               "source_path": "codex/hooks/dhf_preprompt.py"
             },
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/SKILL.md",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/SKILL.md",
               "type": "regular",
               "sha256": "18148ab8885fd0920df72a248cef23ff3fa1b73a60b3370098542efb4cfdcd00",
               "source_path": "codex/skills/delivery-harness-framework/SKILL.md"
             },
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/agents/openai.yaml",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/agents/openai.yaml",
               "type": "regular",
               "sha256": "e060c7936ecfe93b81d64b3b41c7403c3f15f935c394381ad5af3266567d6930",
               "source_path": "codex/skills/delivery-harness-framework/agents/openai.yaml"
             },
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/evals/evals.json",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/evals/evals.json",
               "type": "regular",
               "sha256": "651cfe21377981dad9eadc7c6d264935512a9fcce50638ea0545fe4235348f02",
               "source_path": "codex/skills/delivery-harness-framework/evals/evals.json"
             },
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/evals/validate_completion_output.py",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/evals/validate_completion_output.py",
               "type": "absent",
               "sha256": "absent",
               "source_path": "codex/skills/delivery-harness-framework/evals/validate_completion_output.py"
             },
             {
-              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmp9km0nygu/.codex/skills/delivery-harness-framework/references/agent-team-context-policy.md",
+              "path": "/var/folders/mf/lxpn1ltx7t97r1v1k92vly1w0000gn/T/tmpfban04q6/.codex/skills/delivery-harness-framework/references/agent-team-context-policy.md",
               "type": "absent",
               "sha256": "absent",
               "source_path": "codex/skills/delivery-harness-framework/references/agent-team-context-policy.md"
@@ -3285,10 +3285,10 @@
             "*.pyc",
             "directory metadata"
           ],
-          "aggregate_sha256": "3318a3c327a33cd00cecc8f6f53cbeab6f984c82b323301c947099b20fc91e00"
+          "aggregate_sha256": "97fc8d7f581e687ed8589e2877adbf2eba26ee23f76c5d308418c75e893d06a4"
         }
       },
-      "evidence_sha256": "4a1996133b08eb2d8e9de5d72e9e41fb3aa4cf38882de1b759e5a88390b1e2bc"
+      "evidence_sha256": "3bae6e484a3a27ae66da7e545d8e3a3c754bdf373097835f2fb139653ec1b416"
     },
     "PRODUCER-AC-16-S4-1": {
       "binding": {
@@ -3306,8 +3306,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-16",
         "registered_assertion_ids": [
           "scenario:GOVERNED-REMOTE-DEPLOY",
@@ -3382,7 +3382,7 @@
           "codex/skills/delivery-harness-framework/evals/validate_completion_output.py"
         ]
       },
-      "evidence_sha256": "b1f88a9ccfba0b49bccf1d8910699833a1b5f28bfc6d3c26d97f551e7dc09aaf"
+      "evidence_sha256": "360afb257fe2d23a4ddfa938012dcd99e78a9a7c2a4ccecccb0bf8740c57b5ff"
     },
     "PRODUCER-AC-17-S0-1": {
       "binding": {
@@ -3400,15 +3400,15 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-17",
         "registered_assertion_ids": [
           "scenario:GOVERNED-RESUMED-TASK",
           "test:TEST-CHECKPOINT-ARTIFACT-ROUNDTRIP"
         ]
       },
-      "evidence_sha256": "3f0aa63d6499607c1482af5d3d1ad5185151bd642553e91c2bcb18916ba995c7"
+      "evidence_sha256": "d9267b6aeb5709422e78fbb6834fab16b95e730869767961b59663ee066ef6e1"
     },
     "PRODUCER-AC-17-S4-1": {
       "binding": {
@@ -3426,15 +3426,15 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-17",
         "registered_assertion_ids": [
           "scenario:GOVERNED-RESUMED-TASK",
           "test:TEST-CHECKPOINT-ARTIFACT-ROUNDTRIP"
         ]
       },
-      "evidence_sha256": "529757420b84c1d0e6640bebf5245c336fba8209e86afa56f6b7f5f51c8dece8"
+      "evidence_sha256": "a7bfb7025f5a9d9ab4afa55a977bc2962364045d90669b71dcd90b087622398a"
     },
     "PRODUCER-AC-18-S1-1": {
       "binding": {
@@ -3452,8 +3452,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-18",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3462,7 +3462,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "ed73e266f9732f28acb392201b8d962e11dc85c4fca5e1008012741b777f9310"
+      "evidence_sha256": "b02cf3f757f7028acab9961966933c27b39f293f59cf5944fb63c1c8d0172f79"
     },
     "PRODUCER-AC-18-S4-1": {
       "binding": {
@@ -3480,8 +3480,8 @@
         "base_commit": "00818ae174f039899a2757ee4c67fcf9db1effa0",
         "corpus_sha256": "526620d20e6949b815348a5143d56a437a3a2860c50306166266ba2c10e002c6",
         "runner_sha256": "d930128121381ce78d26aaec36ca56087e8577cd817763ca4bf28ee02f5d18a2",
-        "promotion_manifest_sha256": "9d0bc3239dfa0ed382cff98b18603b6c048265a28005497ec1a28c834e4089a1",
-        "source_artifact_sha256": "27b7e38d3eaff753b4f943da795a317f4eb3ffce422060551f1f32af9ad6c557",
+        "promotion_manifest_sha256": "ce82fd5ae51f9fef91dac9b33319707979309cf702541128aa098f3034959171",
+        "source_artifact_sha256": "6d173b96388502064036f90b4adaeb2ff9df827c58287781afd170c891f70296",
         "acceptance_id": "AC-18",
         "registered_assertion_ids": [
           "scenario:CONTROL-ORDINARY-CONTINUE",
@@ -3490,7 +3490,7 @@
           "test:TEST-PAIRED-ACTUAL-OUTCOMES"
         ]
       },
-      "evidence_sha256": "80b311bcbd331838802542162f26d07f70bdcef9d8f03b4e80edb552ad5ccba8"
+      "evidence_sha256": "7137f7d5bdc83e14db92f5df9fbce46e1f5742c1116efb273f62b32c86e64033"
     }
   }
 }

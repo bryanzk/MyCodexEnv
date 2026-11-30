@@ -47,3 +47,9 @@ sha256:8f8d7a27d360466809ce0e96fc7bc31b30dfd1bc5893ccefb2f09140ab6280bb  Approve
 sha256:1667eefd7db8ce39b30ca9d116e704aabe0588c686cf516392d6cd07069a399c  SHI-637 template model gpt-6.2-sol/low; remote-hosts.local.md
 sha256:5a6baf4efec82dc6018fd2b48f754651a2e5d08c6236808694238f678a4ea6be  SHI-637 retire Sepia, ccwf and gstack; DHF routes to existing skills
 sha256:caca9a75bdce73792927ebbefce4d89f43ad87d19b16005abc155ba57e6caa65  SHI-633 count compactions from host PostCompact events
+sha256:60edf62bb33a993b770b6c355b48149204c4a357debf50bf20d1768960e64892  SHI-641/634 governed shell rule, registration check, group grants, immutable flags
+sha256:369ef71e2b03c3a87600a77eaacd4bba484a2e626667bcd01929c61554aac87c  SHI-641/634 review fixes: ssh glob scope, registration repair path
+sha256:a4134db0aec8690f9c4fb80ef7bc187ec035488bbaaef7429aa23111b6c901b2  SHI-641/634 lazy governed shell rule, brace lists, relock trap order
+sha256:623831998cd902087b111bfba5ca2a02038a09183314b09bccce5b7549c6ac40  SHI-641/634 brace overflow, on-disk glob matches, brace sequences
+sha256:02c48e928ad62dcd1fc1e3e6ec7fcf434b7d5814ff33520691ccb5059eef7146  SHI-641/634 hard links and link/.. in the governed shell rule
+sha256:b5f814af4d0bb6a452aa25a62d4a85be20905af4df3202f4dbb9e8a3e1e2ef82  SHI-634 registration check reports matcher drift

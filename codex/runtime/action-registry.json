@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "repository": "MyCodexEnv",
+  "spec": "docs/dhf-spec.md, I-4 (three levels) and I-6 (enforcement points)",
+  "levels": {
+    "0": "No authorization needed.",
+    "1": "Needs the owner's authorization for each action, or a group grant when the action is groupable and the profile is not governed.",
+    "2": "The owner performs it or authorizes it explicitly, one action at a time. Never part of a group."
+  },
+  "group_grant": {
+    "how": "The owner writes a line `成组授权: <group>` (or `group-grant: <group>`) in a message of the session. Several groups are separated by commas. `成组授权: none` withdraws every grant. The last such line in the session wins.",
+    "scope": "Valid only in the session whose transcript carries the line, and only in the workspace that session was opened in. A new session starts with no grant.",
+    "check": "Before acting on a grant, run `codex-task grant-check <action> --session-id <id>`. Exit 0 means granted; it appends a group_grant_use record to ~/.codex/task-state/audit.jsonl.",
+    "governed": "The governed profile allows no group grant."
+  },
+  "groups": {
+    "feature_delivery": {
+      "actions": ["push_feature_branch", "open_pull_request"],
+      "note": "Owner, 2026-11-26: pushing a feature branch and opening a PR may be granted together. Merging into main may not."
+    }
+  },
+  "actions": [
+    {"id": "local_commit", "level": 0, "groupable": false, "enforcement": "not needed"},
+    {"id": "push_feature_branch", "level": 1, "groupable": true, "enforcement": "none", "accepted": "Reversible and unpublished, but the repository is public: a pushed commit is visible at once."},
+    {"id": "open_pull_request", "level": 1, "groupable": true, "enforcement": "none", "accepted": "Reversible."},
+    {"id": "merge_to_main", "level": 1, "groupable": false, "enforcement": "branch protection: required check gate (read back 2026-11-27; administrators can bypass). The public site is published from main."},
+    {"id": "push_main_direct", "level": 2, "groupable": false, "enforcement": "branch protection (read back 2026-11-27; administrators can bypass)"},
+    {"id": "rewrite_main_history", "level": 2, "groupable": false, "enforcement": "branch protection forbids force pushes (read back 2026-11-27; administrators can bypass)"},
+    {"id": "change_workflows", "level": 2, "groupable": false, "enforcement": "none: a pull request runs its own workflow files", "accepted": "Text rule only. Review workflow changes on their own."},
+    {"id": "approve_source_digest", "level": 2, "groupable": false, "enforcement": "runs only on the owner's machine; the Guard blocks structured writes to the control plane but not a shell command that runs the approval"},
+    {"id": "promote_runtime", "level": 2, "groupable": false, "enforcement": "as approve_source_digest; the sync also refuses an unapproved digest"},
+    {"id": "change_repository_settings", "level": 2, "groupable": false, "enforcement": "only the owner's identity can change protection rules, Pages, and secrets"},
+    {"id": "publish_private_information", "level": 2, "groupable": false, "enforcement": "none", "accepted": "Text rule only: content about private repositories, credential scopes, or connector permissions does not go into this public repository."}
+  ]
+}

@@ -121,6 +121,46 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   exec python3 "${SCRIPT_DIR}/sync_dry_run.py" --repo-root "${REPO_ROOT}" --codex-home "${CODEX_HOME}" -- ${PASSTHROUGH_ARGS[@]+"${PASSTHROUGH_ARGS[@]}"}
 fi
 
+# Deployed hooks and runtime policy files carry the user immutable flag between
+# syncs (macOS; SHI-634). A sync clears it before it writes and sets it again on
+# exit, whatever the outcome. scripts/runtime_immutable.py is a no-op on Linux.
+RUNTIME_IMMUTABLE="${SCRIPT_DIR}/runtime_immutable.py"
+# One sync or Guard promotion at a time. Only the holder of this lock may touch
+# the immutable flags, so a run that loses the race never relocks files the
+# holder is still writing.
+acquire_sync_lock() {
+  mkdir -p "${CODEX_HOME}"
+  exec 9>"${CODEX_HOME}/.phase0-sync.lock"
+  if ! python3 - <<'PY'
+import fcntl
+import json
+import sys
+
+try:
+    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    print(json.dumps({
+        "authorized_clone_root": None,
+        "reason_code": "lock_contended",
+        "status": "blocked",
+    }, sort_keys=True, separators=(",", ":")), file=sys.stderr)
+    raise SystemExit(75)
+PY
+  then
+    exit 75
+  fi
+}
+
+unlock_runtime_files() {
+  # The relock trap comes first: an unlock that fails half way still relocks
+  # the files it already cleared.
+  trap 'python3 "${RUNTIME_IMMUTABLE}" lock --codex-home "${CODEX_HOME}" >/dev/null || echo "warning: could not set the immutable flag on ${CODEX_HOME} runtime files" >&2' EXIT
+  if ! python3 "${RUNTIME_IMMUTABLE}" unlock --codex-home "${CODEX_HOME}" >/dev/null; then
+    echo "cannot clear the immutable flag on ${CODEX_HOME} runtime files; run: python3 ${RUNTIME_IMMUTABLE} status --codex-home ${CODEX_HOME}" >&2
+    exit 1
+  fi
+}
+
 preflight_source_attestation() {
   python3 - \
     "${REPO_ROOT}" \
@@ -665,6 +705,8 @@ PY
 }
 
 if [[ "${PROMOTE_HARNESS_GUARD}" == "true" ]]; then
+  acquire_sync_lock
+  unlock_runtime_files
   sync_harness_targets
   exit $?
 fi
@@ -999,26 +1041,8 @@ if [[ "${TRANSITION_VERDICT}" == "equal" ]]; then
   exit 0
 fi
 
-mkdir -p "${CODEX_HOME}"
-exec 9>"${CODEX_HOME}/.phase0-sync.lock"
-if ! python3 - <<'PY'
-import fcntl
-import json
-import sys
-
-try:
-    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    print(json.dumps({
-        "authorized_clone_root": None,
-        "reason_code": "lock_contended",
-        "status": "blocked",
-    }, sort_keys=True, separators=(",", ":")), file=sys.stderr)
-    raise SystemExit(75)
-PY
-then
-  exit 75
-fi
+acquire_sync_lock
+unlock_runtime_files
 
 # gstack was retired on 2026-11-27 (SHI-637). Sync no longer classifies an
 # external gstack or manages links to it; runtime gstack copies are left in place.

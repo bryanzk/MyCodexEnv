@@ -26,19 +26,19 @@ State Log rules (same as ShipQ, SHI-637):
   - `codex/skills/delivery-harness-framework/SKILL.md`
 - blocked_sources: none
 - unsafe_inputs: none
-- next_safe_task: Merge after CI and review; SHI-636 ShipQ items need owner authorization
+- next_safe_task: Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path
 - required_commands:
   - `python3 test_runner.py`
   - `git diff --check`
   - `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`
-- latest_checkpoint: 2026-11-28T17:30:33-05:00 SHI-636: public status date read from docs/dhf-public-status.json; tests compare pages with it
-- latest_verification: 2026-11-28T17:30:33-05:00 command=status tests; docs lane --changed docs/dhf-public-status.json; drift check with a mismatching date; exit_code=0; key_output=status tests PASS; lane selected 50/165, 50 passed; drift reports the mismatch, 0 findings when equal
+- latest_checkpoint: 2026-11-29T08:19:13-05:00 SHI-641/634: governed shell rule, session-start registration check, action registry + group grants, immutable flags
+- latest_verification: 2026-11-29T08:19:13-05:00 command=python3 test_runner.py on main 102a46b and on this branch, cloud clone; exit_code=1; key_output=branch ran=170 passed=161 failed=5: the 4 cloud-env failures of main plus identity stale (Layer A/C await owner refresh); light-profile diff 0 of 157 cases
 - compaction_ordinal: 0
 - transition_key: p1-2-complete
 - gate_decision: continue-to-boundary
 - constraints: []
 - ownership: {}
-- next_action: {"command":"Merge after CI and review; SHI-636 ShipQ items need owner authorization"}
+- next_action: {"command":"Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path"}
 
 ## Archived State Log Entries
 
@@ -436,3 +436,34 @@ Older entries were moved verbatim by `scripts/archive_harness_state.py`.
   - none
 - next_safe_task: Merge after CI and review; SHI-636 ShipQ items need owner authorization
 - checkpoint_data: {"constraints":[],"next_action":{"command":"Merge after CI and review; SHI-636 ShipQ items need owner authorization"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"status tests; docs lane --changed docs/dhf-public-status.json; drift check with a mismatching date","exit_code":0,"freshness":"fresh","key_output":"status tests PASS; lane selected 50/165, 50 passed; drift reports the mismatch, 0 findings when equal","timestamp":"2026-11-28T17:30:33-05:00"}}
+
+### 2026-11-29T08:19:13-05:00
+- phase: ship
+- event: checkpoint
+- summary: SHI-641/634: governed shell rule, session-start registration check, action registry + group grants, immutable flags
+- git:
+  - branch: claude/shi-641-634-governed-command-and-registry
+  - latest_commit: 102a46b
+  - dirty_status: dirty
+  - dirty_count: 25
+- changed_surfaces:
+  - `dhf/core/guard_core.py`
+  - `codex/hooks/harness_guard.py`
+  - `codex/hooks/registration_check.py`
+  - `codex/hooks/task_state.py`
+  - `codex/bin/codex-task`
+  - `codex/runtime/action-registry.json`
+  - `codex/runtime/hook-registration.json`
+  - `codex/config.template.toml`
+  - `scripts/runtime_immutable.py`
+  - `scripts/sync_codex_home.sh`
+  - `docs/dhf-spec.md`
+  - `docs/HARNESS_RUNTIME.md`
+- verification:
+  - command: `python3 test_runner.py on main 102a46b and on this branch, cloud clone`
+  - exit_code: 1
+  - key_output: branch ran=170 passed=161 failed=5: the 4 cloud-env failures of main plus identity stale (Layer A/C await owner refresh); light-profile diff 0 of 157 cases
+- blockers:
+  - none
+- next_safe_task: Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path
+- checkpoint_data: {"constraints":[],"next_action":{"command":"Owner runs identity refresh batch; then CI, Codex review, merge; then promote and run probe restrict.governed-command-protected-path"},"ownership":{},"phase":"ship","schema":"dhf_checkpoint_v1","verification_evidence":{"command":"python3 test_runner.py on main 102a46b and on this branch, cloud clone","exit_code":1,"freshness":"fresh","key_output":"branch ran=170 passed=161 failed=5: the 4 cloud-env failures of main plus identity stale (Layer A/C await owner refresh); light-profile diff 0 of 157 cases","timestamp":"2026-11-29T13:19:13Z"}}
