@@ -266,8 +266,8 @@
     <a href="#next">Continue</a>
   </nav>
   <div class="dhf-col">
-    <aside class="dhf-status-bar" data-dhf-status="2026-11-27" aria-label="Current DHF status">
-      <strong>Architecture status · 2026-11-27</strong>
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-01" aria-label="Current DHF status">
+      <strong>Architecture status · 2026-12-01</strong>
       <span>Source, runtime, publication, and independent-core status are separate.</span>
       <a href="./dhf-architecture-status-en.html">Open current status</a>
     </aside>
@@ -302,11 +302,11 @@ flowchart TD
   Verify["Verification evidence<br/>command, exit_code,<br/>key_output, timestamp"]
   EvidenceReport["Evidence report<br/>harness_report.py"]
   Visible{"User-visible or<br/>browser-related?"}
-  Browser["Browser QA<br/>QA or QA-only"]
+  Browser["Browser QA<br/>chrome-devtools-browser or playwright"]
   Ready{"Ready to deliver?"}
   Review["QA / security / review<br/>chrome-devtools-browser / security-reviewer / code-review"]
   Ship["Ship / deploy / canary<br/>pr"]
-  Docs["Docs release<br/>document-release / doc-updater"]
+  Docs["Docs release<br/>doc-updater"]
   Handoff["Governed matching signal only<br/>harness_checkpoint.py append"]
   Done(["DHF output<br/>route, evidence, next safe task"])
   Danger["Blocked<br/>credentials, authority, destructive risk, or leakage"]
