@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Compare a pinned DHF core snapshot with a source checkout and consumer copy."""
+"""Compare the pinned DHF release with the consumer copy, and with a source checkout when one is given.
+
+The DHF core comes from a release of bryanzk/delivery-harness-framework. The
+pin (docs/dhf-core-pin.json) names the release tag and the files this
+repository copies from it. The sha256 manifest of that release is kept next to
+the pin. A file in the pin must have the sha256 the release manifest gives it,
+and the consumer copy must have the same sha256. To change a pinned file,
+change it in the source repository, release, then copy the file and the
+manifest and bump the pin in one pull request.
+
+Exit codes: 0 match, 1 a hash differs, 2 the input cannot be used.
+"""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +23,8 @@ from typing import Any
 
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-RELEASE_RE = re.compile(r"^dhf-core-v\d{4}\.\d{2}\.\d{2}\.\d+$")
+RELEASE_RE = re.compile(r"^v\d+\.\d+\.\d+$")
+RELEASE_LINE_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
 REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -72,18 +84,17 @@ def load_manifest(path: Path) -> dict[str, Any]:
     pin = data.get("pin")
     if not isinstance(pin, dict):
         raise ManifestError("invalid_manifest", "pin must be an object", "$.pin")
-    kind = pin.get("kind")
-    if kind not in {"bootstrap_snapshot", "release"}:
-        raise ManifestError("invalid_manifest", "pin.kind must be bootstrap_snapshot or release", "$.pin.kind")
+    if pin.get("kind") != "release":
+        raise ManifestError("invalid_manifest", "pin.kind must be release", "$.pin.kind")
     if not isinstance(pin.get("packet_schema_version"), int) or isinstance(pin.get("packet_schema_version"), bool) or pin["packet_schema_version"] < 1:
         raise ManifestError("invalid_manifest", "packet_schema_version must be a positive integer", "$.pin.packet_schema_version")
-    if kind == "release":
-        if not isinstance(pin.get("release"), str) or not RELEASE_RE.fullmatch(pin["release"]):
-            raise ManifestError("invalid_manifest", "release pin must match dhf-core-vYYYY.MM.DD.N", "$.pin.release")
-        if not isinstance(pin.get("source_revision"), str) or not REVISION_RE.fullmatch(pin["source_revision"]):
-            raise ManifestError("invalid_manifest", "release source_revision must be a 40-character lowercase Git hash", "$.pin.source_revision")
-    elif pin.get("release") is not None or pin.get("source_revision") is not None:
-        raise ManifestError("invalid_manifest", "bootstrap snapshot release and source_revision must be null", "$.pin")
+    if not isinstance(pin.get("release"), str) or not RELEASE_RE.fullmatch(pin["release"]):
+        raise ManifestError("invalid_manifest", "release pin must be a tag of the form vMAJOR.MINOR.PATCH", "$.pin.release")
+    if not isinstance(pin.get("source_revision"), str) or not REVISION_RE.fullmatch(pin["source_revision"]):
+        raise ManifestError("invalid_manifest", "release source_revision must be a 40-character lowercase Git hash", "$.pin.source_revision")
+    if not isinstance(pin.get("repository"), str) or not pin["repository"].strip():
+        raise ManifestError("invalid_manifest", "release pin must name the source repository", "$.pin.repository")
+    safe_relative_path(pin.get("release_manifest"), "$.pin.release_manifest")
 
     files = data.get("files")
     if not isinstance(files, list) or not files:
@@ -111,11 +122,31 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return data
 
 
-def compare(source_root: Path, consumer_root: Path, manifest: dict[str, Any], manifest_path: Path) -> tuple[int, dict[str, Any]]:
+def load_release_manifest(path: Path) -> dict[str, str]:
+    """The sha256 of every file of the release, by its path in the source repository."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ManifestError("release_manifest_unavailable", str(exc), str(path)) from exc
+    entries: dict[str, str] = {}
+    for number, line in enumerate(text.splitlines(), start=1):
+        match = RELEASE_LINE_RE.match(line)
+        if match is None:
+            raise ManifestError("release_manifest_invalid", f"line {number}: expected '<sha256>  <path>'", str(path))
+        entries[match.group(2)] = match.group(1)
+    if not entries:
+        raise ManifestError("release_manifest_invalid", "the release manifest names no file", str(path))
+    return entries
+
+
+def compare(source_root: Path | None, consumer_root: Path, manifest: dict[str, Any], manifest_path: Path) -> tuple[int, dict[str, Any]]:
     errors: list[dict[str, str]] = []
     drift: list[dict[str, str]] = []
     matched = 0
-    if not source_root.is_dir():
+    release: dict[str, str] | None = None
+    if consumer_root.is_dir():
+        release = load_release_manifest(consumer_root / manifest["pin"]["release_manifest"])
+    if source_root is not None and not source_root.is_dir():
         errors.append({"code": "source_root_unavailable", "path": str(source_root), "message": "source root is not a directory"})
     if not consumer_root.is_dir():
         errors.append({"code": "consumer_root_unavailable", "path": str(consumer_root), "message": "consumer root is not a directory"})
@@ -123,10 +154,10 @@ def compare(source_root: Path, consumer_root: Path, manifest: dict[str, Any], ma
         return 2, result_payload("error", manifest, manifest_path, matched, drift, errors)
 
     for item in manifest["files"]:
-        source_path = source_root / item["source"]
+        source_path = source_root / item["source"] if source_root is not None else None
         consumer_path = consumer_root / item["consumer"]
         missing = False
-        if not resolves_within(source_path, source_root):
+        if source_path is not None and not resolves_within(source_path, source_root):
             errors.append({"code": "unsafe_source_path", "path": item["source"], "message": "source path resolves outside source root"})
             missing = True
         if not resolves_within(consumer_path, consumer_root):
@@ -134,7 +165,10 @@ def compare(source_root: Path, consumer_root: Path, manifest: dict[str, Any], ma
             missing = True
         if missing:
             continue
-        if not source_path.is_file():
+        if release is not None and item["source"] not in release:
+            errors.append({"code": "not_in_release", "path": item["source"], "message": "the pinned release has no file with this path"})
+            missing = True
+        if source_path is not None and not source_path.is_file():
             errors.append({"code": "missing_source", "path": item["source"], "message": "pinned source file is missing"})
             missing = True
         if not consumer_path.is_file():
@@ -144,11 +178,13 @@ def compare(source_root: Path, consumer_root: Path, manifest: dict[str, Any], ma
             continue
 
         expected = item["sha256"]
-        source_hash = sha256(source_path)
         consumer_hash = sha256(consumer_path)
         item_drift = False
-        if source_hash != expected:
-            drift.append({"code": "source_hash_mismatch", "path": item["source"], "expected_sha256": expected, "actual_sha256": source_hash})
+        if release is not None and release[item["source"]] != expected:
+            drift.append({"code": "release_hash_mismatch", "path": item["source"], "expected_sha256": release[item["source"]], "actual_sha256": expected})
+            item_drift = True
+        if source_path is not None and sha256(source_path) != expected:
+            drift.append({"code": "source_hash_mismatch", "path": item["source"], "expected_sha256": expected, "actual_sha256": sha256(source_path)})
             item_drift = True
         if consumer_hash != expected:
             drift.append({"code": "consumer_hash_mismatch", "path": item["consumer"], "expected_sha256": expected, "actual_sha256": consumer_hash})
@@ -190,13 +226,16 @@ def print_human(payload: dict[str, Any]) -> None:
     print(f"files: total={summary['total']} matched={summary['matched']} drifted={summary['drifted']} errors={summary['errors']}")
     for item in payload["drift"]:
         print(f"drift: {item['code']} {item['path']}")
+    if payload["drift"]:
+        print("a pinned file is a copy: change it in the source repository, release, then copy the file and the "
+              "release manifest and bump docs/dhf-core-pin.json in one pull request", file=sys.stderr)
     for item in payload["errors"]:
         print(f"error: {item['code']} {item['path']}: {item['message']}", file=sys.stderr)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Read-only pinned DHF core snapshot comparator.")
-    parser.add_argument("--source", required=True, help="Independent DHF source checkout root.")
+    parser = argparse.ArgumentParser(description="Read-only comparator of the pinned DHF release and the consumer copy.")
+    parser.add_argument("--source", help="A checkout of the source repository at the pinned tag (optional).")
     parser.add_argument("--consumer", required=True, help="Pinned consumer checkout root.")
     parser.add_argument("--manifest", required=True, help="DHF core pin manifest.")
     parser.add_argument("--json", action="store_true")
@@ -206,7 +245,7 @@ def main() -> int:
     try:
         manifest = load_manifest(manifest_path)
         code, payload = compare(
-            Path(args.source).expanduser().resolve(),
+            Path(args.source).expanduser().resolve() if args.source else None,
             Path(args.consumer).expanduser().resolve(),
             manifest,
             manifest_path,

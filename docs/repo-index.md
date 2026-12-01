@@ -50,7 +50,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `CONTEXT.md`: repo terminology contract for DHF language and forbidden aliases.
 - `docs/harness-state.md`: append-only harness runtime state and latest safe task.
 - `docs/HARNESS_RUNTIME.md`: design contract for workflow, infra, state, policy, evidence, hooks, checkpoints, and agent teams.
-- `docs/dhf-spec.md`: the DHF specification: seven functions, gates, profiles, and evidence rules.
+- `docs/dhf-spec.md`: the DHF specification: seven functions, gates, profiles, and evidence rules. A byte copy from the pinned DHF release; the authoritative file is in `bryanzk/delivery-harness-framework`. The seven levels of I-1 were compared with the evidence ladder of the public pages `docs/dhf-value-evidence-cn.html` and `docs/dhf-value-evidence-en.html` on 2026-11-26 and agree.
 - `docs/MODEL_ROUTER_EVAL_MATRIX.md`: retired historical model-router eval matrix; not a current routing contract.
 - `docs/index.html`: English canonical Delivery Harness Framework docs landing page for GitHub Pages.
 - `docs/index-en.html`: English compatibility copy kept for existing bookmarks and links.
@@ -169,13 +169,15 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `scripts/harness_env_probe.py`: observable Codex runtime config and split evidence schema probe.
 - `scripts/harness_status.py`: unified read-only `status` entry point; `--runtime` and `--evidence` preserve the existing env-probe and report JSON contracts while old helper paths remain callable.
 - `scripts/check_dhf_consumer_compatibility.py`: read-only DHF consumer compatibility and helper drift checker.
-- `scripts/compare_dhf_core_snapshot.py`: read-only comparator for an independent DHF checkout, the MyCodexEnv consumer copy, and its immutable pin hashes.
+- `scripts/compare_dhf_core_snapshot.py`: read-only comparator of the pinned DHF release (`docs/dhf-release-manifest.sha256`) and the copies in this repository; `--source` also compares a checkout of the source repository.
 - `scripts/validate_dhf_packet.py`: standard-library DHF packet validator with field-path errors and fail-close schema handling.
 - `scripts/validate_dhf_simplification_corpus.py`: bounded DHF corpus, independent producer catalog, and derived acceptance-gate validator.
 - `scripts/dhf_simplification_evidence.py`: read-only Base/promotion identity and managed-runtime boundary evidence producer; it never syncs runtime.
 - `scripts/run_dhf_simplification_pair.py`: deterministic frozen-identity DHF parity and efficiency runner.
 - `docs/dhf-consumer-compatibility.json`: machine-readable DHF consumer compatibility matrix for MyCodexEnv, ShipQ, and future consumers.
-- `docs/dhf-core-pin.json`: MyCodexEnv DHF bootstrap snapshot; after the first upstream release it pins the immutable tag and Git revision.
+- `docs/dhf-core-pin.json`: the release of `bryanzk/delivery-harness-framework` this repository takes the DHF core from (tag, Git revision) and the files copied from it. A pinned file is a byte copy: change it in the source repository, release, then bump the pin.
+- `docs/dhf-release-manifest.sha256`: the sha256 manifest of the pinned DHF release, a copy of the release asset.
+- `docs/dhf-spec.en.md`: English translation of the DHF specification, a byte copy from the pinned release.
 - `docs/plans/2026-06-15-dhf-incubation-plan.md`: controlled incubation boundary, compatibility, and extraction trigger plan.
 - `docs/plans/2026-06-15-dhf-independent-core-requirements.md`: reviewed copy/adapt/exclude, installer, doctor, packet, pin-bump, CI, privacy, and rollback contract for independent extraction.
 - `scripts/headroom_filter.py`: optional stdin filter for compressing large command outputs with Headroom before sending them into agent context.

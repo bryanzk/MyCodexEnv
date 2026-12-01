@@ -3,7 +3,9 @@
   "baseline_consumer": "MyCodexEnv",
   "core": {
     "name": "delivery-harness-framework",
-    "incubation_mode": true,
+    "incubation_mode": false,
+    "source_repository": "bryanzk/delivery-harness-framework",
+    "release_pin": "docs/dhf-core-pin.json",
     "contract_surfaces": [
       "codex/skills/delivery-harness-framework/SKILL.md",
       "codex/runtime/dhf-packet.schema.json",
@@ -37,7 +39,7 @@
       "helper_policy": "same",
       "status": "same",
       "adapter_fields": [],
-      "notes": "Incubation source of truth and baseline consumer."
+      "notes": "Baseline consumer. The DHF core is a byte copy of the release in docs/dhf-core-pin.json; the helpers listed here are still owned by this repository."
     },
     {
       "name": "ShipQ",

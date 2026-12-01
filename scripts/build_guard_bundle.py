@@ -10,6 +10,8 @@ source digest, which only the owner may approve.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -47,6 +49,22 @@ def render(adapter_text: str, body: str) -> str:
     return "\n".join(merged) + "\n"
 
 
+def unpinned_core(root: Path = ROOT) -> list[str]:
+    """The core files that differ from the pinned release (docs/dhf-core-pin.json).
+
+    The core comes from a release of the source repository. A bundle is built
+    only from the core of the pinned release.
+    """
+    pin = json.loads((root / "docs" / "dhf-core-pin.json").read_text(encoding="utf-8"))
+    pinned = {item["consumer"]: item["sha256"] for item in pin["files"]}
+    wrong = []
+    for source in (CORE, *(source for source, _ in MODULE_COPIES)):
+        name = source.as_posix()
+        if pinned.get(name) != hashlib.sha256((root / source).read_bytes()).hexdigest():
+            wrong.append(f"{name} is not the file of release {pin['pin']['release']} of {pin['pin']['repository']}")
+    return wrong
+
+
 def stale_adapters(root: Path = ROOT) -> list[Path]:
     body = core_body((root / CORE).read_text(encoding="utf-8"))
     stale = []
@@ -69,6 +87,12 @@ def main() -> int:
     if args.write and args.check:
         parser.error("--write and --check are mutually exclusive")
     try:
+        wrong = unpinned_core()
+        if wrong:
+            for line in wrong:
+                print(f"ERROR:{line}", file=sys.stderr)
+            print("change the core in the source repository, release, then bump docs/dhf-core-pin.json", file=sys.stderr)
+            return 2
         stale = stale_adapters()
         if args.write:
             body = core_body((ROOT / CORE).read_text(encoding="utf-8"))

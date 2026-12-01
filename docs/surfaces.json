@@ -363,7 +363,17 @@
     },
     {
       "path": "docs/dhf-core-pin.json",
-      "role": "MyCodexEnv pinned DHF core bootstrap and release snapshot manifest",
+      "role": "the DHF release this repository takes the core from, and the files copied from it",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "docs/dhf-release-manifest.sha256",
+      "role": "sha256 manifest of the pinned DHF release, a copy of the release asset",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "docs/dhf-spec.en.md",
+      "role": "English translation of the DHF specification, a byte copy from the pinned DHF release",
       "audience": ["codex", "human"]
     },
     {

@@ -88,9 +88,11 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
                         "manifest_version": 1,
                         "consumer": "FixtureConsumer",
                         "pin": {
-                            "kind": "bootstrap_snapshot",
-                            "release": None,
-                            "source_revision": None,
+                            "kind": "release",
+                            "release": "v0.1.0",
+                            "source_revision": "a" * 40,
+                            "repository": "example/source",
+                            "release_manifest": "release.sha256",
                             "packet_schema_version": 1,
                         },
                         "files": [
@@ -104,6 +106,35 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+
+            release_manifest = consumer / "release.sha256"
+            release_manifest.write_text(f"{digest(content)}  runtime/contract.json\n", encoding="utf-8")
+
+            without_source = run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+            self.assertEqual(without_source.returncode, 0, without_source.stderr or without_source.stdout)
+
+            consumer_file.write_bytes(b'{"version":3}\n')
+            edited_copy = run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+            self.assertEqual(edited_copy.returncode, 1, edited_copy.stderr or edited_copy.stdout)
+            self.assertIn("consumer_hash_mismatch", {item["code"] for item in json.loads(edited_copy.stdout)["drift"]})
+            self.assertIn("change it in the source repository", run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest)).stderr)
+            consumer_file.write_bytes(content)
+
+            release_manifest.write_text(f"{'0' * 64}  runtime/contract.json\n", encoding="utf-8")
+            other_release = run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+            self.assertEqual(other_release.returncode, 1, other_release.stderr or other_release.stdout)
+            self.assertIn("release_hash_mismatch", {item["code"] for item in json.loads(other_release.stdout)["drift"]})
+
+            release_manifest.write_text(f"{digest(content)}  runtime/other.json\n", encoding="utf-8")
+            not_released = run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+            self.assertEqual(not_released.returncode, 2, not_released.stderr or not_released.stdout)
+            self.assertIn("not_in_release", {item["code"] for item in json.loads(not_released.stdout)["errors"]})
+
+            release_manifest.unlink()
+            no_manifest = run(str(COMPARE), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+            self.assertEqual(no_manifest.returncode, 2, no_manifest.stderr or no_manifest.stdout)
+            self.assertIn("release_manifest_unavailable", {item["code"] for item in json.loads(no_manifest.stdout)["errors"]})
+            release_manifest.write_text(f"{digest(content)}  runtime/contract.json\n", encoding="utf-8")
 
             matched = run(
                 str(COMPARE),
@@ -139,31 +170,17 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
             self.assertEqual(failure["status"], "error")
             self.assertIn("missing_source", {item["code"] for item in failure["errors"]})
 
-    def test_bootstrap_pin_matches_reference_consumer(self) -> None:
+    def test_release_pin_matches_this_repository(self) -> None:
+        """Every file of the pin is a byte copy of the pinned release; the Guard core is one of them."""
         manifest = json.loads(PIN.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["pin"]["kind"], "bootstrap_snapshot")
-        self.assertIsNone(manifest["pin"]["release"])
-        self.assertIsNone(manifest["pin"]["source_revision"])
-        self.assertGreater(len(manifest["files"]), 0)
+        self.assertEqual(manifest["pin"]["kind"], "release")
+        self.assertEqual(manifest["pin"]["repository"], "bryanzk/delivery-harness-framework")
+        consumers = {item["consumer"] for item in manifest["files"]}
+        for required in ("dhf/core/guard_core.py", "dhf/core/command_rule.py", "codex/hooks/harness_guard.py",
+                         "dhf/adapters/claude_code/dhf_guard.py", "docs/dhf-spec.md", "docs/dhf-spec.en.md"):
+            self.assertIn(required, consumers, f"{required} comes from the release and must be in docs/dhf-core-pin.json")
 
-        with tempfile.TemporaryDirectory() as tmp:
-            source = Path(tmp) / "source"
-            source.mkdir()
-            for item in manifest["files"]:
-                consumer_file = ROOT / item["consumer"]
-                content = consumer_file.read_bytes()
-                self.assertEqual(digest(content), item["sha256"], item["consumer"])
-                source_file = source / item["source"]
-                source_file.parent.mkdir(parents=True, exist_ok=True)
-                source_file.write_bytes(content)
-            result = run(
-                str(COMPARE),
-                "--source", str(source),
-                "--consumer", str(ROOT),
-                "--manifest", str(PIN),
-                "--json",
-            )
-
+        result = run(str(COMPARE), "--consumer", str(ROOT), "--manifest", str(PIN), "--json")
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
         payload = json.loads(result.stdout)
         self.assertEqual(payload["status"], "match")
@@ -182,7 +199,7 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
                     {
                         "manifest_version": 1,
                         "consumer": "FixtureConsumer",
-                        "pin": {"kind": "release", "release": "dhf-core-v2026.08.01.1", "source_revision": "a" * 40, "packet_schema_version": 1},
+                        "pin": {"kind": "release", "release": "v0.1.0", "source_revision": "a" * 40, "repository": "example/source", "release_manifest": "release.sha256", "packet_schema_version": 1},
                         "files": [{"source": "../escape", "consumer": "safe", "sha256": "0" * 64}],
                     }
                 ),
