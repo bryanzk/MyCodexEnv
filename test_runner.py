@@ -150,6 +150,7 @@ TESTS = [
     test_harness_guard_policy_decisions,
     test_harness_guard_invocation_receipt,
     test_harness_guard_protects_hook_registration_file,
+    test_harness_guard_protects_task_program_and_session_records,
     test_harness_guard_symlinked_protected_paths,
     test_guard_protects_every_registered_object_under_every_spelling,
     test_codex_hooks_run_on_registered_interpreter,
