@@ -824,7 +824,9 @@ for spelled in (public_key, public_target):
     got = reason(guard, "read", spelled)
     if got:
         failures.append("public key read of %s: got %r, expected no block" % (spelled, got))
-json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures}, sys.stdout)
+bytecode = [path for kind, path in objects if os.path.commonpath((path, os.path.join(root, "bytecode"))) == os.path.join(root, "bytecode")]
+json.dump({"objects": len(objects), "cases": len(cases), "untestable": sorted(untestable), "failures": failures,
+           "bytecode_objects": len(bytecode)}, sys.stdout)
 """
 
 
@@ -864,7 +866,10 @@ def test_guard_protects_every_registered_object_under_every_spelling():
                 env = {key: value for key, value in os.environ.items()
                        if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE", "CODEX_HARNESS_PHASE", "CODEX_SESSION_ID"}}
                 env.update({"HOME": str(home), "CODEX_HOME": str(home / ".codex"), "CLAUDE_PROJECT_DIR": str(root / "project"),
-                            "PYTHONDONTWRITEBYTECODE": "1"})
+                            "PYTHONDONTWRITEBYTECODE": "1",
+                            # Python keeps compiled files of a control root under this prefix: the
+                            # Guard must put that second tree into the registry (SHI-668).
+                            "PYTHONPYCACHEPREFIX": str(root / "bytecode")})
                 code, out, err = run([sys.executable, str(driver), host, str(guard_path), variant, str(root)], env=env)
                 require(code == 0, f"spelling driver failed for {host}/{variant}: {err or out}")
                 report = json.loads(out)
@@ -873,6 +878,8 @@ def test_guard_protects_every_registered_object_under_every_spelling():
                         f"either it belongs under the home or add it to outside_any_home: {report['untestable']}")
                 require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant in {"home_variable", "nested_links"}) and report["cases"] >= 6,
                         f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
+                require(report["bytecode_objects"] >= 1,
+                        f"{host}: the place where Python caches the compiled files of a control root must be in the registry: {report}")
                 require(report["failures"] == [],
                         f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "
                         "protect objects only through _protected_classes() in dhf/core/guard_core.py:\n  "
@@ -1469,6 +1476,10 @@ def test_claude_code_guard_adapter():
     for word in ("apply_patch", "CODEX_HOME", "codex"):
         require(word not in adapter_only, f"the Claude Code adapter must not carry another host's vocabulary: {word!r}")
     for adapter_path, text in ((adapter, adapter_only), (HARNESS_GUARD, HARNESS_GUARD.read_text(encoding="utf-8").replace(body, ""))):
+        for word in ("spec_from_file_location", "exec_module", "import_module", "SourceFileLoader"):
+            require(word not in adapter_path.read_text(encoding="utf-8"),
+                    f"{adapter_path.name} must not load a file through the import system ({word}): the import system runs a cached "
+                    "compiled file in place of the source; use _load_source() of dhf/core/guard_core.py")
         for word in ('".ssh"', '".aws"', '".netrc"', "SHELL_STARTUP_FILES", "LaunchAgents", "_resolved_too(", "_resolved_class("):
             require(word not in text,
                     f"{adapter_path.name} must not protect or resolve an object itself ({word}): pass the name to configure() "
