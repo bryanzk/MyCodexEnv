@@ -2646,10 +2646,18 @@ def test_canonical_harness_hook_performance_budgets():
                 "behavior_reason": expected_reason or "no_match",
             }
             receipt["median_improvement"] = 1 - receipt["median_seconds"] / receipt["entry_median_seconds"]
+            # The process overhead is Python start-up and compile time, so it grows
+            # and shrinks with the machine. It is therefore judged against the empty
+            # hook measured in the same interleaved run, not against a fixed time:
+            # a fixed 0.010s passed or failed with the CI runner that took the job
+            # (SHI-661: ratio 0.46 to 0.60 over 15 runs, empty hook 13 to 21 ms).
+            receipt["median_overhead_ratio"] = receipt["median_overhead_seconds"] / receipt["empty_median_seconds"]
+            receipt["p95_overhead_ratio"] = receipt["p95_overhead_seconds"] / receipt["empty_median_seconds"]
             receipts[name] = receipt
             require(receipt["median_improvement"] >= 0.30, f"{name} median improvement was below 30%: {receipt}")
-            require(receipt["median_overhead_seconds"] <= 0.010, f"{name} median overhead exceeded 0.010s: {receipt}")
-            require(receipt["p95_overhead_seconds"] <= 0.020, f"{name} p95 overhead exceeded 0.020s: {receipt}")
+            require(receipt["median_overhead_ratio"] <= 0.75,
+                    f"{name} median overhead exceeded 0.75 of the empty hook; the Guard itself got slower, a slow machine does not change this ratio: {receipt}")
+            require(receipt["p95_overhead_ratio"] <= 1.5, f"{name} p95 overhead exceeded 1.5 of the empty hook: {receipt}")
             require(receipt["in_process_p95_seconds"] <= 0.001, f"{name} in-process p95 exceeded 0.001s: {receipt}")
             # The absolute worst of 1000 in-process samples is dominated by whatever
             # single scheduler or GC pause the host happens to take during the loop
