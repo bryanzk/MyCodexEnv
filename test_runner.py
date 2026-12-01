@@ -130,6 +130,8 @@ TESTS = [
     test_dhf_dispatcher_stdout_stderr_and_no_leak_output,
     test_dhf_simplification_golden_corpus,
     test_dhf_simplification_paired_gate,
+    test_dhf_skill_contract,
+    test_harness_checkpoint_recover_roundtrip,
     test_harness_status_compatibility,
     test_shipq_lifecycle_verification_uses_repo_gate,
     test_shipq_dhf_prompt_hook_routes_on_demand,

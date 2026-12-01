@@ -370,6 +370,18 @@ def test_dhf_simplification_paired_gate():
     print("[PASS] DHF simplification paired gate")
 
 
+def test_dhf_skill_contract():
+    code, out, err = run([sys.executable, str(DHF_SKILL_CONTRACT_TEST)], cwd=ROOT)
+    require(code == 0, f"DHF skill contract tests failed:\n{out}\n{err}")
+    print("[PASS] DHF skill contract")
+
+
+def test_harness_checkpoint_recover_roundtrip():
+    code, out, err = run([sys.executable, str(HARNESS_CHECKPOINT_RECOVER_TEST)], cwd=ROOT)
+    require(code == 0, f"harness checkpoint and recover tests failed:\n{out}\n{err}")
+    print("[PASS] harness checkpoint and recover round trip")
+
+
 def test_harness_agent_brief_template():
     text = HARNESS_AGENT_BRIEF_TEMPLATE.read_text(encoding="utf-8")
     required_terms = [
