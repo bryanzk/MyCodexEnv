@@ -57,3 +57,4 @@ sha256:cf3eddbfe2c3dc1b74d4a1306540a20774a1455342f846cc5b7ee33d577c1379  SHI-667
 sha256:47fca544590e7d80582c6ca4ca096f766a4bd18037d95a5d5c2a725decb8bd3b  SHI-667 Guard resolved registry inside the hook budget
 sha256:8789f2032c23e76364c5069b76b5ab893a350242317586f8b35a2329c9858add  SHI-667 Guard follows links inside a linked directory
 sha256:807ede84e9d1aeb56be5a645096ac2bb6321496a443a19d7d302b76600e61fdd  SHI-667 Guard hard links under a resolved protected name
+sha256:c1168a84dea74439b9b0281eb9b0aca9a482b9ae7234b63ae68f636d09d9b29e  SHI-668 Guard runs companion files from source; bytecode cache tree protected
