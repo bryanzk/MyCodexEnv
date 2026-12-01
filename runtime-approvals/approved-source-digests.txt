@@ -55,3 +55,4 @@ sha256:02c48e928ad62dcd1fc1e3e6ec7fcf434b7d5814ff33520691ccb5059eef7146  SHI-641
 sha256:b5f814af4d0bb6a452aa25a62d4a85be20905af4df3202f4dbb9e8a3e1e2ef82  SHI-634 registration check reports matcher drift
 sha256:cf3eddbfe2c3dc1b74d4a1306540a20774a1455342f846cc5b7ee33d577c1379  SHI-667 Guard judges the file a path reaches; one registry of protected objects
 sha256:47fca544590e7d80582c6ca4ca096f766a4bd18037d95a5d5c2a725decb8bd3b  SHI-667 Guard resolved registry inside the hook budget
+sha256:8789f2032c23e76364c5069b76b5ab893a350242317586f8b35a2329c9858add  SHI-667 Guard follows links inside a linked directory
