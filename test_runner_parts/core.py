@@ -86,6 +86,8 @@ PLAN_GOVERNOR_SCHEMAS = [
 ]
 DHF_SIMPLIFICATION_TEST = ROOT / "tests" / "test_dhf_simplification.py"
 DHF_SIMPLIFICATION_PAIR_TEST = ROOT / "tests" / "test_dhf_simplification_pair.py"
+DHF_SKILL_CONTRACT_TEST = ROOT / "tests" / "test_dhf_skill_contract.py"
+HARNESS_CHECKPOINT_RECOVER_TEST = ROOT / "tests" / "test_harness_checkpoint_recover.py"
 
 
 def prepare_test_loaded_readback(prepared: list[str]) -> None:
