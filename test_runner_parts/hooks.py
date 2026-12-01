@@ -169,6 +169,13 @@ def test_hook_registration_single_source():
         code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "compare",
                               "--template", str(CONFIG_TEMPLATE), "--config", str(home / "config.toml")])
         require(code == 1, "a runtime registration that differs from the template must fail the comparison")
+        guard_group = '[[hooks.PreToolUse]]\nmatcher = "*"\n'
+        require(guard_group in template_hooks, "test fixture must find the matcher of the Guard in the template")
+        write(home / "config.toml", base + "\n" + template_hooks.replace(guard_group, '[[hooks.PreToolUse]]\nmatcher = "never_matches"\n'))
+        code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "compare",
+                              "--template", str(CONFIG_TEMPLATE), "--config", str(home / "config.toml")])
+        require(code == 1 and "never_matches" in err,
+                f"a Guard that stays registered with a matcher that never fires must fail the comparison: {err or out}")
         write(home / "hooks.json", json.dumps({"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": guard}]}]}}))
         code, out, err = run([sys.executable, str(HOOK_REGISTRATION), "no-managed", "--hooks-json", str(home / "hooks.json")])
         require(code == 1 and "harness_guard.py" in err,
@@ -2738,8 +2745,22 @@ def test_canonical_harness_hook_performance_budgets():
             require(receipt["median_improvement"] >= 0.30, f"{name} median improvement was below 30%: {receipt}")
             require(receipt["median_overhead_ratio"] <= 0.75,
                     f"{name} median overhead exceeded 0.75 of the empty hook; the Guard itself got slower, a slow machine does not change this ratio: {receipt}")
-            require(receipt["p95_overhead_ratio"] <= 1.5, f"{name} p95 overhead exceeded 1.5 of the empty hook: {receipt}")
-            require(receipt["in_process_p95_seconds"] <= 0.001, f"{name} in-process p95 exceeded 0.001s: {receipt}")
+            if receipt["p95_overhead_ratio"] > 1.5:
+                # Five of the 90 samples decide a p95, so a pause of a shared machine can
+                # put it over the line with an unchanged Guard (observed on an Ubuntu
+                # runner: ratio 2.47 while the median ratio was 0.58). A slower Guard is
+                # over the line on every run: measure once more and judge that run.
+                again = measure_interleaved(payloads[name], expected_block, expected_reason, 90)
+                receipt["p95_overhead_ratio_first_run"] = receipt["p95_overhead_ratio"]
+                receipt["p95_overhead_ratio"] = (again["candidate"]["p95_seconds"] - again["empty"]["p95_seconds"]) / again["empty"]["median_seconds"]
+            require(receipt["p95_overhead_ratio"] <= 1.5, f"{name} p95 overhead exceeded 1.5 of the empty hook in two runs: {receipt}")
+            # The decision alone, without process start-up. It is judged against the
+            # empty hook of the same run for the same reason: a fixed 0.001s failed on
+            # a slow macOS runner (0.00105s, empty hook 35 ms) with an unchanged Guard.
+            # Measured ratio: 0.012 on a desktop Mac, 0.030 on that runner.
+            receipt["in_process_p95_ratio"] = receipt["in_process_p95_seconds"] / receipt["empty_median_seconds"]
+            require(receipt["in_process_p95_ratio"] <= 0.10,
+                    f"{name} in-process p95 exceeded 0.10 of the empty hook: {receipt}")
             # The absolute worst of 1000 in-process samples is dominated by whatever
             # single scheduler or GC pause the host happens to take during the loop
             # (0.2s has been observed on an idle 2-vCPU box); the budget therefore

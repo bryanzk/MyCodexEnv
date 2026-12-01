@@ -112,6 +112,7 @@ TESTS = [
     test_check_surfaces_validates_public_nav,
     test_dhf_incubation_artifacts_exist_and_parse,
     test_dhf_consumer_compatibility_checker,
+    test_dhf_release_pin,
     test_dhf_packet_schema_examples,
     test_ci_workflow_runs_green_gate,
     test_skill_governance_audit_cli,

@@ -138,10 +138,18 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
     if args.command == "compare":
-        expected = managed_commands(hook_commands(args.template.read_text(encoding="utf-8")))
-        actual = managed_commands(hook_commands(args.config.read_text(encoding="utf-8")))
+        template_text = args.template.read_text(encoding="utf-8")
+        config_text = args.config.read_text(encoding="utf-8")
+        expected = managed_commands(hook_commands(template_text))
+        actual = managed_commands(hook_commands(config_text))
         if expected != actual:
             print(json.dumps({"expected": expected, "actual": actual}, sort_keys=True), file=sys.stderr)
+            return 1
+        # A hook whose matcher changed is still registered, but the host may never run it.
+        expected_matchers = registration_check.managed_matchers(registration_check.hook_groups(template_text))
+        actual_matchers = registration_check.managed_matchers(registration_check.hook_groups(config_text))
+        if expected_matchers != actual_matchers:
+            print(json.dumps({"expected_matchers": expected_matchers, "actual_matchers": actual_matchers}, sort_keys=True), file=sys.stderr)
             return 1
         return 0
     if args.command == "expected":

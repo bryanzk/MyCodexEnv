@@ -325,6 +325,13 @@ def test_dhf_consumer_compatibility_checker():
     print("[PASS] DHF consumer compatibility checker")
 
 
+def test_dhf_release_pin():
+    """The DHF core is a byte copy of the pinned release (SHI-665); the comparator fails closed."""
+    code, out, err = run([sys.executable, "-m", "unittest", "tests/test_dhf_independent_core_prerequisites.py"], cwd=ROOT)
+    require(code == 0, f"the pinned DHF release and this repository differ, or the comparator is broken:\n{err or out}")
+    print("[PASS] DHF release pin")
+
+
 def test_dhf_packet_schema_examples():
     schema = json.loads(DHF_PACKET_SCHEMA.read_text(encoding="utf-8"))
     examples = schema.get("examples")
