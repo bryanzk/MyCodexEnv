@@ -356,20 +356,6 @@ def test_dhf_packet_schema_examples():
     print("[PASS] DHF packet schema examples")
 
 
-def test_dhf_simplification_golden_corpus():
-    _reset_ci_dhf_runtime_promotion()
-    code, out, err = run([sys.executable, str(DHF_SIMPLIFICATION_TEST)], cwd=ROOT)
-    require(code == 0, f"DHF simplification golden corpus failed:\n{out}\n{err}")
-    print("[PASS] DHF simplification golden corpus")
-
-
-def test_dhf_simplification_paired_gate():
-    _reset_ci_dhf_runtime_promotion()
-    code, out, err = run([sys.executable, str(DHF_SIMPLIFICATION_PAIR_TEST)], cwd=ROOT)
-    require(code == 0, f"DHF simplification paired gate failed: {err or out}")
-    print("[PASS] DHF simplification paired gate")
-
-
 def test_dhf_skill_contract():
     code, out, err = run([sys.executable, str(DHF_SKILL_CONTRACT_TEST)], cwd=ROOT)
     require(code == 0, f"DHF skill contract tests failed:\n{out}\n{err}")
@@ -380,6 +366,12 @@ def test_harness_checkpoint_recover_roundtrip():
     code, out, err = run([sys.executable, str(HARNESS_CHECKPOINT_RECOVER_TEST)], cwd=ROOT)
     require(code == 0, f"harness checkpoint and recover tests failed:\n{out}\n{err}")
     print("[PASS] harness checkpoint and recover round trip")
+
+
+def test_dhf_preprompt_states_owner_profile_and_phase():
+    code, out, err = run([sys.executable, str(DHF_PREPROMPT_TEST)], cwd=ROOT)
+    require(code == 0, f"DHF prompt hook tests failed:\n{out}\n{err}")
+    print("[PASS] DHF prompt hook states the owner's profile and phase and reads no prompt text")
 
 
 def test_harness_agent_brief_template():
@@ -955,10 +947,10 @@ def test_harness_refresh_identity_status_current_head():
     code, out, err = run([sys.executable, str(HARNESS_REFRESH_IDENTITY), "status"])
     require(code == 0, f"current identity status should be fresh: {err or out}")
     lines = out.splitlines()
-    require([line.split()[0] for line in lines] == ["A", "B", "C", "D"],
-            f"status should report A, B, C, D in order: {lines}")
+    require([line.split()[0] for line in lines] == ["A"],
+            f"status should report the one layer, A: {lines}")
     require(all("current=" in line and "expected=" in line and line.endswith("state=fresh") for line in lines),
-            f"all current identity layers should be fresh: {lines}")
+            f"the source digest should be approved: {lines}")
 
     print("[PASS] harness refresh identity status current HEAD")
 
@@ -969,80 +961,47 @@ def test_harness_refresh_identity_refresh_order_and_approval():
     assert spec.loader is not None
     spec.loader.exec_module(module)
 
-    class Generator:
-        TRANSITION_IDENTITY = "tests/fixtures/dhf_simplification_transition_identity.json"
-
-        @staticmethod
-        def _canonical_sha256(value):
-            return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-        @staticmethod
-        def identity_bundle(_corpus, _root):
-            return {"runner_identity": {"name": "runner", "version": "v1", "sha256": "r" * 64},
-                    "promotion_candidate_manifest": {"source_hashes": {"skill": "s" * 64}}}
+    def refresh(root, message, approve):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            module.refresh(root, message, approve=approve)
+        return stdout.getvalue()
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        transition = root / Generator.TRANSITION_IDENTITY
-        observations_path = root / module.OBSERVATIONS
-        corpus_path = root / module.CORPUS
         approvals = root / module.APPROVALS
-        for path in (transition, observations_path, corpus_path, approvals):
-            path.parent.mkdir(parents=True, exist_ok=True)
-        corpus_path.write_text("{}\n", encoding="utf-8")
+        approvals.parent.mkdir(parents=True)
         approvals.write_text("# approvals\n", encoding="utf-8")
-        historical = {"captured_at": "2026-07-14T01:44:34.838861Z", "captured_in_commit": "8cfb8cf"}
-        observations = {"producer_evidence": {"PRODUCER-AC-16-S4-1": {
-            "evidence": {"current_runtime_snapshot": historical, "changed_paths": [],
-                         "promotion_difference_paths": ["skill"]}, "evidence_sha256": "old"}}}
-        observations_path.write_text(json.dumps(observations), encoding="utf-8")
-        captured = copy.deepcopy(observations)
-        captured["producer_evidence"]["PRODUCER-AC-16-S4-1"]["evidence"]["current_runtime_snapshot"] = {
-            "captured_at": "new"
-        }
-        captured["producer_evidence"]["PRODUCER-AC-16-S4-1"]["evidence"]["changed_paths"] = ["new"]
-        captured["producer_evidence"]["PRODUCER-AC-16-S4-1"]["evidence"]["promotion_difference_paths"] = []
-
-        with mock.patch.object(module, "_generator", return_value=Generator), \
-             mock.patch.object(module, "_capture", return_value=captured), \
-             mock.patch.object(module, "source_digest", return_value="a" * 64), \
-             mock.patch.object(module, "status", return_value=(["A state=fresh", "B state=fresh", "C state=fresh", "D state=fresh"], True)):
-            stdout = io.StringIO()
-            with redirect_stdout(stdout):
-                module.refresh(root, "test", approve=False)
-            output = stdout.getvalue()
-            require(output.index("B refreshed") < output.index("C refreshed") < output.index("sha256:"),
-                    "refresh should run B, C, A in order")
-            require("AC-16 preserved (historical, provenance 8cfb8cf)" in output,
-                    "refresh should report preserved AC-16 provenance")
+        line = "sha256:" + "a" * 64 + "  test"
+        with mock.patch.object(module, "source_digest", return_value="a" * 64):
+            require(module.status(root) == ([f"A current=sha256:absent expected=sha256:{'a' * 64} state=stale"], False),
+                    "an unapproved digest must be stale")
+            require(refresh(root, "test", False) == line + "\n", "refresh must print the approval line")
             require(approvals.read_text(encoding="utf-8") == "# approvals\n",
-                    "refresh without approve must not write A")
-            refreshed = json.loads(observations_path.read_text(encoding="utf-8"))
-            evidence = refreshed["producer_evidence"]["PRODUCER-AC-16-S4-1"]["evidence"]
-            require(evidence["current_runtime_snapshot"] == historical and evidence["changed_paths"] == []
-                    and evidence["promotion_difference_paths"] == ["skill"],
-                    "refresh should preserve historical AC-16 evidence")
-
-            module.refresh(root, "test", approve=True)
-            require("sha256:" + "a" * 64 + "  test" in approvals.read_text(encoding="utf-8"),
-                    "refresh with approve should append A")
-
-        capture_called = False
-        def capture_should_not_run(*_args):
-            nonlocal capture_called
-            capture_called = True
-            return captured
-        with mock.patch.object(module, "_generator", return_value=Generator), \
-             mock.patch.object(module, "_write_json", side_effect=OSError("B failed")), \
-             mock.patch.object(module, "_capture", side_effect=capture_should_not_run):
-            with mock.patch.object(module, "source_digest", return_value="a" * 64):
+                    "refresh without --approve must not write the approval list")
+            require(refresh(root, "test", True) == line + "\n" and
+                    approvals.read_text(encoding="utf-8") == "# approvals\n" + line + "\n",
+                    "refresh with --approve must append the approval line")
+            refresh(root, "another message", True)
+            require(approvals.read_text(encoding="utf-8") == "# approvals\n" + line + "\n",
+                    "an approved digest must not get a second line")
+            require(module.status(root)[1] is True, "an approved digest must be fresh")
+            for bad in ("", "   ", "two\nlines"):
                 try:
-                    module.refresh(root, "test", approve=False)
-                except OSError:
-                    pass
-        require(not capture_called, "C must not execute after B failure")
+                    refresh(root, bad, True)
+                except ValueError:
+                    continue
+                raise AssertionError(f"refresh must refuse the message {bad!r}")
+        with mock.patch.object(module, "source_digest", return_value="b" * 64):
+            require(module.status(root) == (
+                [f"A current=sha256:{'a' * 64} expected=sha256:{'b' * 64} state=stale"], False),
+                "a changed source must be stale and name the last approved digest")
 
-    print("[PASS] harness refresh identity order, approval, and AC-16 preservation")
+    removed = ("_generator", "_capture", "_transition", "_observation_identity", "CORPUS", "OBSERVATIONS")
+    require(not any(hasattr(module, name) for name in removed),
+            "layers B, C and D were retired with the simplification corpus (SHI-689)")
+
+    print("[PASS] harness refresh identity prints, approves, and reports the source digest")
 
 
 def test_harness_agent_team_validator():

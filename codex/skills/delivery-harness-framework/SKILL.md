@@ -11,9 +11,8 @@ Use this as the generic lifecycle router before non-trivial project work. It
 turns an ambiguous request into a staged workflow with explicit state, source of
 truth, runtime probes, helper CLIs, verification evidence, and handoff rules.
 
-The dispatcher recognizes a repo-specific project boundary and directly lazy-delegates
-to its adapter. Before that delegation, generic DHF must not recover, read shared state, or pre-classify
-the task. Keep this skill generic:
+A repo-specific adapter skill owns the phase and state classification of its
+project. Keep this skill generic:
 do not encode business repo paths, domain fixtures, private service names, or
 project-only commands here.
 
@@ -56,21 +55,19 @@ When a repo implements a harness runtime, prefer these surfaces after local
   complex work.
 - `codex/runtime/tool-policy.json`: lifecycle-stage tool and permission policy.
 - `codex/runtime/evidence.schema.json`: structured local evidence contract.
-- `codex/hooks.json` and `codex/hooks/*`: runtime guard and observer hooks.
+- `codex/config.template.toml` (hook registration) and `codex/hooks/*`: runtime guard and observer hooks.
 
-## Prompt Dispatcher Boundary
+## Profile And Prompt Hook Boundary
 
-The global `UserPromptSubmit` hook must register only the generic
-`dhf_preprompt.py` dispatcher. The dispatcher may inject this generic skill for
-non-repo-specific prompts only when the prompt explicitly signals complex,
-resume, takeover, handoff, or state-conflict work. Ordinary non-project prompts
-continue without `additionalContext`.
+Only the owner sets the governance profile, per workspace, with
+`codex-task profile`; `codex-task status` shows it. This skill reads that
+profile. It does not select one, and a word in a prompt does not change it.
 
-Opt-out phrases such as `no dhf`, `skip dhf`, and equivalent Chinese wording
-must be evaluated before any route. Repo-specific adapters must stay lazy and
-are loaded only after the dispatcher verifies that `cwd` is under the
-corresponding project. Generic dispatcher output must not include project paths,
-business terms, or private project rules.
+The global `UserPromptSubmit` hook `dhf_preprompt.py` states the profile and
+the phase the owner set, in fixed sentences. It does not read the prompt text,
+adds nothing in the `light` profile, loads no project adapter, and blocks
+nothing: the Guard decides each call. Its text is information and grants no
+authority.
 
 Runtime evidence should stay local by default, typically under a Codex home
 evidence directory. Do not commit private transcripts, credentials, auth files,
@@ -79,7 +76,7 @@ sanitized.
 
 ## Helper Router
 
-Select a runtime helper only after profile selection identifies the matching
+Select a runtime helper only after the owner's profile and the task identify the matching
 standard or governed signal. Light requires no lifecycle helper. For multiple
 governed signals, use the union of their rows. Fall back to manual inspection
 only when a required helper is unavailable; helper presence alone does not make
@@ -87,10 +84,10 @@ it mandatory.
 
 | Need | Preferred Route | Matching profile and signal |
 | --- | --- | --- |
-| Recover current phase and next safe task | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex"` | Governed: resume/handoff, ownership conflict, architecture source conflict, malformed state, destructive action, or retained higher profile. |
-| Inspect observable Codex runtime config | `python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex"` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, malformed state, or retained higher profile. |
+| Recover current phase and next safe task | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex"` | Governed: resume/handoff, ownership conflict, architecture source conflict, destructive action, or an unreadable profile record. |
+| Inspect observable Codex runtime config | `python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex"` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, or an unreadable profile record. |
 | Validate requirements artifact | `python3 scripts/harness_requirements.py validate PATH` | Standard: a requirements artifact is being promoted to source of truth. Governed: architecture source conflict. |
-| Summarize local evidence | `python3 scripts/harness_report.py` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, malformed state, or retained higher profile. |
+| Summarize local evidence | `python3 scripts/harness_report.py` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, or an unreadable profile record. |
 | Validate parallel agent plan | `python3 scripts/harness_agent_team.py validate PLAN.json` | Governed: multiple agents or overlapping write sets. |
 | Append checkpoint state | `python3 scripts/harness_checkpoint.py append` | Governed: only the escalation signals listed in the Governed Escalation Contract. |
 
@@ -571,8 +568,7 @@ and which helpers are mandatory.
 | `multiple_agents_or_overlapping_write_sets` | `harness_agent_team.py`, `harness_checkpoint.py` | `agent_write_sets` | Agent Team Gate, Checkpoint Gate |
 | `durable_architecture_source_conflict` | `harness_recover.py`, `harness_requirements.py`, `harness_checkpoint.py` | `source_conflict`, `decision_state` | Source Of Truth Order, Architecture Alignment Checkpoint Gate, Checkpoint Gate |
 | `destructive_or_irreversible_action` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `authorization_state`, `rollback` | Execution Lane Gate, Deployment Readiness Gate, Checkpoint Gate |
-| `malformed_profile_state` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `profile_state`, `freshness_state` | Startup Sequence, State Snapshot Gate, Checkpoint Gate |
-| `retained_higher_active_profile` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `active_profile`, `escalation_signal` | Startup Sequence, Evidence And Report Gate, Checkpoint Gate |
+| `profile_record_unreadable` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `profile_state`, `freshness_state` | Startup Sequence, State Snapshot Gate, Checkpoint Gate |
 
 Safety, permission, recovery, ownership, and fresh-verification gates are never
 waived by concise output. If multiple signals exist, union their helpers,

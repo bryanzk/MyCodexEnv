@@ -73,8 +73,7 @@ P0-1 governed run 1 观测到：压缩约在 67.5 万 token 触发，之后 9 �
 ## follow-ups
 
 - `observations[5]` 的 `key_output` 含运行派生值，等价性比较时忽略。
-- AC-16 是 `source_stage_unsynced` 状态下的一次性快照，首次提升后不可重新捕获；validator 自本 commit 起按 `captured_in_commit` 的 author date 绑定，不再绑 artifact 最近 commit。动 `tests/fixtures/dhf_simplification_*` 的 commit 之后必须再跑一次门禁。
-- `dhf_simplification_evidence.py` 的 `BASE_COMMIT` 固定为 `00818ae`，首次提升后 `source_stage_unsynced` 不可达；任何 skill 源改动必须同交付提升；P1 处理。
+- AC-16 是 `source_stage_unsynced` 状态下的一次性快照（采集于 2026-07-14，引用提交 `8cfb8cfc`）。它所在的夹具和核对它的检查已于 2026-12-01 随简化语料退役；最后一个含夹具的提交是 `c34b639`，路径 `tests/fixtures/dhf_simplification_observations.json`。
 - sync guard 要求 `HEAD == origin/main`，因此 skill/hook 源改动的交付顺序固定为 commit → push → sync → 门禁；P0-2 的两次 push 即由此触发。
 - sync 会把 `model_reasoning_effort` 重置为模板值，owner 手动值每次 sync 后需重设或改模板。
-- skill 源改动需同时刷新 paired gate 的 transition/candidate manifest；先跑 `python3 scripts/harness_refresh_identity.py status`，改动后用 `python3 scripts/harness_refresh_identity.py refresh --message "<备注>" [--approve]`。
+- `codex/` 下的源改动需要批准新的 digest：先跑 `python3 scripts/harness_refresh_identity.py status`，审查通过后用 `python3 scripts/harness_refresh_identity.py refresh --message "<备注>" --approve`。不带 `--approve` 时只打印待写入的那一行。

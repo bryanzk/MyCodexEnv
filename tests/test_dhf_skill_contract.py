@@ -3,9 +3,7 @@
 
 These tests read `codex/skills/delivery-harness-framework/` and the helper
 scripts it names. They do not load the prompt hook and do not read the
-simplification corpus, so they stay when those are retired (SHI-689). Until
-then `tests/test_dhf_simplification.py` holds the same checks under the names
-its acceptance trace binds.
+simplification corpus, which was retired (SHI-689).
 """
 from __future__ import annotations
 
@@ -300,7 +298,11 @@ class DhfSkillContractTests(unittest.TestCase):
 
 
 class StateLogHistoryTests(unittest.TestCase):
-    """Entries of 2026-07 and 2026-08 in the State Log agree with their own records."""
+    """Entries of 2026-07 and 2026-08 in the State Log agree with their own records.
+
+    The recorded command names scripts and a corpus that were retired later
+    (SHI-689). It is a record of what ran then, so it is compared as text.
+    """
 
     def test_state_log_history_keeps_checkpoint_metadata_with_its_owner_entry(self):
         state = harness_state_log_text()

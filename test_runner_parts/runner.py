@@ -215,7 +215,7 @@ def test_runner_docs_lane_selection_contract():
     public = docs_lane_test_names(["docs/index.html"])
     require("test_public_dhf_information_architecture" in public, "public page change must run the IA contract")
     require("test_check_surfaces_validates_public_nav" in public, "public page change must run the surface check")
-    require("test_dhf_simplification_paired_gate" not in public, "public page change must not run the simplification gate")
+    require("test_dhf_preprompt_states_owner_profile_and_phase" not in public, "public page change must not run the prompt hook tests")
     require("test_sync_renders_template_and_copies_skills" not in public, "public page change must not run runtime sync tests")
     state = docs_lane_test_names(["docs/harness-state.md"])
     require("test_harness_checkpoint_helper" in state, "harness-state change must run the checkpoint helper via its script")

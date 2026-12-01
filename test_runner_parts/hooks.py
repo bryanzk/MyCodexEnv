@@ -58,46 +58,6 @@ def test_owner_disabled_hooks_are_reported_not_failed():
     print("[PASS] owner-disabled hooks are reported, not failed")
 
 
-def test_shipq_dhf_prompt_hook_routes_on_demand():
-    with tempfile.TemporaryDirectory() as tmp:
-        shipq_root = Path(tmp) / "ShipQ"
-        shipq_root.mkdir()
-        env = {
-            "DHF_PREPROMPT_SHIPQ_ROOT": str(shipq_root),
-            "DHF_PREPROMPT_SKILL": str(Path(tmp) / "not-loaded.md"),
-            "DHF_PREPROMPT_ALLOW_UNTRUSTED_TEST_PATHS": "1",
-        }
-        for adapter in [SHIPQ_DHF_PREPROMPT, ROOT / "claude/codex-hooks/hooks/shipq_dhf_preprompt.py"]:
-            env["DHF_PREPROMPT_SHIPQ_ADAPTER"] = str(adapter)
-            for prompt in [
-                "这个项目的入口在哪里？",
-                "只修改 README 的措辞",
-                "阅读官方文档并审计项目 AGENTS 和 skills",
-                "修改报价计算规则",
-                "检查浏览器中的报价页面",
-                "review 当前代码改动",
-                "切换受保护 runtime 数据库",
-                "部署并验证线上环境",
-                "恢复交接状态并核对授权变化",
-            ]:
-                code, response, _, stderr = _run_generic_dhf_hook(
-                    {"cwd": str(shipq_root), "prompt": prompt}, extra_env=env,
-                )
-                require(code == 0 and "shipq-delegated" in stderr, f"real adapter route failed: {stderr}")
-                context = response["hookSpecificOutput"]["additionalContext"]
-                for pointer in ["AGENTS.md", "Read First", "shipq-lifecycle-harness", "delivery-harness-framework", "Authorization Levels"]:
-                    require(pointer in context, f"on-demand route missing required pointer: {pointer}")
-                require("BEGIN AUTO-INVOKED" not in context, "adapter must not inject the full skill")
-            for payload in [
-                {"cwd": str(shipq_root), "prompt": "部署；不用 dhf"},
-                {"cwd": str(Path(tmp) / "other"), "prompt": "ordinary question"},
-            ]:
-                code, response, _, stderr = _run_generic_dhf_hook(payload, extra_env=env)
-                require(code == 0, f"control route failed: {stderr}")
-                _assert_continue_only(response, "opt-out and ordinary non-ShipQ inputs stay continue-only")
-    print("[PASS] ShipQ real adapters route on demand without reading the full skill")
-
-
 def test_hook_registration_single_source():
     """DHF hooks are registered in config.toml only; hooks.json belongs to other tools."""
     guard = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"
@@ -207,17 +167,10 @@ def test_dhf_dispatcher_global_registration_and_hook_order():
     commands = [hook.get("command", "") for hook in prompt_hooks]
     compaction_command = "/usr/bin/python3 ~/.codex/hooks/compaction_probe.py"
     generic_command = "/usr/bin/python3 ~/.codex/hooks/dhf_preprompt.py"
-    shipq_command = "/usr/bin/python3 ~/.codex/hooks/shipq_dhf_preprompt.py"
-    require(GENERIC_DHF_PREPROMPT.exists(), "generic DHF dispatcher source must exist")
-    require(compaction_command in commands, "compaction probe must remain globally registered")
-    require(generic_command in commands, "generic DHF dispatcher must be globally registered")
-    require(shipq_command not in commands, "ShipQ adapter must not be globally registered")
-    dispatcher_text = GENERIC_DHF_PREPROMPT.read_text(encoding="utf-8")
-    require(str(Path.home()) not in dispatcher_text, "generic dispatcher must not expose the current home path")
-    require("Path.home()" in dispatcher_text, "generic dispatcher defaults must be home-relative")
+    require(GENERIC_DHF_PREPROMPT.exists(), "the DHF prompt hook source must exist")
     require(
         commands == [compaction_command, generic_command],
-        "global prompt hooks should contain only compaction probe followed by the generic dispatcher",
+        "global prompt hooks should contain only the compaction probe followed by the DHF prompt hook",
     )
     claude_hooks = json.loads((ROOT / "claude" / "codex-hooks" / "hooks.json").read_text(encoding="utf-8"))
     claude_commands = [
@@ -226,249 +179,18 @@ def test_dhf_dispatcher_global_registration_and_hook_order():
     ]
     require(
         claude_commands == [compaction_command, generic_command],
-        "Claude mirror prompt hooks should contain only compaction probe followed by the generic dispatcher",
+        "Claude mirror prompt hooks should contain only the compaction probe followed by the DHF prompt hook",
     )
-    reproduction = (ROOT / "docs" / "CODEX_ENV_REPRODUCTION.md").read_text(encoding="utf-8")
-    require("DHF_PREPROMPT_ALLOW_UNTRUSTED_TEST_PATHS=1" in reproduction
-            and "test seams only" in reproduction,
-            "reproduction docs must identify the adapter trust bypass as test-only")
-    print("[PASS] DHF dispatcher global registration and hook order")
-
-
-def test_dhf_dispatcher_malformed_payloads_continue_only():
-    for input_text in ["{malformed", "[]", json.dumps({"prompt": "resume this"})]:
-        code, response, stdout, stderr = _run_generic_dhf_hook(input_text)
-        require(code == 0, f"malformed/non-dict/missing-cwd payload should not block: {stderr}")
-        _assert_continue_only(response, "malformed/non-dict/missing-cwd payload should be continue-only")
-        require(stdout.strip() == json.dumps({"continue": True}), "stdout must contain only compact JSON")
-        require("diagnostic=" in stderr, "stderr should carry the blocked diagnostic")
-        require("additionalContext" not in stdout, "invalid payloads must not inject context")
-    print("[PASS] DHF dispatcher malformed payload contract")
-
-
-def test_dhf_dispatcher_runtime_errors_fail_open():
-    cases = [
-        (
-            {"cwd": "/tmp/OtherRepo", "prompt": "resume complex handoff"},
-            {
-                "DHF_PREPROMPT_SKILL": "/tmp/missing-dhf-skill",
-                "DHF_PREPROMPT_SIMPLIFIED_PROFILES": "0",
-            },
-            "FileNotFoundError",
-        ),
-        (
-            {"cwd": "/tmp/ShipQ", "prompt": "ordinary prompt"},
-            {
-                "DHF_PREPROMPT_SHIPQ_ROOT": "/tmp/ShipQ",
-                "DHF_PREPROMPT_SHIPQ_ADAPTER": "/tmp/missing-shipq-adapter.py",
-            },
-            "RuntimeError",
-        ),
-        (
-            {"cwd": "invalid\x00cwd", "prompt": "resume complex handoff"},
-            {},
-            "",
-        ),
-    ]
-    for payload, extra_env, expected_error in cases:
-        code, response, stdout, stderr = _run_generic_dhf_hook(payload, extra_env=extra_env)
-        require(code == 0, f"runtime routing errors must fail open: {stderr}")
-        _assert_continue_only(response, "runtime routing errors must return continue-only")
-        require(stdout.strip() == json.dumps({"continue": True}), "fail-open stdout must contain only compact JSON")
-        require("diagnostic=" in stderr, "fail-open stderr should carry a bounded diagnostic")
-        require("Traceback" not in stderr, "fail-open errors must not emit a traceback")
-        if expected_error:
-            require(
-                f"runtime-error:{expected_error}" in stderr,
-                f"fail-open diagnostic missing {expected_error}: {stderr}",
-            )
-        if payload.get("cwd") == "invalid\x00cwd":
-            require("diagnostic=invalid-cwd" in stderr,
-                    "invalid cwd must have a distinct bounded diagnostic")
-    print("[PASS] DHF dispatcher runtime errors fail open")
-
-
-def test_dhf_dispatcher_invalid_adapter_responses_fail_open():
-    with tempfile.TemporaryDirectory() as tmp:
-        shipq_root = Path(tmp) / "ShipQ"
-        shipq_root.mkdir()
-        adapter = Path(tmp) / "adapter.py"
-        for expression in (
-            "None",
-            "[]",
-            "{'continue': False}",
-            "{'continue': True, 'value': {1, 2}}",
-            "{'continue': True, 'decision': 'unexpected'}",
-        ):
-            adapter.write_text(
-                f"def build_response(_payload):\n    return {expression}\n",
-                encoding="utf-8",
-            )
-            code, response, stdout, stderr = _run_generic_dhf_hook(
-                {"cwd": str(shipq_root), "prompt": "ordinary"},
-                extra_env={
-                    "DHF_PREPROMPT_SHIPQ_ROOT": str(shipq_root),
-                    "DHF_PREPROMPT_SHIPQ_ADAPTER": str(adapter),
-                    "DHF_PREPROMPT_ALLOW_UNTRUSTED_TEST_PATHS": "1",
-                },
-            )
-            require(code == 0, f"invalid adapter response must fail open: {stderr}")
-            _assert_continue_only(response, "invalid adapter response must return continue-only")
-            require(stdout.strip() == json.dumps({"continue": True}), "fail-open stdout must stay valid JSON")
-            require("diagnostic=runtime-error:" in stderr and "Traceback" not in stderr,
-                    "invalid adapter response must emit only a bounded diagnostic")
-    print("[PASS] DHF dispatcher invalid adapter responses fail open")
-
-
-def test_dhf_dispatcher_shipq_non_shipq_truth_table():
-    module = _load_generic_dhf_module()
-    module.SIMPLIFIED_PROFILES_ENABLED = True
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        shipq_root = tmp_path / "ShipQ"
-        other_root = tmp_path / "OtherRepo"
-        shipq_root.mkdir()
-        other_root.mkdir()
-        adapter = tmp_path / "shipq_adapter.py"
-        adapter.write_text(
-            "def build_response(payload):\n"
-            "    return {'continue': True, 'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': 'ShipQ adapter context'}}\n",
-            encoding="utf-8",
-        )
-        skill = tmp_path / "DHF.md"
-        skill.write_text("# Delivery Harness Framework\n\nGeneric lifecycle context only.\n", encoding="utf-8")
-        module.SHIPQ_ROOT = shipq_root
-        module.SHIPQ_ADAPTER = adapter
-        module.DHF_SKILL = skill
-        module.ALLOW_UNTRUSTED_ADAPTER = False
-        try:
-            module.load_shipq_adapter()
-        except RuntimeError as exc:
-            require("trusted hooks root" in str(exc), "untrusted adapter path must fail with a bounded diagnostic")
-        else:
-            require(False, "untrusted adapter path must not execute")
-        adapter_link = tmp_path / "adapter-link.py"
-        adapter_link.symlink_to(adapter)
-        module.SHIPQ_ADAPTER = adapter_link
-        module.ALLOW_UNTRUSTED_ADAPTER = True
-        try:
-            module.load_shipq_adapter()
-        except RuntimeError as exc:
-            require("symlink" in str(exc), "symlink adapter path must fail with a bounded diagnostic")
-        else:
-            require(False, "symlink adapter path must not execute")
-        module.SHIPQ_ADAPTER = adapter
-        module.ALLOW_UNTRUSTED_ADAPTER = True
-
-        cases = [
-            ({"cwd": str(other_root), "prompt": "rename this variable"}, False, "ordinary non-ShipQ prompt"),
-            ({"cwd": str(other_root), "prompt": "resume this complex implementation handoff"}, True, "activated non-ShipQ prompt"),
-            ({"cwd": str(shipq_root), "prompt": "ordinary quote work"}, True, "ShipQ ordinary prompt"),
-            ({"cwd": str(shipq_root / "nested"), "prompt": "complex quote work"}, True, "ShipQ nested prompt"),
-        ]
-        for payload, should_inject, label in cases:
-            response = module.build_response(payload)
-            has_context = "hookSpecificOutput" in response and "additionalContext" in response["hookSpecificOutput"]
-            require(has_context is should_inject, f"truth table mismatch for {label}: {response}")
-        non_shipq_context = module.build_response({"cwd": str(other_root), "prompt": "takeover state-conflict handoff"})[
-            "hookSpecificOutput"
-        ]["additionalContext"]
-        require("profile=governed" in non_shipq_context, "generic activated prompt should load governed profile context")
-        shipq_context = module.build_response({"cwd": str(shipq_root), "prompt": "ordinary"})["hookSpecificOutput"]["additionalContext"]
-        require(shipq_context == "ShipQ adapter context", "ShipQ prompt should be delegated to adapter unchanged")
-    print("[PASS] DHF dispatcher ShipQ/non-ShipQ truth table")
-
-
-def test_dhf_dispatcher_opt_out_precedence():
-    module = _load_generic_dhf_module()
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        shipq_root = tmp_path / "ShipQ"
-        other_root = tmp_path / "Other"
-        shipq_root.mkdir()
-        other_root.mkdir()
-        adapter = tmp_path / "shipq_adapter.py"
-        adapter.write_text("raise RuntimeError('ShipQ adapter must not load after opt-out')\n", encoding="utf-8")
-        module.SHIPQ_ROOT = shipq_root
-        module.SHIPQ_ADAPTER = adapter
-        module.DHF_SKILL = tmp_path / "missing-generic.md"
-        for payload in [
-            {"cwd": str(shipq_root), "prompt": "skip dhf but continue quote work"},
-            {"cwd": str(other_root), "prompt": "resume this handoff 不用 dhf"},
-            {"cwd": str(other_root), "prompt": "do not use dhf for this complex handoff"},
-            {"cwd": str(other_root), "prompt": "disable delivery harness for this takeover"},
-            {
-                "cwd": str(shipq_root),
-                "tool_input": {},
-                "input": {"prompt": "do not use dhf"},
-                "arguments": {"prompt": "resume complex handoff"},
-            },
-        ]:
-            _assert_continue_only(module.build_response(payload), "opt-out should win before ShipQ/generic routing")
-    print("[PASS] DHF dispatcher opt-out precedence")
-
-
-def test_dhf_dispatcher_lazy_import_and_no_write_snapshot():
-    module = _load_generic_dhf_module()
-    module.SIMPLIFIED_PROFILES_ENABLED = True
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        shipq_root = tmp_path / "ShipQ"
-        other_root = tmp_path / "Other"
-        shipq_root.mkdir()
-        other_root.mkdir()
-        adapter = tmp_path / "shipq_adapter.py"
-        adapter.write_text("raise RuntimeError('non-ShipQ route must not read or import ShipQ adapter')\n", encoding="utf-8")
-        skill = tmp_path / "DHF.md"
-        skill.write_text("generic context\n", encoding="utf-8")
-        payloads = [
-            {"cwd": str(other_root), "prompt": "ordinary prompt"},
-            {"cwd": str(other_root), "prompt": "resume complex handoff"},
-        ]
-        module.SHIPQ_ROOT = shipq_root
-        module.SHIPQ_ADAPTER = adapter
-        module.DHF_SKILL = skill
-        before = _fixture_tree_fingerprint(tmp_path)
-        module.load_shipq_adapter = lambda: (_ for _ in ()).throw(RuntimeError("ShipQ adapter loader was called"))
-        ordinary = module.build_response(payloads[0])
-        activated = module.build_response(payloads[1])
-        after = _fixture_tree_fingerprint(tmp_path)
-        _assert_continue_only(ordinary, "non-ShipQ ordinary prompt should not load any adapter or context")
-        require("additionalContext" in activated["hookSpecificOutput"], "activated generic prompt should inject context")
-        require(before == after, "dispatcher must not write files or mutate fixture snapshots")
-    print("[PASS] DHF dispatcher lazy import and no-write snapshot")
-
-
-def test_dhf_dispatcher_stdout_stderr_and_no_leak_output():
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        skill = tmp_path / "generic-dhf.md"
-        skill.write_text("Generic lifecycle guidance without private project language.\n", encoding="utf-8")
-        code, response, stdout, stderr = _run_generic_dhf_hook(
-            {"cwd": str(tmp_path), "prompt": "resume this complex handoff"},
-            extra_env={
-                "DHF_PREPROMPT_SIMPLIFIED_PROFILES": "1",
-                "DHF_PREPROMPT_SKILL": str(skill),
-                "DHF_PREPROMPT_SHIPQ_ROOT": str(tmp_path / "ShipQ"),
-                "DHF_PREPROMPT_SHIPQ_ADAPTER": str(tmp_path / "missing_adapter.py"),
-            },
-        )
-        require(code == 0, f"activated generic hook should succeed: {stderr}")
-        require(stdout.endswith("\n"), "stdout JSON should end with one newline")
-        require(json.loads(stdout) == response, "stdout should be parseable as the exact JSON response")
-        require("diagnostic=" in stderr and "generic-activated" in stderr, "stderr should carry route diagnostic")
-        require("diagnostic=" not in stdout, "diagnostic must stay out of stdout JSON")
-        context = response["hookSpecificOutput"]["additionalContext"]
-        forbidden = [
-            "/Users/example/Codes/CursorDeveloper/ShipQ",
-            "ShipQ",
-            "quote",
-            "Customer account",
-            "Get Rate",
-        ]
-        for term in forbidden:
-            require(term not in context, f"generic output must not leak private/project term: {term}")
-    print("[PASS] DHF dispatcher stdout/stderr and no-leak output")
+    # The project adapter was retired (SHI-689): the hook loads no other hook file.
+    for retired in (
+        ROOT / "codex" / "hooks" / "shipq_dhf_preprompt.py",
+        ROOT / "claude" / "codex-hooks" / "hooks" / "shipq_dhf_preprompt.py",
+        ROOT / "claude" / "codex-hooks" / "hooks" / "dhf_preprompt.py",
+    ):
+        require(not retired.exists(), f"retired prompt-hook file is back: {retired.relative_to(ROOT)}")
+    require(str(Path.home()) not in GENERIC_DHF_PREPROMPT.read_text(encoding="utf-8"),
+            "the DHF prompt hook must not contain the current home path")
+    print("[PASS] DHF prompt hook global registration and hook order")
 
 
 def test_live_runtime_harness_guard_smoke():

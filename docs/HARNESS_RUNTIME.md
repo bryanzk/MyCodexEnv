@@ -7,7 +7,7 @@
 > `runtime_promoted`; 24/24 tracked managed runtime files match source, and the
 > Codex CLI 0.147.0 guard probe passed 18/18. These local receipts do not prove
 > publication, production enforcement, customer adoption, or commercial value.
-> A fresh read-only simplification evidence probe observed the profile-aware managed runtime as `runtime_promoted` at 2026-08-22T01:06:20Z; the historical full parity receipt date above remains 2026-08-10.
+> A read-only probe observed the managed runtime equal to the source at 2026-08-22T01:06:20Z; the script that made that probe was retired on 2026-12-01. The historical full parity receipt date above remains 2026-08-10.
 
 ## Purpose
 MyCodexEnv treats the model as only one part of the agent system. The harness
@@ -15,38 +15,25 @@ runtime provides the surrounding workflow and infrastructure: state, tool
 routing, permissions, evidence, verification, checkpoints, and recoverable
 handoffs.
 
-## DHF Source-Stage Contract Mirror
+## DHF Contract Mirror
 
 Canonical profile and Result Invariant semantics live in
-`codex/skills/delivery-harness-framework/SKILL.md`; routing and rollout-switch
-behavior live in `codex/hooks/dhf_preprompt.py`.
+`codex/skills/delivery-harness-framework/SKILL.md`. The prompt hook
+`codex/hooks/dhf_preprompt.py` states the profile and the phase; it selects
+neither.
 
-- Governance profiles are `light`, `standard`, and `governed`.
-- Generic injection requires explicit generic activation; an ordinary
-  non-project prompt stays continue-only. opt-out is evaluated before every
-  route, and a ShipQ cwd uses ShipQ adapter lazy delegation. The adapter emits
-  a short conditional pointer instead of loading the full DHF skill: ordinary
-  questions, wording edits, and read-only instruction audits stay task-scoped;
-  all other work follows ShipQ `AGENTS.md` → `Read First` for the applicable
-  lifecycle, policy, state, and DHF gates before action. ShipQ `AGENTS.md` owns
-  verification selection; its final Harness already includes full pytest.
+- Governance profiles are `light`, `standard`, and `governed`. Only the owner
+  sets a profile, per workspace, with `codex-task profile`. A word in a prompt
+  does not change it.
+- The prompt hook reads the owner's profile record and phase declaration, the
+  same records that the Guard reads, and adds fixed sentences that say what
+  they are. It does not read the text of the prompt. It adds nothing in the
+  `light` profile. It blocks nothing: the Guard decides each call.
+- The owner keeps the prompt hook turned off on the reference machine
+  (`docs/dhf-conformance.json`, `prompt-dispatcher`).
 - Every completion preserves exactly `result`, `scope_and_constraints`,
   `verification_receipt`, and `remaining_risk_or_next_action`; profile-specific
   ceremony is conditional rather than repeated by default.
-- The source simplified route uses the exact enabled value
-  `DHF_PREPROMPT_SIMPLIFIED_PROFILES=1`; the repo-source default is `simplified`
-  after the second final-fix gate. Values `0`, `false`, `off`,
-  and `legacy` explicitly roll back. Runtime state is evidence-dependent: the
-  live boundary accepts either a source-stage unsynced state or an exact
-  promoted state and rejects drift. `source_stage_unsynced` proves source
-  acceptance without runtime activation; `runtime_promoted` is required before
-  claiming managed runtime activation.
-- `scripts/validate_dhf_simplification_corpus.py` validates the bounded corpus,
-  independent test/producer catalogs, and derived per-producer/per-AC gates.
-- `scripts/dhf_simplification_evidence.py` builds the frozen Base runtime
-  expectation, a fresh read-only `lstat`/SHA-256 runtime snapshot, and candidate
-  identity manifests. `scripts/run_dhf_simplification_pair.py` consumes those
-  identities and rejects source, corpus, runner, registry, or boundary drift.
 
 ## Workflow Contract
 The lifecycle router uses these stages:
@@ -834,15 +821,11 @@ legacy CLI, and the JSON payload remains contract-compatible. The original
 `harness_recover.py`, `harness_env_probe.py`, and `harness_report.py` paths are
 retained as compatibility entry points.
 
-For the DHF simplification runtime boundary, the immutable Slice 4 snapshot
-remains historical evidence. Fresh checks classify live managed files as
-`source_stage_unsynced` when they still match Base and differ from current
-source, `runtime_promoted` when every managed file exactly matches current
-source, or `drifted` otherwise. Only the first two states pass; promotion does
-not rewrite the Slice 4 snapshot. The separately checksummed and pinned
-`tests/fixtures/dhf_simplification_transition_identity.json` pins the current
-Slice 5/6 verifier and managed-source identity without replacing historical
-Slice 4 runner provenance.
+The DHF simplification corpus, its three scripts, and identity layers B, C and D
+were retired on 2026-12-01. `scripts/harness_refresh_identity.py` keeps one
+layer: the digest of the tracked files under `codex/` must be in
+`runtime-approvals/approved-source-digests.txt` before a sync installs them.
+`scripts/verify_codex_env.sh` compares the installed hook files with the source.
 
 Recovery behavior:
 - missing repo index or harness state: fail non-zero and print the missing path.

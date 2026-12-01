@@ -38,27 +38,25 @@ Available options:
   [--non-interactive]
 ```
 
-## DHF Source-Stage Contract Mirror
+## DHF Contract Mirror
 
 Canonical profile and Result Invariant semantics live in
-`codex/skills/delivery-harness-framework/SKILL.md`; routing and rollout-switch
-behavior live in `codex/hooks/dhf_preprompt.py`.
+`codex/skills/delivery-harness-framework/SKILL.md`. The prompt hook
+`codex/hooks/dhf_preprompt.py` states the profile and the phase; it selects
+neither.
 
-- Governance profiles are `light`, `standard`, and `governed`.
-- Generic injection requires explicit generic activation; an ordinary
-  non-project prompt stays continue-only. opt-out is evaluated before every
-  route, and a ShipQ cwd uses ShipQ adapter lazy delegation.
+- Governance profiles are `light`, `standard`, and `governed`. Only the owner
+  sets a profile, per workspace, with `codex-task profile`. A word in a prompt
+  does not change it.
+- The prompt hook reads the owner's profile record and phase declaration, the
+  same records that the Guard reads, and adds fixed sentences that say what
+  they are. It does not read the text of the prompt. It adds nothing in the
+  `light` profile. It blocks nothing: the Guard decides each call.
+- The owner keeps the prompt hook turned off on the reference machine
+  (`docs/dhf-conformance.json`, `prompt-dispatcher`).
 - Every completion preserves exactly `result`, `scope_and_constraints`,
   `verification_receipt`, and `remaining_risk_or_next_action`; profile-specific
   ceremony is conditional rather than repeated by default.
-- The source simplified route uses the exact enabled value
-  `DHF_PREPROMPT_SIMPLIFIED_PROFILES=1`; the repo-source default is `simplified`
-  after the second final-fix gate. Values `0`, `false`, `off`,
-  and `legacy` explicitly roll back. Runtime state is evidence-dependent: the
-  live boundary accepts either a source-stage unsynced state or an exact
-  promoted state and rejects drift. `source_stage_unsynced` proves source
-  acceptance without runtime activation; `runtime_promoted` is required before
-  claiming managed runtime activation.
 
 ## Why this repository exists
 
@@ -117,7 +115,7 @@ Harness Runtime extends agent work from “prompt plus tools” into a recoverab
 - primary model defaults and verified role-specific custom agents;
 - decision and routine evidence schemas;
 - checkpoint, recovery, requirements, and agent-team validation;
-- a global generic dispatcher with lazily loaded repository adapters;
+- a prompt hook that states the profile and phase the owner set, and selects neither;
 - a local Runtime Plan Governor v1 CLI, three schemas, and managed-skill contracts. Phase 0 is currently `payload_capable=false`, so it supports source-stage shadow evidence only; production enforcement is not active.
 
 Key entry points:
@@ -227,7 +225,7 @@ Runtime output from these tools remains local by default and is not committed to
 | [`docs/repo-index.md`](docs/repo-index.md) | Source-of-truth and runtime-surface index |
 | [`docs/HARNESS_RUNTIME.md`](docs/HARNESS_RUNTIME.md) | Harness Runtime design contract |
 | [`docs/LIFECYCLE_SKILL_ROUTING.md`](docs/LIFECYCLE_SKILL_ROUTING.md) | Lifecycle, workflow, and skill routing |
-| [`docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`](docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md) | Business changes, activation, daily use, and rollback for simplified DHF |
+| [`docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`](docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md) | The three DHF profiles, who sets them, and what the prompt hook says |
 | [`docs/project-lifecycle-harness-flow-cn.html`](docs/project-lifecycle-harness-flow-cn.html) | Chinese vertical lifecycle flow |
 | [`docs/project-lifecycle-harness-flow-skills.html`](docs/project-lifecycle-harness-flow-skills.html) | Chinese skill/helper routing visualization |
 | [`docs/HEADROOM_WORKFLOW.md`](docs/HEADROOM_WORKFLOW.md) | Headroom output-compression workflow |
