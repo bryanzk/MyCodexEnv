@@ -32,7 +32,7 @@
     .hero,.section { margin-bottom:1rem; padding:clamp(1.2rem,3vw,2.2rem); border:1px solid var(--line); border-radius:20px; background:var(--surface);box-shadow:var(--shadow); }
     .eyebrow { font-family:var(--font-mono); color:var(--green); font-size:.8rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
     h1,h2,h3 { line-height:1.2; font-family:var(--font-display); } h1 { margin:.5rem 0 .8rem; font-size:clamp(2rem,5vw,4rem); } h2 { margin-top:0; font-size:clamp(1.35rem,3vw,2rem); } h3 { margin:0 0 .35rem; }
-    p { color:var(--muted); } code { font-family:var(--font-mono); padding:.12rem .3rem; border-radius:5px; background:rgba(47,111,146,.09); color:var(--ink); } a { color:var(--blue); }
+    p { color:var(--muted); } code { font-family:var(--font-mono); padding:.12rem .3rem; border-radius:5px; background:rgba(47,111,146,.09); color:var(--ink); overflow-wrap:anywhere; } a { color:var(--blue); }
     .pill { display:inline-flex; margin:.3rem .35rem .3rem 0; padding:.3rem .65rem; border-radius:999px; background:rgba(20,122,98,.11); color:var(--green); font-weight:750; }
     .status-source,.status-runtime { border-top:4px solid var(--green); } .status-public { border-top:4px solid var(--blue); } .status-extract { border-top:4px solid var(--amber); }
     .stack { display:grid; gap:.7rem; } .layer { padding:1rem; border:1px solid var(--line); border-left:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); } .layer strong { display:block; margin-bottom:.25rem; }
@@ -77,8 +77,8 @@
     <a href="#gaps">规范与现状的差距</a>
   </nav>
   <div class="dhf-col">
-    <aside class="dhf-status-bar" data-dhf-status="2026-11-27" aria-label="DHF 当前状态">
-      <strong>架构状态 · 2026-11-27</strong>
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-01" aria-label="DHF 当前状态">
+      <strong>架构状态 · 2026-12-01</strong>
       <span>源码、运行时、公开发布与独立核心的统一事实页。</span>
       <a href="./dhf-architecture-status-cn.html">当前中文状态</a>
       <a href="./dhf-architecture-status-en.html" hreflang="en">English status</a>
@@ -87,7 +87,7 @@
     <section class="hero">
       <div class="eyebrow">DHF_SPEC / v0.5 · 2026-11-26</div>
       <h1>DHF 规范。</h1>
-      <p>Delivery Harness Framework 的规则。本页写的是在每个宿主上都必须成立的事，不写实现。权威文本是仓库里的 <code>docs/dhf-spec.md</code>；本页由它生成，两者不一致时以它为准。</p>
+      <p>Delivery Harness Framework 的规则。本页写的是在每个宿主上都必须成立的事，不写实现。权威文本是公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 里的 <code>docs/dhf-spec.md</code>，当前发布版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.1.0">v0.1.0</a>；本页由它生成，两者不一致时以它为准。</p>
       <a class="pill" href="./dhf-spec-en.html" hreflang="en">English</a>
       <a class="pill" href="./dhf-architecture-status-cn.html#hosts">各宿主的状态</a>
       <a class="pill" href="./dhf-protect-seven-components-cn.html">七个功能</a>

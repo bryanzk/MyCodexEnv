@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
-  "status_date": "2026-11-27",
+  "status_date": "2026-12-01",
   "note": "The public status date. Every public page carries data-dhf-status with this value, and the tests read it from here. To bump it, change this file and the pages together (SHI-636)."
 }

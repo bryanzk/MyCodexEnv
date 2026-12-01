@@ -37,6 +37,7 @@
     .status-source,.status-runtime { border-top:4px solid var(--green); } .status-public { border-top:4px solid var(--blue); } .status-extract { border-top:4px solid var(--amber); }
     .stack { display:grid; gap:.7rem; } .layer { padding:1rem; border:1px solid var(--line); border-left:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); } .layer strong { display:block; margin-bottom:.25rem; }
     table { width:100%; border-collapse:collapse; } th,td { padding:.75rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--green); }
+    .repo-map { display:grid; gap:.8rem; grid-template-columns:repeat(3,minmax(0,1fr)); } .repo-node { padding:1rem; border:1px solid var(--line); border-top:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); min-width:0; overflow-wrap:anywhere; } .repo-node strong { display:block; margin-bottom:.35rem; } .repo-node .repo-from { display:block; margin-bottom:.5rem; font-size:.86em; font-weight:700; } .repo-node.repo-site { grid-column:2; } @media (max-width:760px) { .repo-map { grid-template-columns:1fr; } .repo-node.repo-site { grid-column:auto; } }
     .warning { padding:1rem; border-radius:12px; background:rgba(169,71,91,.09); border:1px solid rgba(169,71,91,.24); }
     @media (max-width:700px) { table { display:block; overflow-x:auto; } }
   </style>
@@ -62,13 +63,14 @@
     <a href="#statuses">四种状态</a>
     <a href="#independent">独立状态</a>
     <a href="#hosts">各宿主</a>
+    <a href="#repos">仓库关系</a>
     <a href="#architecture">当前架构</a>
     <a href="#implemented">已实现</a>
     <a href="#boundary">验证边界</a>
   </nav>
   <div class="dhf-col">
-    <aside class="dhf-status-bar" data-dhf-status="2026-11-27" aria-label="DHF 当前状态">
-      <strong>架构状态 · 2026-11-27</strong>
+    <aside class="dhf-status-bar" data-dhf-status="2026-12-01" aria-label="DHF 当前状态">
+      <strong>架构状态 · 2026-12-01</strong>
       <span>源码、运行时、公开发布与独立核心的统一事实页。</span>
       <a href="./dhf-architecture-status-cn.html" aria-current="page">当前中文状态</a>
       <a href="./dhf-architecture-status-en.html" hreflang="en">English status</a>
@@ -77,7 +79,7 @@
     <section class="hero">
       <div class="eyebrow">DHF_PUBLIC_STATUS_V1 / 当前事实边界</div>
       <h1>DHF 架构与当前状态。</h1>
-      <p>本页是 MyCodexEnv 与 Delivery Harness Framework 的公开状态基准，严格区分仓库源码、单机活动运行时、已发布文档和拟议中的独立 DHF 核心。<strong>源码存在不等于运行时已激活。</strong></p>
+      <p>本页是 MyCodexEnv 与 Delivery Harness Framework 的公开状态基准，严格区分仓库源码、单机活动运行时、已发布文档和已发布的独立 DHF 核心。<strong>源码存在不等于运行时已激活。</strong></p>
       <a class="pill" href="./index-zh.html">中文指南</a>
       <a class="pill" href="./project-lifecycle-harness-flow-cn.html">生命周期流程</a>
       <a class="pill" href="./dhf-context-engineering-cn.html">上下文工程</a>
@@ -91,7 +93,7 @@
         <article class="dhf-status-card status-source"><h3>仓库源码：已实现</h3><p>经审计的本地 <code>main</code> 包含：不依赖宿主的守卫核心，以及 Codex 和 Claude Code 两个适配器；生命周期路由、hooks、证据 schema、恢复、checkpoint、ledger、transition store、压缩观察、session bearing、上下文计量、宿主一致性表，以及一级和二级行为评测。</p></article>
         <article class="dhf-status-card status-runtime"><h3>本机运行时一致性：已于 2026-08-10 验证</h3><p>完整的比对（24/24 个受管文件与源码一致）上一次是 2026-08-10 做的，之后没有重做。更新的证据范围更窄：2026-11-27 在一台机器上做了一次可回滚的七目标推广，这七个文件与源码一致，Codex CLI 0.172.0 对七个功能各通过了一条不产生副作用的探测。这些是本机回执，不是生产上线。</p></article>
         <article class="dhf-status-card status-public"><h3>公开页面：已于 2026-11-27 按一致性表重写</h3><p>2026-08-18 到 2026-11-26 期间，这些页面描述的守卫在参考机器上每次调用都在出错。治理页、PROTECT 页和状态页现在写的是：每个宿主强制执行什么，哪些有通过的探测。这个日期是源码重写的日期；页面要等 GitHub Pages 构建完成才算当前。</p></article>
-        <article class="dhf-status-card status-extract"><h3>独立 DHF 核心：尚未发布</h3><p>守卫的判断逻辑不依赖宿主，放在本仓库的 <code>dhf/core</code> 里，每个宿主一个适配器。它不是独立产品：没有独立仓库、不可变发布、tag 或上游 pin。MyCodexEnv 仍然是工作源码和使用边界。</p></article>
+        <article class="dhf-status-card status-extract"><h3>独立 DHF 核心：已发布 v0.1.0</h3><p>核心在公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a>。第一个发布版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.1.0">v0.1.0</a>（2026-12-01），带一份全部文件的 sha256 清单。MyCodexEnv 固定在这个版本上，取用其中 24 个文件；这些文件在 MyCodexEnv 里是原样副本，要改就先在公开仓库改、发版。边界：发布版里的守卫比宿主探测过的那一版新，没有自己的宿主回执；没有一条回执来自用公开仓库做的安装；Codex 适配器没有安装器。</p></article>
       </div>
     </section>
 
@@ -100,9 +102,9 @@
       <table>
         <thead><tr><th>状态</th><th>当前证据边界</th></tr></thead>
         <tbody>
-          <tr><td>源码 · 2026-11-27</td><td>仓库把七个功能实现为一个不依赖宿主的核心，加上 Codex 和 Claude Code 两个适配器；规范在 <code>docs/dhf-spec.md</code>。</td></tr>
-          <tr><td>运行时 · 验证于 2026-11-27</td><td>七个目标已推广到一台运行 Codex CLI 0.172.0 的机器；七个功能各有一条通过的探测回执。这是本机运行时证据，不是生产强制。</td></tr>
-          <tr><td>公开发布 · 2026-11-27</td><td>公开页面已按一致性表重写。源码存在不等于已经发布。</td></tr>
+          <tr><td>源码 · 2026-12-01</td><td>七个功能实现为一个不依赖宿主的核心，加上 Codex 和 Claude Code 两个适配器。核心、两个适配器和规范在公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 发布为 v0.1.0；规范是那里的 <code>docs/dhf-spec.md</code>。</td></tr>
+          <tr><td>运行时 · 验证于 2026-11-27</td><td>七个目标已推广到一台运行 Codex CLI 0.172.0 的机器；七个功能各有一条通过的探测回执。守卫在 2026-12-01 又推广了一次，安装的文件与源码一致；这一次推广之后没有重跑宿主探测。这是本机运行时证据，不是生产强制。</td></tr>
+          <tr><td>公开发布 · 2026-12-01</td><td>公开页面已按一致性表重写（2026-11-27），并同步到独立核心发布之后的状态（2026-12-01）。源码存在不等于已经发布。</td></tr>
           <tr><td>生产 · 未验证</td><td>不主张任何生产强制证据；宿主探测只是一台机器上的本地证据。</td></tr>
           <tr><td>客户结果 · 未验证</td><td>不主张任何已验证的客户采用、收入、定价、转化或结果。</td></tr>
         </tbody>
@@ -111,13 +113,13 @@
 
     <section class="section" data-dhf-conformance="2026-11-27">
       <h2 id="hosts">七个功能在各宿主上的状态</h2>
-      <p>只有当一条不产生副作用的探测在该宿主上通过，并且回执记在 <code>docs/dhf-conformance.json</code> 里，一格才写<strong>已验证</strong>。下表是 2026-11-27 的状态。宿主版本一变，回执就过期，要重新探测。</p>
+      <p>只有当一条不产生副作用的探测在该宿主上通过，并且回执记在 <code>docs/dhf-conformance.json</code> 里，一格才写<strong>已验证</strong>。每一格的日期是那一格回执的日期，最早的是 2026-11-27。这些回执探测的守卫，都早于 2026-12-01 最后一次推广的那一版。宿主版本一变，回执就过期，要重新探测。</p>
       <p class="warning" data-dhf-conformance-stale hidden><strong>已过期：</strong> 这张表背后的探测已经超过 30 天。重新探测之前，每一格都应当看作未验证。</p>
       <table>
-        <thead><tr><th>功能</th><th>Codex CLI 0.172.0，本地</th><th>Claude Code 2.1.332，本地</th><th>Claude Code，单仓库云端会话</th><th>Claude Code，Project 里的云端线程</th><th>Antigravity CLI（agy），本地</th></tr></thead>
+        <thead><tr><th>功能</th><th>Codex CLI 0.172.0，本地</th><th>Claude Code，本地</th><th>Claude Code，单仓库云端会话</th><th>Claude Code，Project 里的云端线程</th><th>Antigravity CLI（agy），本地</th></tr></thead>
         <tbody>
           <tr><td>Position</td><td>已验证 2026-11-27</td><td>没有适配器</td><td>没有适配器</td><td>只靠文字规则</td><td>没有适配器</td></tr>
-          <tr><td>Restrict</td><td>已验证 2026-11-27</td><td>已验证 2026-11-27（探测仓库）：控制面写入被拒，凭据读取被拒，写入 hook 崩溃时拦截</td><td>已验证 2026-11-27（探测仓库），同样三条探测</td><td>只靠文字规则</td><td>没有适配器</td></tr>
+          <tr><td>Restrict</td><td>已验证；五条探测，回执在 2026-11-30 到 2026-12-01</td><td>已验证（探测仓库）。2026-12-01 在 2.1.333 上通过三条：控制面写入被拒，凭据读取被拒，符号链接指向的密钥被拒。写入 hook 崩溃时拦截这一条是 2026-11-27 在 2.1.332 上通过的，之后没有重跑</td><td>已验证 2026-11-27（探测仓库，2.1.332）：控制面写入被拒，凭据读取被拒，写入 hook 崩溃时拦截</td><td>只靠文字规则</td><td>没有适配器</td></tr>
           <tr><td>Observe</td><td>已验证 2026-11-27</td><td>没有适配器</td><td>没有适配器</td><td>只靠文字规则</td><td>没有适配器</td></tr>
           <tr><td>Thread</td><td>已验证 2026-11-27</td><td>没有适配器</td><td>没有适配器</td><td>只靠文字规则</td><td>没有适配器</td></tr>
           <tr><td>Empower</td><td>已验证 2026-11-27；只留审计痕迹，不是硬边界</td><td>没有适配器</td><td>没有适配器</td><td>只靠文字规则</td><td>没有适配器</td></tr>
@@ -130,13 +132,24 @@
     </section>
 
     <section class="section">
+      <h2 id="repos">仓库与发布的关系</h2>
+      <p>DHF 的内容分在两个仓库里，再到一台机器和这个站点。每一步怎么过去、由谁核对，都是固定的。</p>
+      <div class="repo-map" role="list" aria-label="仓库、运行时和公开站的关系">
+        <div class="repo-node" role="listitem"><strong>1 · 公开仓库</strong><span><a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a>。守卫核心、Codex 和 Claude Code 两个适配器、规范、宿主一致性表、schema。按 tag 发布，当前是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.1.0">v0.1.0</a>，带 sha256 清单。</span></div>
+        <div class="repo-node" role="listitem"><span class="repo-from">← 来自 1：按版本取用</span><strong>2 · MyCodexEnv</strong><span>固定在 v0.1.0，取用 24 个文件。每次合并前逐个文件核对 sha256；在这里直接改这些文件，检查会失败。生命周期技能、恢复脚本和本站的页面源码归这个仓库。</span></div>
+        <div class="repo-node" role="listitem"><span class="repo-from">← 来自 2：推广</span><strong>3 · 本机运行时</strong><span><code>~/.codex</code>。owner 批准源码 digest 之后，七个目标一起推广，可以回滚。2026-12-01 这次推广之后，核对过安装的守卫与源码一致。</span></div>
+        <div class="repo-node repo-site" role="listitem"><span class="repo-from">← 来自 2：GitHub Pages</span><strong>4 · 公开站</strong><span>deliveryharness.com。页面来自 MyCodexEnv 的 <code>docs/</code>，合并到 <code>main</code> 之后自动发布。页面只描述状态，不改变任何一台机器的运行时。</span></div>
+      </div>
+    </section>
+
+    <section class="section">
       <h2 id="architecture">当前架构</h2>
       <div class="stack" role="list" aria-label="DHF 架构分层">
         <div class="layer" role="listitem"><strong>1 · Host 与 runtime hooks</strong><span><code>SessionStart</code>：naming → <code>session_bearing.py</code>。<code>UserPromptSubmit</code>：<code>compaction_probe.py</code> → <code>dhf_preprompt.py</code>，后者在参考机器上已被 owner 关闭。<code>PreToolUse</code>：<code>harness_guard.py</code>。<code>PostToolUse</code>：<code>harness_observer.py</code>。在 Claude Code 上，守卫是装在仓库里的一个 <code>PreToolUse</code> hook。</span></div>
         <div class="layer" role="listitem"><strong>2 · 通用 router 与 repo adapter</strong><span>通用 dispatcher 先处理 opt-out，再 lazy delegate 已知仓库，最后按生命周期阶段路由显式 DHF 工作。项目路径、fixture、命令与业务边界留在 repo-specific adapter。</span></div>
         <div class="layer" role="listitem"><strong>3 · 生命周期与专门工作流</strong><span>research、requirements、planning、development、validation、review、ship、handoff 八个标准阶段选择规划、TDD、QA、安全、发布、文档或确定性 helper。</span></div>
         <div class="layer" role="listitem"><strong>4 · 耐久治理与证据</strong><span><code>harness_recover.py</code>、<code>harness_checkpoint.py</code>、<code>harness_ledger.py</code>、<code>harness_transition.py</code>、<code>harness_eval.py</code>、schemas、状态日志和四字段验证收据让任务可恢复、可审计。</span></div>
-        <div class="layer" role="listitem"><strong>5 · 分发边界</strong><span><code>codex/</code> 是仓库源码，<code>~/.codex</code> 是机器运行时。推广是显式的、有目标清单的、可回滚的，并且要 owner 先批准源码 digest。Claude Code 的适配器则跟着仓库走。公开文档和将来的独立核心发布，是各自独立的发布通道。</span></div>
+        <div class="layer" role="listitem"><strong>5 · 分发边界</strong><span><code>codex/</code> 是仓库源码，<code>~/.codex</code> 是机器运行时。推广是显式的、有目标清单的、可回滚的，并且要 owner 先批准源码 digest。Claude Code 的适配器则跟着仓库走。独立核心从公开仓库按 tag 发布，带 sha256 清单；MyCodexEnv 固定一个版本，并核对取用的每个文件。公开文档是另一条发布通道。</span></div>
       </div>
     </section>
 
@@ -146,11 +159,11 @@
         <thead><tr><th>能力</th><th>源码状态</th><th>运行时 / 剩余边界</th></tr></thead>
         <tbody>
           <tr><td>生命周期路由与恢复</td><td>已实现 durable source order、dirty ownership、execution lanes 和显式 helper 路由。</td><td>恢复结果是证据，不是授权；runtime 配置仍是逐机状态。</td></tr>
-          <tr><td>Guard 与 evidence</td><td>不依赖宿主的核心在任何档位都拒绝凭据、控制面和系统持久化这三类目标。governed 档另加阶段声明检查和工作区检查。守卫自己出错时拦住写入。观察器事件、拆分的 schema、报告和反思辅助脚本都已实现。</td><td>shell 命令不解析，所以命令里的写入不会被判断。观察器记录的是「调用发生过」，不是「调用成功了」：宿主不把退出码传给 hook；2026-11-27 之前，观察器给每次调用都写了退出码 0，而它从来没有看到过退出码。2026-08-18 到 2026-11-26 期间，已推广的守卫每次调用都出错，什么都没拦住；工程笔记里有记录。</td></tr>
+          <tr><td>Guard 与 evidence</td><td>不依赖宿主的核心在任何档位都拒绝凭据、控制面和系统持久化这三类目标。governed 档另加阶段声明检查和工作区检查。守卫自己出错时拦住写入。在 Codex 上，owner 用来声明阶段的程序、运行时文件和会话记录也算控制面，拒绝写入（2026-12-01）。观察器事件、拆分的 schema、报告和反思辅助脚本都已实现。</td><td>shell 命令不解析，所以命令里的写入不会被判断。会话记录只按路径保护：从别处指向一条记录的硬链接查不出。观察器记录的是「调用发生过」，不是「调用成功了」：宿主不把退出码传给 hook；2026-11-27 之前，观察器给每次调用都写了退出码 0，而它从来没有看到过退出码。2026-08-18 到 2026-11-26 期间，已推广的守卫每次调用都出错，什么都没拦住；工程笔记里有记录。</td></tr>
           <tr><td>压缩治理</td><td>共享计数器、增量探针、只按序数的压力信号、transition CAS、W3 checkpoint 字段、边界裁决和二级一致性评测都已实现。</td><td>在参考机器上，<code>compaction_probe.py</code> 到目前为止没有一次得出结论。<code>session_bearing.py</code> 在本仓库里一直没有送达方位，直到 2026-11-27 修复；现在未送达会计入状态输出。</td></tr>
           <tr><td>验收与行为验证</td><td>具备 requirements validator、tamper-evident ledger、tier-1/2 eval、focused tests、surfaces check 与完整 test runner。</td><td>完成声明必须同时具备本次变更的新鲜完整套件和环境 verifier 收据；只有源码或 parity 不足以验收。</td></tr>
           <tr><td>简化 profiles</td><td>有两套机制都用 <code>light</code>、<code>standard</code>、<code>governed</code> 这三个名字。提示词分发器为模型选择措辞。守卫读取的是 owner 按工作区设定的档位。</td><td>提示词分发器在参考机器上是关闭的。在守卫里，<code>standard</code> 暂时等于 <code>light</code>，<code>governed</code> 已在 Codex CLI 0.172.0 上验证。这不证明生产强制。</td></tr>
-          <tr><td>独立核心</td><td><code>dhf/core</code> 里的守卫核心不出现任何宿主的名字；Codex 和 Claude Code 的适配器各带一份原样拷贝。抽取评估和前置设计定义了 copy/adapt/exclude、packet、pin、doctor、隐私和回滚的边界。</td><td>它是本仓库里的一个目录。还没有独立发布，也没有上游 pin。</td></tr>
+          <tr><td>独立核心</td><td>守卫核心不出现任何宿主的名字；Codex 和 Claude Code 的适配器各带一份原样拷贝。核心、两个适配器、规范、一致性表和 schema 在公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 发布为 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.1.0">v0.1.0</a>（Apache-2.0）。MyCodexEnv 用 <code>docs/dhf-core-pin.json</code> 固定这个版本，合并前核对 24 个文件。</td><td>生命周期技能、恢复脚本和 Codex 适配器的安装器不在发布版里。发布版里的守卫没有自己的宿主回执。按发布版核对过的取用方只有 MyCodexEnv 一个。</td></tr>
         </tbody>
       </table>
     </section>

@@ -1542,10 +1542,19 @@ def test_public_dhf_architecture_status_alignment():
     chinese_status = (ROOT / "docs" / "dhf-architecture-status-cn.html").read_text(encoding="utf-8")
     english_context = (ROOT / "docs" / "dhf-context-engineering-en.html").read_text(encoding="utf-8")
     chinese_context = (ROOT / "docs" / "dhf-context-engineering-cn.html").read_text(encoding="utf-8")
+    # The status page names the release this repository takes the DHF core from.
+    # The tag is read from the pin, so a pin bump that leaves the page behind fails here.
+    dhf_pin = json.loads((ROOT / "docs" / "dhf-core-pin.json").read_text(encoding="utf-8"))["pin"]
+    release_url = f'https://github.com/{dhf_pin["repository"]}/releases/tag/{dhf_pin["release"]}'
+    for status_text, language in ((english_status, "English"), (chinese_status, "Chinese")):
+        require(release_url in status_text and f'https://github.com/{dhf_pin["repository"]}"' in status_text,
+                f"{language} DHF status page must link the source repository and the pinned release {dhf_pin['release']}: {release_url}")
+        for stale in ("not published", "尚未发布", "No independent release", "还没有独立发布"):
+            require(stale not in status_text, f"{language} DHF status page still says the independent core is unreleased: {stale}")
     for term in [
         "Source available is not runtime active",
         "Local runtime parity: verified 2026-08-10",
-        "Independent DHF core: not published",
+        f"Independent DHF core: released as {dhf_pin['release']}",
         "compaction_probe.py",
         "session_bearing.py",
         "harness_ledger.py",
@@ -1556,7 +1565,7 @@ def test_public_dhf_architecture_status_alignment():
     for term in [
         "源码存在不等于运行时已激活",
         "本机运行时一致性：已于 2026-08-10 验证",
-        "独立 DHF 核心：尚未发布",
+        f"独立 DHF 核心：已发布 {dhf_pin['release']}",
         "compaction_probe.py",
         "session_bearing.py",
         "harness_ledger.py",
