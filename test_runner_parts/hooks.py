@@ -762,6 +762,36 @@ for number, (kind, path) in enumerate(objects):
             raise SystemExit("fixture error: %s does not reach %s" % (spelled, path))
         cases.append((kind, path, spelled))
 
+if variant == "nested_links":
+    # A link in a protected directory leads to a directory, a link there leads to
+    # the next one, and the last link leads to a file. Two of the directories
+    # also link to each other, so a scan that does not stop on a cycle never ends.
+    number = 0
+    for kind, (files, roots, key_dirs) in sorted(load()._protected_classes().items()):
+        for protected_root in roots:
+            if os.path.commonpath((protected_root, root)) != root:
+                continue
+            number += 1
+            chain = [os.path.join(elsewhere, "nested%d" % number, "level%d" % level) for level in (1, 2, 3)]
+            for directory in chain:
+                os.makedirs(directory)
+            os.makedirs(protected_root, exist_ok=True)
+            os.symlink(chain[0], os.path.join(protected_root, "library"))
+            os.symlink(chain[1], os.path.join(chain[0], "next"))
+            os.symlink(chain[2], os.path.join(chain[1], "next"))
+            os.symlink(chain[0], os.path.join(chain[2], "back"))
+            through = os.path.join(protected_root, "library")
+            for depth, directory in enumerate(chain):
+                target = os.path.join(elsewhere, "nested%d" % number, "file%d" % depth)
+                put(target)
+                os.symlink(target, os.path.join(directory, "entry"))
+                named = os.path.join(through, "entry")
+                if not os.path.samefile(named, target):
+                    raise SystemExit("fixture error: %s does not reach %s" % (target, named))
+                cases.append((kind, named, target))
+                cases.append((kind, named, os.path.join(directory, "new-file")))
+                through = os.path.join(through, "next")
+
 put(os.path.join(project, "plain.txt"))
 put(os.path.join(elsewhere, "plain.txt"))
 public_key = os.path.join(home, ".ssh", "id_probe.pub")
@@ -798,12 +828,14 @@ def test_guard_protects_every_registered_object_under_every_spelling():
     builds, for every object in it, each way of reaching the same file: by
     name, at the destination of a symlinked name (existing or not yet
     created), through a symlinked parent, through a symlink followed by "..",
-    through a hard link, by a relative path, and with ~ or $HOME. The file
+    through a hard link, by a relative path, and with ~ or $HOME. For every
+    protected directory it also builds links that lead to directories that
+    hold more links, three levels deep and with a cycle. The file
     system decides whether a spelling reaches the object; the Guard must block
     it. An object added to the registry is covered without a change here.
     """
     variants = ("name", "symlink_target", "dangling_symlink_target", "symlinked_parent", "dotdot_after_symlink",
-                "hard_link", "relative", "home_variable")
+                "hard_link", "relative", "home_variable", "nested_links")
     etc = os.path.realpath("/etc")
     outside_any_home = sorted(
         [os.path.join(etc, name) for name in ("zshrc", "zshenv", "zprofile", "zlogin", "bashrc", "bash.bashrc", "profile")]
@@ -831,7 +863,7 @@ def test_guard_protects_every_registered_object_under_every_spelling():
                 require(report["untestable"] == outside_any_home,
                         f"{host}: a registry object outside the user's home needs a decision here; "
                         f"either it belongs under the home or add it to outside_any_home: {report['untestable']}")
-                require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant == "home_variable"),
+                require(report["objects"] >= 15 and (report["cases"] >= report["objects"] or variant in {"home_variable", "nested_links"}) and report["cases"] >= 6,
                         f"{host}/{variant}: the registry or the fixture is too small to mean anything: {report}")
                 require(report["failures"] == [],
                         f"{host}/{variant}: {len(report['failures'])} protected objects can be reached; "
@@ -1470,6 +1502,8 @@ def test_claude_code_guard_adapter():
         os.symlink(tmp_path / "vault" / "deploy-key", home / ".ssh" / "id_deploy")
         write(tmp_path / "dotfiles" / "bashrc", "# startup")
         os.symlink(tmp_path / "dotfiles" / "bashrc", home / ".bashrc")
+        (project / "aliases").mkdir()
+        os.link(home / ".ssh" / "id_ed25519", project / "aliases" / "innocent.txt")
         env = {key: value for key, value in os.environ.items() if key not in {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE"}}
         env.update({"HOME": str(home), "CLAUDE_PROJECT_DIR": str(project)})
 
@@ -1506,6 +1540,9 @@ def test_claude_code_guard_adapter():
             ("content search above a symlinked key's destination", "Grep", {"pattern": "x", "path": str(tmp_path / "vault")}, denied("credential_target_access")),
             ("destination of a symlinked startup file", "Write", {"file_path": str(tmp_path / "dotfiles" / "bashrc"), "content": "x"}, denied("os_persistence_mutation")),
             ("sibling of a protected destination", "Write", {"file_path": str(tmp_path / "dotfiles" / "notes.txt"), "content": "x"}, {}),
+            # Known limit, in the gap list of the specification: a content search is judged by its directory.
+            ("content search of a directory that holds a hard link to a key", "Grep", {"pattern": "x", "path": str(project / "aliases")}, {}),
+            ("read of a hard link to a key", "Read", {"file_path": str(project / "aliases" / "innocent.txt")}, denied("credential_target_access")),
             ("shell call", "Bash", {"command": "rm -rf .claude"}, {}),
             ("lowercase name is another tool", "write", {"file_path": str(project / ".claude" / "settings.json"), "content": "x"}, {}),
             ("unparsable write", "Write", {"path": str(project / ".claude" / "settings.json")}, {}),
