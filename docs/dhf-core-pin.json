@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.2.0",
-    "source_revision": "ad6d1a46e7eb6c06e107d1232decc5de84e9fcf6",
+    "release": "v0.2.1",
+    "source_revision": "b7f7c255c24e02589278f74f638923ace450b5d3",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -123,12 +123,12 @@
     {
       "source": "docs/dhf-spec.md",
       "consumer": "docs/dhf-spec.md",
-      "sha256": "31167ab9130bac6aaf9238c34f0be0b09dcc9307a9c47b1cae095056d395362c"
+      "sha256": "9009d9816285664ae6d382f089865c82a91a6298ed4154c0206ca46e1a3e4dc2"
     },
     {
       "source": "docs/dhf-spec.en.md",
       "consumer": "docs/dhf-spec.en.md",
-      "sha256": "44fb72581c6bd80e414a521d461ada66fabd5980a3944567ff113704b4d16b71"
+      "sha256": "14ff745071d015298ed285896854798f4270cc61cf2ec37156e4c6a407d84407"
     },
     {
       "source": "dhf/adapters/claude_code/bin/dhf-task",
@@ -218,7 +218,7 @@
     {
       "source": "docs/adapters/claude-code.md",
       "consumer": "docs/dhf-claude-code-adapter.md",
-      "sha256": "2a6db630e1f19b74528992fd09fec1d8c56769d2734b372a4d7f47c372e83ad4"
+      "sha256": "3a541b6ef1c2d22a8e9ed2df52083fc823c0a71210b46ac5d2ca5a59b6cc66ab"
     }
   ]
 }
