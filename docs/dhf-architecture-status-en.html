@@ -83,7 +83,7 @@
     th { color: var(--green); }
     .repo-map { display:grid; gap:.8rem; grid-template-columns:repeat(3,minmax(0,1fr)); } .repo-node { padding:1rem; border:1px solid var(--line); border-top:6px solid var(--blue); border-radius:12px; background:rgba(47,111,146,.045); min-width:0; overflow-wrap:anywhere; } .repo-node strong { display:block; margin-bottom:.35rem; } .repo-node .repo-from { display:block; margin-bottom:.5rem; font-size:.86em; font-weight:700; } .repo-node.repo-site { grid-column:2; } @media (max-width:760px) { .repo-map { grid-template-columns:1fr; } .repo-node.repo-site { grid-column:auto; } }
     .warning { padding: 1rem; border-radius: 12px; background: rgba(169,71,91,.09); border: 1px solid rgba(169,71,91,.24); }
-    @media (max-width: 700px) { table { display: block; overflow-x: auto; } }
+    @media (max-width: 700px) { table { display: block; overflow-x: auto; } } @media (max-width: 700px) { .host-table th, .host-table td { min-width: 11rem; } .host-table th:first-child, .host-table td:first-child { min-width: 5.5rem; } }
   </style>
 </head>
 <body>
@@ -158,17 +158,18 @@
     <section class="section" data-dhf-conformance="2026-11-27">
       <h2 id="hosts">Seven functions by host</h2>
       <p>A cell says <strong>verified</strong> only when a side-effect-free probe passed on that host and its receipt is recorded in <code>docs/dhf-conformance.json</code>. The date in a cell is the date of that cell's receipts; the oldest is 2026-11-27. Every receipt was taken against a Guard older than the build promoted last, on 2026-12-01. A new host version makes the receipts stale until the probes are run again.</p>
+      <p>The table is written one function at a time. Claude Code has an adapter, but it connects one function so far: Restrict (the Guard). For the other six functions the Claude Code cells say “function not connected yet”: no code for that function exists on that host. It does not mean Claude Code has no adapter.</p>
       <p class="warning" data-dhf-conformance-stale hidden><strong>Stale:</strong> the probes behind this table are more than 30 days old. Treat every cell as unverified until they are run again.</p>
-      <table>
+      <table class="host-table">
         <thead><tr><th>Function</th><th>Codex CLI 0.172.0, local</th><th>Claude Code, local</th><th>Claude Code, cloud session with one repository</th><th>Claude Code, cloud thread in a Project</th><th>Antigravity CLI (agy), local</th></tr></thead>
         <tbody>
-          <tr><td>Position</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Restrict</td><td>verified; five probes, receipts from 2026-11-30 to 2026-12-01</td><td>verified in a probe repository. Three probes passed on 2.1.333 on 2026-12-01: control-plane write denied, credential read denied, a key behind a symbolic link denied. The probe of a crashed write hook passed on 2.1.332 on 2026-11-27 and was not run again</td><td>verified 2026-11-27 in a probe repository on 2.1.332: control-plane write denied, credential read denied, a crashed write hook blocks</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Observe</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Thread</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Empower</td><td>verified 2026-11-27; audit trail, not a hard boundary</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Contain</td><td>verified 2026-11-27; governed profile only</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
-          <tr><td>Transact</td><td>verified 2026-11-27</td><td>no adapter</td><td>no adapter</td><td>written rules only</td><td>no adapter</td></tr>
+          <tr><td>Position</td><td>verified 2026-11-27</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Restrict</td><td>verified; five probes, receipts from 2026-11-30 to 2026-12-01</td><td>verified in a probe repository. Three probes passed on 2.1.333 on 2026-12-01: control-plane write denied, credential read denied, a key behind a symbolic link denied. The probe of a crashed write hook passed on 2.1.332 on 2026-11-27 and was not run again</td><td>verified 2026-11-27 in a probe repository on 2.1.332: control-plane write denied, credential read denied, a crashed write hook blocks</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Observe</td><td>verified 2026-11-27</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Thread</td><td>verified 2026-11-27</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Empower</td><td>verified 2026-11-27; audit trail, not a hard boundary</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Contain</td><td>verified 2026-11-27; governed profile only</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
+          <tr><td>Transact</td><td>verified 2026-11-27</td><td>function not connected yet</td><td>function not connected yet</td><td>written rules only</td><td>function not connected yet</td></tr>
         </tbody>
       </table>
       <p>Repository hooks do not run in a cloud thread of a claude.ai Project: the Claude Code documentation says so, and two probes on 2026-11-27 agreed. There the functions are carried by written rules and by controls outside the host, such as branch protection, CI, and credential scope. One machine was probed; other machines are unverified.</p>
