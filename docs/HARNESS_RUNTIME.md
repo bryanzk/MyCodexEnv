@@ -351,6 +351,17 @@ hooks and target files. `scripts/verify_codex_env.sh --harness-only` consumes th
 same target manifest. These are source capabilities only in this commit; no
 real `~/.codex` promotion is authorized or claimed.
 
+Three hooks load a helper module from the same directory: `task_state.py` and
+`codex-task` load `state_records.py`, `harness_observer.py` loads
+`evidence_records.py`, and `session_bearing.py` loads `bearing.py`. Each helper
+is a byte copy of the file of the same name in `dhf/core/` of the pinned
+release. The helpers are not promotion targets. The ordinary sync installs
+them with the other canonical hooks, lists them in
+`harness/deployed-manifest.json`, and sets the immutable flag on them.
+`--promote-harness-guard` stops with `non-target canonical hook drift` when a
+helper in the runtime differs from source, so run the ordinary sync when a
+release changes a helper.
+
 Session metadata has two distinct identities. `session_meta.payload.id` is the
 current thread's globally unique id and equals the UUID suffix in that thread's
 rollout filename. `session_meta.payload.session_id` is the session-root thread
