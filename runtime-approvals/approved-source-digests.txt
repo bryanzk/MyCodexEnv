@@ -60,3 +60,4 @@ sha256:807ede84e9d1aeb56be5a645096ac2bb6321496a443a19d7d302b76600e61fdd  SHI-667
 sha256:c1168a84dea74439b9b0281eb9b0aca9a482b9ae7234b63ae68f636d09d9b29e  SHI-668 Guard runs companion files from source; bytecode cache tree protected
 sha256:f88fb0055b4e4868f54aa6867c9a72b153cb4798d9558c1e9378a7e30561cbe1  Add the socratic-tutor skill
 sha256:d906804e39f4e92afb21cdec706c491e243c994ab620d6ec16ea2a6f89409785  Guard: task program, runtime files, and session records are control plane
+sha256:f30d1956cb4057efee630c6934ed11b6b905151964f82b3ac33aa3bbb6f47d33  Take DHF v0.2.0: Codex hooks load state_records, evidence_records, bearing (SHI-685; Codex review of b7ca782 had no findings)

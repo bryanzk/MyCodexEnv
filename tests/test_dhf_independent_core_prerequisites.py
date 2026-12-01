@@ -177,6 +177,7 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
         self.assertEqual(manifest["pin"]["repository"], "bryanzk/delivery-harness-framework")
         consumers = {item["consumer"] for item in manifest["files"]}
         for required in ("dhf/core/guard_core.py", "dhf/core/command_rule.py", "codex/hooks/harness_guard.py",
+                         "codex/hooks/state_records.py", "codex/hooks/evidence_records.py", "codex/hooks/bearing.py",
                          "dhf/adapters/claude_code/dhf_guard.py", "docs/dhf-spec.md", "docs/dhf-spec.en.md"):
             self.assertIn(required, consumers, f"{required} comes from the release and must be in docs/dhf-core-pin.json")
 

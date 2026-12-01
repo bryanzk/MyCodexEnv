@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.1.0",
-    "source_revision": "4334952c5f3c1cc67d7652b237b71fb6ab758f9e",
+    "release": "v0.2.0",
+    "source_revision": "ad6d1a46e7eb6c06e107d1232decc5de84e9fcf6",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -13,7 +13,7 @@
     {
       "source": "dhf/core/guard_core.py",
       "consumer": "dhf/core/guard_core.py",
-      "sha256": "f772461bf31ae6a1a3f792a6e1b86f6fba3f0d3c8749b7df0cb77b9fffefaed9"
+      "sha256": "63e2169e047d86edf09c08d99457a20a54cb6a53610d2c4091ea6b11f0bf9eeb"
     },
     {
       "source": "dhf/core/command_rule.py",
@@ -23,22 +23,22 @@
     {
       "source": "dhf/adapters/claude_code/dhf_guard.py",
       "consumer": "dhf/adapters/claude_code/dhf_guard.py",
-      "sha256": "1786bc7834f8f37c555755d6b2ab38bba922b322a366925cb31905261f08d29e"
+      "sha256": "d71f5a8a6266e4c2b1c3564ad4eb693210dbed77c2803433c24070aedb78b0c9"
     },
     {
       "source": "dhf/adapters/claude_code/settings.fragment.json",
       "consumer": "dhf/adapters/claude_code/settings.fragment.json",
-      "sha256": "de665fab003f1c7b8acb2d203498ab01ec470326f26c09212dba79b74f1fdb3a"
+      "sha256": "8d6a837e5db9f38d6b59da20f5a0ded010fe422bd3a124d33c326d468e55d535"
     },
     {
       "source": "scripts/install_claude_code_guard.py",
       "consumer": "scripts/install_claude_code_guard.py",
-      "sha256": "9c27e0751b946373ffc1c7169279bae9899a65741b7cdd6e716fd7c7008a2707"
+      "sha256": "5955fba6c77e312b99cc0be5f3e9720b9dd8bb6d79642bf85f5c61c4b02adf1f"
     },
     {
       "source": "dhf/adapters/codex/bin/codex-task",
       "consumer": "codex/bin/codex-task",
-      "sha256": "582855b24bf1181c998adb3f4e6dde6f4521d7aeb5ceeff3205b986b30f2f570"
+      "sha256": "b1141605dd65f25af93f7aa14489a8d5f30ed8eff7194bc0fb8ab8118a7bed6b"
     },
     {
       "source": "dhf/adapters/codex/hooks/compaction_counter.py",
@@ -68,22 +68,22 @@
     {
       "source": "dhf/adapters/codex/hooks/harness_guard.py",
       "consumer": "codex/hooks/harness_guard.py",
-      "sha256": "9f226ea4623aba66a37bc91620581cc975da4693892c2d78cdde632e853b15ea"
+      "sha256": "44c4eb0d4840f8c650d694e91c0c5e4967d172fac9f0fb10bb05dba9f6e69ad4"
     },
     {
       "source": "dhf/adapters/codex/hooks/harness_observer.py",
       "consumer": "codex/hooks/harness_observer.py",
-      "sha256": "03e8e48b9e426df30259d3f8b620bed56140b1900bb9186ede5c13f4465a1ca6"
+      "sha256": "41adb1fc0785697071ca8048f23d72809eff32ee366cabe0f2f7b48fd62a4f9b"
     },
     {
       "source": "dhf/adapters/codex/hooks/session_bearing.py",
       "consumer": "codex/hooks/session_bearing.py",
-      "sha256": "dd17496a89e8536effdfb17f1a58a11b960eeaf4a4b1bb8f528c2bb3cbd6e4f3"
+      "sha256": "d59f8c1a15ffa230dc2ac900605600ad05697f4c6a878d83d9286e1719097e40"
     },
     {
       "source": "dhf/adapters/codex/hooks/task_state.py",
       "consumer": "codex/hooks/task_state.py",
-      "sha256": "4992db7c121f686ffeb3a0067d17e11ec0a46ece45723164689071ac88083245"
+      "sha256": "2ecc909eeb352f7d318d07eb17c9721709b8338b0cba14f5900a1d508143aebd"
     },
     {
       "source": "dhf/adapters/codex/runtime/harness-scope.json",
@@ -123,12 +123,102 @@
     {
       "source": "docs/dhf-spec.md",
       "consumer": "docs/dhf-spec.md",
-      "sha256": "4e9df0aa1949ea81a7dc9f3e07531c7359b6d41b9d0879e6ff32fa6ea7581e93"
+      "sha256": "31167ab9130bac6aaf9238c34f0be0b09dcc9307a9c47b1cae095056d395362c"
     },
     {
       "source": "docs/dhf-spec.en.md",
       "consumer": "docs/dhf-spec.en.md",
-      "sha256": "cadddf6648d1fc6200efaabaab0984a93e0945e68212cc8fdd7a9b2164bd7f07"
+      "sha256": "44fb72581c6bd80e414a521d461ada66fabd5980a3944567ff113704b4d16b71"
+    },
+    {
+      "source": "dhf/adapters/claude_code/bin/dhf-task",
+      "consumer": "dhf/adapters/claude_code/bin/dhf-task",
+      "sha256": "a3c57a1fdd9f51b146bc1145e590d0de58a262708000d92ed0051667967eb3ec"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_bearing.py",
+      "consumer": "dhf/adapters/claude_code/dhf_bearing.py",
+      "sha256": "bfb426c2f0c6ab165ba6b69fe51b56934b6c2d4bb16b4f962dc3102a9d5ad893"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_bearing_core.py",
+      "consumer": "dhf/adapters/claude_code/dhf_bearing_core.py",
+      "sha256": "515ba9c37baa2004bb809a9a8e3c4b6c8b4a444ebcc4429f78ab6faec1811a2d"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_command_rule.py",
+      "consumer": "dhf/adapters/claude_code/dhf_command_rule.py",
+      "sha256": "76dc34dfaf7e63906108c3024568caf417bcc52432a8eba300db2a9ff18a8ce6"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_evidence_records.py",
+      "consumer": "dhf/adapters/claude_code/dhf_evidence_records.py",
+      "sha256": "921e8f3d232850d5bf9064e3dc13783c1df063c71364b3fce1c714c6187147cf"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_observer.py",
+      "consumer": "dhf/adapters/claude_code/dhf_observer.py",
+      "sha256": "c6a5c111b826478dab11c9158c0d931fdc22932ff015afbadc5c6a979621c790"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_registration.py",
+      "consumer": "dhf/adapters/claude_code/dhf_registration.py",
+      "sha256": "ccc858a03dc06abfaf42e943b1245c4f98d501ba8358bcf068ce2f39a9fe424c"
+    },
+    {
+      "source": "dhf/adapters/claude_code/dhf_state_records.py",
+      "consumer": "dhf/adapters/claude_code/dhf_state_records.py",
+      "sha256": "caf16940d0d864d0c4cf84a1a7820d93c999540d7927000510d89f65aa380234"
+    },
+    {
+      "source": "dhf/adapters/claude_code/install-targets.json",
+      "consumer": "dhf/adapters/claude_code/install-targets.json",
+      "sha256": "f3ea8a412a1546792cfa8936b5b5d8d48936946d0bc3af4a8994044214bc11e0"
+    },
+    {
+      "source": "dhf/adapters/claude_code/runtime/action-registry.json",
+      "consumer": "dhf/adapters/claude_code/runtime/action-registry.json",
+      "sha256": "cd13bf1115eebb70764189f3fcf55b9dcf893dc741d579cdda436da51360cf20"
+    },
+    {
+      "source": "dhf/core/bearing.py",
+      "consumer": "dhf/core/bearing.py",
+      "sha256": "515ba9c37baa2004bb809a9a8e3c4b6c8b4a444ebcc4429f78ab6faec1811a2d"
+    },
+    {
+      "source": "dhf/core/evidence_records.py",
+      "consumer": "dhf/core/evidence_records.py",
+      "sha256": "921e8f3d232850d5bf9064e3dc13783c1df063c71364b3fce1c714c6187147cf"
+    },
+    {
+      "source": "dhf/core/install_transaction.py",
+      "consumer": "dhf/core/install_transaction.py",
+      "sha256": "c8547b5a4401000263f7737f0062728989419e08a19788f8fb808952cbd649e4"
+    },
+    {
+      "source": "dhf/core/state_records.py",
+      "consumer": "dhf/core/state_records.py",
+      "sha256": "caf16940d0d864d0c4cf84a1a7820d93c999540d7927000510d89f65aa380234"
+    },
+    {
+      "source": "dhf/adapters/codex/hooks/bearing.py",
+      "consumer": "codex/hooks/bearing.py",
+      "sha256": "515ba9c37baa2004bb809a9a8e3c4b6c8b4a444ebcc4429f78ab6faec1811a2d"
+    },
+    {
+      "source": "dhf/adapters/codex/hooks/evidence_records.py",
+      "consumer": "codex/hooks/evidence_records.py",
+      "sha256": "921e8f3d232850d5bf9064e3dc13783c1df063c71364b3fce1c714c6187147cf"
+    },
+    {
+      "source": "dhf/adapters/codex/hooks/state_records.py",
+      "consumer": "codex/hooks/state_records.py",
+      "sha256": "caf16940d0d864d0c4cf84a1a7820d93c999540d7927000510d89f65aa380234"
+    },
+    {
+      "source": "docs/adapters/claude-code.md",
+      "consumer": "docs/dhf-claude-code-adapter.md",
+      "sha256": "2a6db630e1f19b74528992fd09fec1d8c56769d2734b372a4d7f47c372e83ad4"
     }
   ]
 }

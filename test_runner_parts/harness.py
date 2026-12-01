@@ -463,7 +463,7 @@ def test_dhf_conformance_table_and_version_rule():
                                   "result": "pass", "key_output": "blocked", "timestamp": "2099-01-01T00:10:00-05:00"})
     require(dhf_conformance.validate(regressed) == [] and dhf_conformance.missing_host_receipts(regressed, "codex-cli", "0.172.0") == [],
             "a passing rerun after the failure must restore the evidence")
-    require(dhf_conformance.cell_view(data, "claude-code-local", "position", "0.172.0", now)["evidence"] == "none",
+    require(dhf_conformance.cell_view(data, "claude-code-cloud", "position", "0.172.0", now)["evidence"] == "none",
             "a cell without receipts must not show evidence")
 
     code, out, err = run([sys.executable, str(HARNESS_STATUS), "status", "--conformance", "--host-version", "0.172.0"], cwd=ROOT)

@@ -1452,6 +1452,7 @@ def test_harness_guard_governed_command_rule():
         lone_dir.mkdir()
         shutil.copy2(HARNESS_GUARD, lone_dir / "harness_guard.py")
         shutil.copy2(ROOT / "codex" / "hooks" / "task_state.py", lone_dir / "task_state.py")
+        shutil.copy2(ROOT / "codex" / "hooks" / "state_records.py", lone_dir / "state_records.py")
         code, out, err = run_with_input([sys.executable, str(lone_dir / "harness_guard.py")],
                                         json.dumps({"tool_name": "Bash", "cwd": str(workspace), "tool_input": {"command": "git status"}}), env=env)
         require(code == 0 and reason(json.loads(out)) == "governed_command_rule_unavailable",
@@ -1565,14 +1566,15 @@ def test_claude_code_guard_adapter():
     fragment = json.loads(fragment_path.read_text(encoding="utf-8"))
     groups = fragment["hooks"]["PreToolUse"]
     by_matcher = {group["matcher"]: group["hooks"][0] for group in groups}
-    require(set(by_matcher) == {"Write|Edit|MultiEdit|NotebookEdit", "Read|Glob|Grep"},
-            f"the registration must be one write group and one read group: {sorted(by_matcher)}")
+    rest = "^(?!(Write|Edit|MultiEdit|NotebookEdit|Read|Glob|Grep|Bash)$).*"
+    require(set(by_matcher) == {"Write|Edit|MultiEdit|NotebookEdit", "Read|Glob|Grep", "Bash", rest},
+            f"the registration must be a write group, a read group, a shell group, and one group for every other tool: {sorted(by_matcher)}")
     require(by_matcher["Write|Edit|MultiEdit|NotebookEdit"].get("onFailure") == "block",
             "a Guard that cannot start or times out must block write calls (owner decision 2026-11-26)")
-    require("onFailure" not in by_matcher["Read|Glob|Grep"],
-            "a Guard that cannot start must not block read calls")
+    require(all("onFailure" not in by_matcher[name] for name in ("Read|Glob|Grep", "Bash", rest)),
+            "a Guard that cannot start must block write calls only")
     require(all(".claude/hooks/dhf_guard.py" in hook["command"] and hook["type"] == "command" for hook in by_matcher.values()),
-            "both groups must run the installed adapter")
+            "every group must run the installed adapter")
 
     def denied(code):
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -1742,26 +1744,34 @@ def test_claude_code_guard_adapter():
         other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo other"}]}
         write(target / ".claude" / "settings.json",
               json.dumps({"permissions": {"allow": ["mcp__linear"]}, "hooks": {"PreToolUse": [other], "Stop": []}}))
-        code, out, err = run([sys.executable, str(installer), "--repo", str(target)], cwd=ROOT)
+        # The installer writes its release record into the Claude Code configuration directory: keep it in the fixture.
+        place = ["--repo", str(target), "--claude-home", str(tmp_path / "claude-home")]
+        code, approved, err = run([sys.executable, str(installer), "--digest-from-manifest",
+                                   str(ROOT / "docs" / "dhf-release-manifest.sha256")], cwd=ROOT)
+        require(code == 0 and len(approved) == 64, f"the pinned release manifest must give the approved digest: {approved} {err}")
+        code, out, err = run([sys.executable, str(installer), *place, "--write"], cwd=ROOT)
+        require(code != 0 and not (target / ".claude" / "hooks").exists(),
+                f"the installer must not write without the approved digest: {out} {err}")
+        code, out, err = run([sys.executable, str(installer), *place], cwd=ROOT)
         require(code == 1 and "GUARD:missing" in out and "SETTINGS:stale" in out,
                 f"the installer must report and change nothing by default: {out} {err}")
         require(not (target / ".claude" / "hooks").exists(), "the installer must not write without --write")
         for _ in range(2):
-            code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--write"], cwd=ROOT)
+            code, out, err = run([sys.executable, str(installer), *place, "--write", "--digest", approved], cwd=ROOT)
             require(code == 0 and "claude code guard installed and current" in out, f"installer --write failed: {out} {err}")
         installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))
         require(installed["permissions"] == {"allow": ["mcp__linear"]} and installed["hooks"]["Stop"] == []
                 and installed["hooks"]["PreToolUse"] == [other, *groups],
-                f"the installer must keep foreign settings and add its two groups exactly once: {installed}")
+                f"the installer must keep foreign settings and add its groups exactly once: {installed}")
         require((target / ".claude" / "hooks" / "dhf_guard.py").read_text(encoding="utf-8") == source,
                 "the installed adapter must equal the source adapter")
-        code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--check"], cwd=ROOT)
+        code, out, err = run([sys.executable, str(installer), *place, "--check"], cwd=ROOT)
         require(code == 0, f"a fresh install must pass --check: {out} {err}")
 
         audit = {"type": "command", "command": "echo audit"}
         shared_group = {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [audit, groups[0]["hooks"][0]]}
         write(target / ".claude" / "settings.json", json.dumps({"hooks": {"PreToolUse": [shared_group, groups[1]]}}))
-        code, out, err = run([sys.executable, str(installer), "--repo", str(target), "--write"], cwd=ROOT)
+        code, out, err = run([sys.executable, str(installer), *place, "--write", "--digest", approved], cwd=ROOT)
         require(code == 0, f"installer --write failed on a shared matcher group: {out} {err}")
         installed = json.loads((target / ".claude" / "settings.json").read_text(encoding="utf-8"))
         require(installed["hooks"]["PreToolUse"] == [{"matcher": shared_group["matcher"], "hooks": [audit]}, *groups],
@@ -2406,6 +2416,8 @@ def test_harness_observer_and_bearing_do_not_import_guard():
         hooks.mkdir()
         shutil.copy2(HARNESS_OBSERVER, hooks / "harness_observer.py")
         shutil.copy2(SESSION_BEARING, hooks / "session_bearing.py")
+        for helper in ("evidence_records.py", "bearing.py"):
+            shutil.copy2(ROOT / "codex" / "hooks" / helper, hooks / helper)
         write(hooks / "harness_guard.py", "raise SystemExit('guard import is forbidden')\n")
 
         env = os.environ.copy()

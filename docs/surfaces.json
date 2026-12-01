@@ -72,23 +72,63 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "dhf/core/state_records.py",
+      "role": "host-neutral records of the owner's declarations: governance profile, phase declaration, and use of a group grant",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/core/evidence_records.py",
+      "role": "host-neutral evidence records: one line for each observed tool call, with limits and rotation",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/core/bearing.py",
+      "role": "host-neutral session bearing: runs the workspace recovery helper in a time budget and keeps a receipt",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/core/install_transaction.py",
+      "role": "host-neutral release transaction for control files: approved digest, lock, backup, restore, readback, record",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "scripts/build_guard_bundle.py",
       "role": "inlines the Guard core into each host adapter and checks the copies are current",
       "audience": ["codex", "human"]
     },
     {
       "path": "dhf/adapters/claude_code/dhf_guard.py",
-      "role": "Claude Code adapter of the Guard: PreToolUse hook installed into a repository's .claude/hooks",
+      "role": "Claude Code adapter of the Guard: PreToolUse hook installed into a repository's .claude/hooks; covers Position, Restrict, Empower, and Contain",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/adapters/claude_code/dhf_observer.py",
+      "role": "Claude Code adapter of Observe: PostToolUse and PostToolUseFailure hook that appends one evidence record for each tool call",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/adapters/claude_code/dhf_bearing.py",
+      "role": "Claude Code adapter of Thread: SessionStart hook that gives a new session the bearing text",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/adapters/claude_code/bin/dhf-task",
+      "role": "Claude Code owner program for profile, phase, and group grants; installed at the user level",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "dhf/adapters/claude_code/install-targets.json",
+      "role": "install targets of the Claude Code adapter: repository hook files and user-level files",
       "audience": ["codex", "human"]
     },
     {
       "path": "scripts/install_claude_code_guard.py",
-      "role": "installs the Claude Code Guard adapter and its two hook registrations into one repository",
+      "role": "installs the Claude Code adapter (repository hooks, hook registrations, and user-level files) as one release transaction",
       "audience": ["codex", "human"]
     },
     {
       "path": "docs/dhf-claude-code-adapter.md",
-      "role": "Claude Code adapter reference: session kinds, tool mapping, protected locations, fault rule, install",
+      "role": "Claude Code adapter reference, byte copy of docs/adapters/claude-code.md of the pinned release: functions covered, limits, install",
       "audience": ["codex", "human"]
     },
     {
@@ -249,6 +289,21 @@
     {
       "path": "codex/hooks/guard_command_rule.py",
       "role": "generated copy of dhf/core/command_rule.py that the Codex Guard loads for governed shell calls",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/state_records.py",
+      "role": "byte copy of dhf/core/state_records.py that task_state.py and codex-task load; not a promotion target, installed by the ordinary sync",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/evidence_records.py",
+      "role": "byte copy of dhf/core/evidence_records.py that harness_observer.py loads; not a promotion target, installed by the ordinary sync",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/bearing.py",
+      "role": "byte copy of dhf/core/bearing.py that session_bearing.py loads; not a promotion target, installed by the ordinary sync",
       "audience": ["runtime", "codex"]
     },
     {
