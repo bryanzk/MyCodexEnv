@@ -3,3 +3,4 @@
 # One skill directory name per line; blank lines and # comments are ignored.
 to-spec
 to-tickets
+socratic-tutor
