@@ -790,6 +790,13 @@ if variant == "nested_links":
                     raise SystemExit("fixture error: %s does not reach %s" % (target, named))
                 cases.append((kind, named, target))
                 cases.append((kind, named, os.path.join(directory, "new-file")))
+                # A hard link to the file a link leads to, and to an ordinary file of the linked directory.
+                member = os.path.join(directory, "member")
+                put(member)
+                for count, original in enumerate((target, member)):
+                    alias = os.path.join(elsewhere, "nested%d" % number, "alias%d-%d" % (depth, count))
+                    os.link(original, alias)
+                    cases.append((kind, original, alias))
                 through = os.path.join(through, "next")
 
 put(os.path.join(project, "plain.txt"))
@@ -830,7 +837,8 @@ def test_guard_protects_every_registered_object_under_every_spelling():
     created), through a symlinked parent, through a symlink followed by "..",
     through a hard link, by a relative path, and with ~ or $HOME. For every
     protected directory it also builds links that lead to directories that
-    hold more links, three levels deep and with a cycle. The file
+    hold more links, three levels deep and with a cycle, and hard links to
+    the files at every level. The file
     system decides whether a spelling reaches the object; the Guard must block
     it. An object added to the registry is covered without a change here.
     """
