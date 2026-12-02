@@ -649,6 +649,36 @@ def test_sync_retired_hooks_check_before_move():
             require(code == 0 and not target.exists() and retry.read_text(encoding="utf-8") == "installed copy\n"
                     and f"Retired hook backed up to" in out,
                     f"a later run must move the hook to its own backup directory: {name}: {err or out}")
+
+    # Two installed retired hooks: a conflict for the second one is found before the first one is moved.
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "codex"
+        stamp_dir = home / "runtime-backups" / "20261201T000000Z" / "retired" / "hooks"
+        for name in names:
+            write(home / "hooks" / name, f"installed {name}\n")
+        write(stamp_dir / names[-1], "earlier backup\n")
+        code, out, err = retire(home, "move")
+        require(code == 1 and "Retired hook backup already exists" in err
+                and all((home / "hooks" / name).is_file() for name in names) and not (stamp_dir / names[0]).exists(),
+                f"move must check every retired hook before it moves one: {err or out}")
+        code, out, err = retire(home, "move", "20261201T000001Z")
+        later = home / "runtime-backups" / "20261201T000001Z" / "retired" / "hooks"
+        require(code == 0 and all((later / name).read_text(encoding="utf-8") == f"installed {name}\n" for name in names)
+                and not any((home / "hooks" / name).exists() for name in names),
+                f"a later run must move every retired hook: {err or out}")
+
+        # A hooks directory that is a link is refused: the move would take a file out of another directory.
+        real = Path(tmp) / "real-hooks"
+        real.mkdir()
+        write(real / names[0], "another directory\n")
+        linked = Path(tmp) / "linked" / "codex"
+        linked.mkdir(parents=True)
+        (linked / "hooks").symlink_to(real)
+        for action in ("check", "move"):
+            code, out, err = retire(linked, action)
+            require(code == 1 and f"Retired hook directory is a link: {linked / 'hooks'}" in err
+                    and (real / names[0]).is_file() and not (linked / "runtime-backups").exists(),
+                    f"{action} must refuse a hooks directory that is a link: {err or out}")
     print("[PASS] sync checks each retired hook before any write and moves it to the backup directory")
 
 

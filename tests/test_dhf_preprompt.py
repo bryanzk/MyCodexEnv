@@ -136,10 +136,14 @@ class Home:
         payload.update(fields)
         return payload
 
-    def run_hook(self, stdin: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
+    def run_hook(self, stdin: str, *, env: dict | None = None) -> subprocess.CompletedProcess:
+        """Run the hook. Output is decoded without newline translation, so a response is compared as bytes."""
+        proc = subprocess.run(
             [sys.executable, str(self.hooks / "dhf_preprompt.py")],
-            input=stdin, env=self.env, cwd=self.tmp, capture_output=True, text=True, check=False,
+            input=stdin.encode("utf-8"), env=env or self.env, cwd=self.tmp, capture_output=True, check=False,
+        )
+        return subprocess.CompletedProcess(
+            proc.args, proc.returncode, proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8")
         )
 
     def hook(self, **fields) -> str:
@@ -385,14 +389,16 @@ class DhfPrepromptTests(unittest.TestCase):
         self.assertIn("phase=none", said)
         # The Guard applies the phase to the file tools only, and the sentences say no more than that.
         self.assertEqual(h.guard(inside, transcript=path, shell=True), "")
-        for sentence in (H.PHASE_NONE, H.PHASE_READ_ONLY, H.UNREADABLE):
-            self.assertIn("write and delete calls of the file tools", sentence)
+        for sentence in (H.PHASE_NONE, H.PHASE_READ_ONLY, H.UNREADABLE, H.POLICY_NO_PHASE):
+            self.assertIn("The Guard blocks write and delete calls of the file tools", sentence)
+            self.assertNotIn("permit", sentence)
         self.assertIn("writes with the file tools", H.PHASE_WRITE)
 
         h.task("declare", "planning", "--reason", "TEST")
         reason, said = both()
         self.assertEqual(reason, "governed_phase_forbids_write")
         self.assertIn(H.PHASE_READ_ONLY.format(phase="planning", reason="SELF_DECLARED"), said)
+        self.assertEqual(h.guard(inside, transcript=path, shell=True), "", "the Guard does not apply the phase to a shell command")
 
         h.task("declare", "development", "--reason", "TEST")
         reason, said = both()
@@ -439,32 +445,40 @@ class DhfPrepromptTests(unittest.TestCase):
         h.task("declare", "development", "--reason", "TEST")
         inside = h.workspace / "a.txt"
         scope = h.home / "runtime" / "harness-scope.json"
-        valid_policy = h.policy.read_text(encoding="utf-8")
-        for file, label in ((h.policy, H.POLICY_FILE), (scope, H.SCOPE_FILE)):
-            expected = text(H.GOVERNED, H.UNREADABLE.format(file=label), H.NO_AUTHORITY)
+        unreadable_policy = text(H.GOVERNED, H.UNREADABLE.format(file=H.POLICY_FILE), H.NO_AUTHORITY)
+        unreadable_scope = text(H.GOVERNED, H.UNREADABLE.format(file=H.SCOPE_FILE), H.NO_AUTHORITY)
+        no_phase = text(H.GOVERNED, H.POLICY_NO_PHASE, H.NO_AUTHORITY)
+        # file, content (None: the file is absent), the Guard's reason for a file-tool write, the hook's text
+        cases = (
+            (h.policy, None, "guard_fault", unreadable_policy),
+            (h.policy, "{not json", "guard_fault", unreadable_policy),
+            (h.policy, "[]", "guard_fault", unreadable_policy),
+            (h.policy, "null", "guard_fault", unreadable_policy),
+            (h.policy, json.dumps({"phases": ["development"]}), "governed_write_without_phase", no_phase),
+            (h.policy, json.dumps({"version": 1}), "governed_write_without_phase", no_phase),
+            (h.policy, json.dumps({"phases": {}}), "governed_write_without_phase", no_phase),
+            (scope, "{not json", "guard_fault", unreadable_scope),
+            (scope, "[]", "guard_fault", unreadable_scope),
+            (scope, "null", "guard_fault", unreadable_scope),
+            (scope, json.dumps({"extra_write_roots": 5}), "guard_fault", unreadable_scope),
+            (scope, '{"extra_write_roots": ["/tmp/\\ud800"]}', "guard_fault", unreadable_scope),
+        )
+        for file, content, guard_reason, expected in cases:
             valid = file.read_text(encoding="utf-8")
-            cases = [("not JSON", "{not json"), ("an array", "[]"), ("null", "null")]
-            if file is h.policy:
-                cases += [("missing", None), ("phases is a list", json.dumps({"phases": ["development"]}))]
-            else:
-                cases += [("roots is a number", json.dumps({"extra_write_roots": 5}))]
-            for name, content in cases:
-                with self.subTest(file=label, content=name):
-                    if content is None:
-                        file.unlink()
-                    else:
-                        file.write_text(content, encoding="utf-8")
-                    self.assertEqual(h.hook(), expected)
-                    self.assertTrue(h.guard(inside), "the Guard must block the file-tool write in this state")
+            with self.subTest(file=file.name, content=content):
+                if content is None:
+                    file.unlink()
+                else:
+                    file.write_text(content, encoding="utf-8")
+                self.assertEqual(h.hook(), expected)
+                self.assertEqual(h.guard(inside), guard_reason)
+                # The sentences speak of the file tools: in these states the Guard lets a shell write through.
+                self.assertEqual(h.guard(inside, shell=True), "")
             file.write_text(valid, encoding="utf-8")
-            self.assertIn("phase=development", h.hook())
-            self.assertEqual(h.guard(inside), "")
+        self.assertIn("phase=development", h.hook())
+        self.assertEqual(h.guard(inside), "")
 
-        # Two states the Guard can use, so the hook does not call them unreadable.
-        h.policy.write_text(json.dumps({"version": 1}), encoding="utf-8")
-        self.assertEqual(h.guard(inside), "governed_write_without_phase")
-        self.assertIn("phase=none", h.hook())
-        h.policy.write_text(valid_policy, encoding="utf-8")
+        # An absent scope file adds no root; it is not an unreadable file.
         scope.unlink()
         self.assertEqual(h.guard(inside), "")
         self.assertIn("phase=development", h.hook())
@@ -509,6 +523,41 @@ class DhfPrepromptTests(unittest.TestCase):
             encoding="utf-8",
         )
         assert_continue_only(h.run_hook(json.dumps(h.payload())), "state_read_failed")
+
+    def test_a_closed_output_does_not_make_the_hook_fail(self):
+        h = self.h
+        hook = [sys.executable, str(h.hooks / "dhf_preprompt.py")]
+        for stdin, closed in ((json.dumps(h.payload()), "stdout"), ("{", "stderr"), ("{", "stdout")):
+            with self.subTest(stdin=stdin, closed=closed):
+                read_end, write_end = os.pipe()
+                os.close(read_end)
+                try:
+                    proc = subprocess.run(
+                        hook, input=stdin.encode("utf-8"), env=h.env, cwd=h.tmp, check=False,
+                        **{closed: write_end, "stderr" if closed == "stdout" else "stdout": subprocess.PIPE},
+                    )
+                finally:
+                    os.close(write_end)
+                self.assertEqual(proc.returncode, 0)
+                other = proc.stderr if closed == "stdout" else proc.stdout
+                self.assertNotIn(b"Traceback", other)
+                self.assertNotIn(b"BrokenPipe", other)
+
+    def test_the_hook_writes_no_bytecode_cache_of_a_module_it_imports(self):
+        """Without PYTHONDONTWRITEBYTECODE, as the registered command runs it."""
+        h = self.h
+
+        def cached(command: list[str]) -> list[str]:
+            prefix = Path(tempfile.mkdtemp(dir=h.tmp))
+            env = {key: value for key, value in h.env.items() if key != "PYTHONDONTWRITEBYTECODE"}
+            env["PYTHONPYCACHEPREFIX"] = str(prefix)
+            proc = subprocess.run(command, input=json.dumps(h.payload()).encode(), env=env, cwd=h.tmp, capture_output=True, check=False)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return sorted(path.name for path in prefix.rglob("*.pyc") if "json" in path.parts)
+
+        self.assertTrue(cached([sys.executable, "-c", "import json"]), "control: a plain import of json writes a cache here")
+        h.task("profile", "governed", "--reason", "TEST")
+        self.assertEqual(cached([sys.executable, str(h.hooks / "dhf_preprompt.py")]), [])
 
     # 9 -----------------------------------------------------------------
     def test_the_hook_writes_nothing_and_does_not_load_the_guard(self):

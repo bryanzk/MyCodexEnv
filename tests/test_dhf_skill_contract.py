@@ -371,8 +371,8 @@ class DhfSkillContractTests(unittest.TestCase):
         for term in ("canonical", "light", "standard", "governed", "four Result Invariants"):
             self.assertIn(term, role)
         hook_role = by_path["codex/hooks/dhf_preprompt.py"]["role"]
-        for term in ("selects", "prompt text"):
-            self.assertIn(term, hook_role, "the hook's role must say that it selects no profile and reads no prompt text")
+        for term in ("not the prompt text", "adds nothing in the light profile", "selects no profile", "blocks nothing"):
+            self.assertIn(term, hook_role, "the hook's role must say what the hook does not do")
         self.assertNotIn("default standard", SURFACES.read_text(encoding="utf-8"))
 
     def test_public_flow_pages_limit_helpers_to_governed_signals_and_keep_the_skip_edge(self):
@@ -405,7 +405,15 @@ class DhfSkillContractTests(unittest.TestCase):
                 self.assertTrue("不要求" in normalized or "does not require" in normalized)
                 self.assertEqual([term for term in stale if term in normalized], [])
                 if "flowchart TD" in normalized:
-                    self.assertRegex(normalized, r'ProfileDecision\s+--\s+"(?:light|light / standard|light/standard)')
+                    governed = re.search(r'ProfileDecision\s+--\s+"governed[^"]*"\s+-->\s+((?:\w+\s+-->\s+)+\w+)', normalized)
+                    light = re.search(r'ProfileDecision\s+--\s+"light[^"]*"\s+-->\s+(\w+)', normalized)
+                    self.assertTrue(governed and light, "the flow needs a governed edge and a light edge from ProfileDecision")
+                    chain = re.split(r"\s+-->\s+", governed.group(1))
+                    self.assertGreaterEqual(len(chain), 3, "the governed edge passes through recovery and the environment probe")
+                    self.assertEqual(
+                        light.group(1), chain[-1],
+                        "the light/standard edge must skip recovery and the environment probe and join where the governed edge ends",
+                    )
 
 
 class StateLogHistoryTests(unittest.TestCase):

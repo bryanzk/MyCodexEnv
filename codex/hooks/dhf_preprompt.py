@@ -82,15 +82,15 @@ GOVERNED_RECORD_UNREADABLE = (
 PHASE_NONE = (
     "phase=none (session: {session}; declaration: {declaration}). "
     "The Guard blocks write and delete calls of the file tools. "
-    "The owner declares a phase with codex-task declare development --reason <CODE>, "
-    "or opens a new session whose first line is 任务模式: development."
+    "The owner declares a phase with codex-task declare <phase> --reason <CODE>, "
+    "or opens a new session whose first line is 任务模式: <phase>."
 )
 PHASE_WRITE = (
     "phase={phase} ({reason}). The phase condition for writes with the file tools is met. "
     "The Guard still decides each call by its target."
 )
 PHASE_READ_ONLY = (
-    "phase={phase} ({reason}). This phase does not permit writes. "
+    "phase={phase} ({reason}). The policy of this phase does not allow repository writes. "
     "The Guard blocks write and delete calls of the file tools."
 )
 PHASE_NAME_REJECTED = (
@@ -99,6 +99,10 @@ PHASE_NAME_REJECTED = (
 )
 UNREADABLE = (
     "{file} cannot be read. "
+    "The Guard blocks write and delete calls of the file tools until the owner repairs it."
+)
+POLICY_NO_PHASE = (
+    "runtime/tool-policy.json names no phase, so no phase can be declared. "
     "The Guard blocks write and delete calls of the file tools until the owner repairs it."
 )
 POLICY_FILE = "runtime/tool-policy.json"
@@ -165,17 +169,15 @@ def _join(sentences: list[str], gate: str) -> str:
 
 
 def _read_policy(home: str):
-    """The phase policy, or None when the Guard cannot use it. The Guard fails closed in that case.
+    """The content of the phase policy file. Raises OSError or ValueError when it cannot be read.
 
-    A policy without `phases` is usable: the Guard reads it as a policy with no phase.
+    The Guard fails closed when the file cannot be read. Content that names no
+    phase is not that case: the Guard reads it and resolves no phase.
     """
-    try:
-        with open(os.path.join(home, *POLICY_FILE.split("/")), encoding="utf-8") as handle:
-            policy = json.load(handle)
-    except (OSError, ValueError):
-        return None
-    if not isinstance(policy, dict) or not isinstance(policy.get("phases", {}), dict):
-        return None
+    with open(os.path.join(home, *POLICY_FILE.split("/")), encoding="utf-8") as handle:
+        policy = json.load(handle)
+    if not isinstance(policy, dict):
+        raise ValueError("the policy is not an object")
     return policy
 
 
@@ -191,8 +193,10 @@ def _scope_readable(home: str) -> bool:
     if not isinstance(scope, dict):
         return False
     try:
-        iter(scope.get("extra_write_roots", []))
-    except TypeError:
+        for root in scope.get("extra_write_roots", []):
+            if isinstance(root, str):
+                os.fsencode(root)  # the Guard resolves each root as a path
+    except (TypeError, ValueError):
         return False
     return True
 
@@ -206,11 +210,14 @@ def build_context(fields: dict, home: str, task_state) -> str:
         return ""
     head = GOVERNED_RECORD_UNREADABLE if profile_reason == "PROFILE_INVALID" else GOVERNED
 
-    policy = _read_policy(home)
-    if policy is None:
+    try:
+        policy = _read_policy(home)
+    except (OSError, ValueError):
         return _join([head, UNREADABLE.format(file=POLICY_FILE), NO_AUTHORITY], "")
     if not _scope_readable(home):
         return _join([head, UNREADABLE.format(file=SCOPE_FILE), NO_AUTHORITY], "")
+    if not isinstance(policy.get("phases"), dict) or not policy["phases"]:
+        return _join([head, POLICY_NO_PHASE, NO_AUTHORITY], "")
 
     # Same order as the Guard: the session's first-line declaration, then the record.
     phase, session_reason = task_state.resolve_declared_phase(fields, policy)
@@ -227,7 +234,7 @@ def build_context(fields: dict, home: str, task_state) -> str:
     if not _printable_phase(phase):
         return _join([head, PHASE_NAME_REJECTED, *tail, NO_AUTHORITY], "")
 
-    rules = policy.get("phases", {}).get(phase)
+    rules = policy["phases"].get(phase)
     reason = _reason(session_reason if declaration_reason is None else declaration_reason)
     write = bool(isinstance(rules, dict) and rules.get("allow_repo_write"))
     sentence = (PHASE_WRITE if write else PHASE_READ_ONLY).format(phase=phase, reason=reason)
@@ -235,12 +242,24 @@ def build_context(fields: dict, home: str, task_state) -> str:
     return _join([head, sentence, *tail, NO_AUTHORITY], gate)
 
 
+def _emit(stream, text: str) -> None:
+    """Write and flush. When the host closed the stream, drop the text: this hook must still exit 0."""
+    try:
+        stream.write(text)
+        stream.flush()
+    except Exception:
+        try:
+            # Point the descriptor at the null device, so that the flush at exit does not fail either.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+        except Exception:
+            pass
+
+
 def respond(context: str) -> None:
     response: dict = {"continue": True}
     if context:
         response["hookSpecificOutput"] = {"hookEventName": "UserPromptSubmit", "additionalContext": context}
-    json.dump(response, sys.stdout, ensure_ascii=False)
-    sys.stdout.write("\n")
+    _emit(sys.stdout, json.dumps(response, ensure_ascii=False) + "\n")
 
 
 def run() -> str:
@@ -276,14 +295,11 @@ def main() -> int:
         context = run()
     except RuntimeError as exc:
         context = ""
-        sys.stderr.write(f"diagnostic={exc}\n")
+        _emit(sys.stderr, f"diagnostic={exc}\n")
     except Exception:
         context = ""
-        sys.stderr.write("diagnostic=unexpected_error\n")
-    try:
-        respond(context)
-    except Exception:
-        pass  # the host closed the output; nothing can be said
+        _emit(sys.stderr, "diagnostic=unexpected_error\n")
+    respond(context)
     return 0
 
 

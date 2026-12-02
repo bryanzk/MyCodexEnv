@@ -1061,6 +1061,9 @@ RETIRED_HOOKS=(model_router.py shipq_dhf_preprompt.py)
 # the rest.
 retire_hooks() {
   local action="${1:-check}" name target backup ancestor
+  if [[ "${action}" == "move" ]]; then
+    retire_hooks check
+  fi
   for name in "${RETIRED_HOOKS[@]}"; do
     target="${CODEX_HOME}/hooks/${name}"
     backup="${RUNTIME_BACKUP_DIR%/}/retired/hooks/${name}"
@@ -1069,6 +1072,10 @@ retire_hooks() {
     fi
     if [[ ! -f "${target}" || -L "${target}" ]]; then
       echo "Retired hook target is not a regular file: ${target}" >&2
+      exit 1
+    fi
+    if [[ -L "${CODEX_HOME}/hooks" ]]; then
+      echo "Retired hook directory is a link: ${CODEX_HOME}/hooks" >&2
       exit 1
     fi
     for ancestor in "${CODEX_HOME}/runtime-backups" "${RUNTIME_BACKUP_DIR%/}" \
