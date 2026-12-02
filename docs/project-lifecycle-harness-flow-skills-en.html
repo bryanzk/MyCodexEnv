@@ -511,7 +511,7 @@
 flowchart TD
   Start(["User task enters<br/>DHF"])
   AGENTS["Read AGENTS.md<br/>README and docs/repo-index.md"]
-  ProfileDecision{"Does the selected profile require governed recovery?"}
+  ProfileDecision{"Does the owner's profile require governed recovery?"}
   Recover["Governed matching signal only<br/>harness_recover.py --json"]
   Env["Governed matching signal only<br/>harness_env_probe.py --json"]
   NeedsReq{"Are goal, scope,<br/>and acceptance clear?"}
@@ -584,7 +584,7 @@ flowchart TD
                 <td class="phase">Start / recover</td>
                 <td><span class="badge primary">delivery-harness-framework</span></td>
                 <td><code>scripts/harness_recover.py --json</code><br><code>scripts/harness_env_probe.py --json</code></td>
-                <td>Only governed recovery, handoff, ownership, private-data, remote, destructive, malformed, or retained-profile escalation signals; light runs none of these helpers.</td>
+                <td>Only governed recovery, handoff, ownership, private-data, remote, destructive, or unreadable-profile-record escalation signals; light runs none of these helpers.</td>
               </tr>
               <tr>
                 <td class="phase">Requirements</td>
@@ -644,7 +644,7 @@ flowchart TD
         <div class="grid">
           <div class="card accent-recover">
             <b>1. Runtime facts outrank memory</b>
-            <small>Select the profile first; run recovery and env probe only for a matching governed escalation signal. Chat history remains a hint.</small>
+            <small>Read the owner's profile first; run recovery and env probe only for a matching governed escalation signal. Chat history remains a hint.</small>
           </div>
           <div class="card accent-decide">
             <b>2. Requirements gate before planning</b>

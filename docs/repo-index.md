@@ -11,38 +11,25 @@
 - Keep generic Codex runtime rules, skills, hooks, workflow files, and verification scripts under source control.
 - Provide a small source-of-truth index for Codex sessions before reading larger docs.
 
-## DHF Source-Stage Contract Mirror
+## DHF Contract Mirror
 
 Canonical profile and Result Invariant semantics live in
-`codex/skills/delivery-harness-framework/SKILL.md`; routing and rollout-switch
-behavior live in `codex/hooks/dhf_preprompt.py`.
+`codex/skills/delivery-harness-framework/SKILL.md`. The prompt hook
+`codex/hooks/dhf_preprompt.py` states the profile and the phase; it selects
+neither.
 
-- Governance profiles are `light`, `standard`, and `governed`.
-- Generic injection requires explicit generic activation; an ordinary
-  non-project prompt stays continue-only. opt-out is evaluated before every
-  route, and a ShipQ cwd uses ShipQ adapter lazy delegation. The adapter emits
-  a short conditional pointer instead of loading the full DHF skill: ordinary
-  questions, wording edits, and read-only instruction audits stay task-scoped;
-  all other work follows ShipQ `AGENTS.md` → `Read First` for the applicable
-  lifecycle, policy, state, and DHF gates before action. ShipQ `AGENTS.md` owns
-  verification selection; its final Harness already includes full pytest.
+- Governance profiles are `light`, `standard`, and `governed`. Only the owner
+  sets a profile, per workspace, with `codex-task profile`. A word in a prompt
+  does not change it.
+- The prompt hook reads the owner's profile record and phase declaration, the
+  same records that the Guard reads, and adds fixed sentences that say what
+  they are. It does not read the text of the prompt. It adds nothing in the
+  `light` profile. It blocks nothing: the Guard decides each call.
+- The owner keeps the prompt hook turned off on the reference machine
+  (`docs/dhf-conformance.json`, `prompt-dispatcher`).
 - Every completion preserves exactly `result`, `scope_and_constraints`,
   `verification_receipt`, and `remaining_risk_or_next_action`; profile-specific
   ceremony is conditional rather than repeated by default.
-- The source simplified route uses the exact enabled value
-  `DHF_PREPROMPT_SIMPLIFIED_PROFILES=1`; the repo-source default is `simplified`
-  after the second final-fix gate. Values `0`, `false`, `off`,
-  and `legacy` explicitly roll back. Runtime state is evidence-dependent: the
-  live boundary accepts either a source-stage unsynced state or an exact
-  promoted state and rejects drift. `source_stage_unsynced` proves source
-  acceptance without runtime activation; `runtime_promoted` is required before
-  claiming managed runtime activation.
-- The source-stage acceptance lane uses
-  `scripts/validate_dhf_simplification_corpus.py`,
-  `scripts/dhf_simplification_evidence.py`, and
-  `scripts/run_dhf_simplification_pair.py`; these validate independent producer
-  bindings, frozen identities, parity/efficiency, and the read-only runtime
-  boundary without synchronizing runtime.
 
 ## Read First
 - `AGENTS.md`: repo-local navigation and verification expectations.
@@ -62,7 +49,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `docs/dhf-protect-seven-components-cn.html`: Chinese PROTECT map for the seven WAL-protected runtime promotion targets.
 - `docs/dhf-protect-seven-components-en.html`: English PROTECT map for the seven WAL-protected runtime promotion targets.
 - `docs/delivery-harness-framework-manual-cn.md`: Chinese PM-facing Delivery Harness Framework manual draft.
-- `docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`: Chinese product guide for simplified DHF behavior, activation, daily usage, verification, and rollback.
+- `docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`: Chinese guide to the three profiles, who sets them, and what the prompt hook says.
 - `docs/dhf-workflow-skills-cn.html`: Chinese DHF workflow skill inventory with GitHub source links.
 - `docs/dhf-workflow-skills-en.html`: English DHF workflow skill inventory with GitHub source links.
 - `docs/dhf-for-product-and-field-en.html`: English diagram-first DHF overview for product managers and field engineers.
@@ -160,8 +147,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `codex/hooks/evidence_records.py`: byte copy of dhf/core/evidence_records.py that harness_observer.py loads; not a promotion target, installed by the ordinary sync.
 - `codex/hooks/bearing.py`: byte copy of dhf/core/bearing.py that session_bearing.py loads; not a promotion target, installed by the ordinary sync.
 - `codex/hooks/harness_observer.py`: PostToolUse evidence observer hook.
-- `codex/hooks/dhf_preprompt.py`: generic `UserPromptSubmit` DHF dispatcher; malformed or missing-cwd payloads continue, opt-out wins first, non-ShipQ prompts need explicit generic activation, and ShipQ cwd delegates lazily to the adapter.
-- `codex/hooks/shipq_dhf_preprompt.py`: ShipQ-only DHF preprompt adapter, never registered globally and loaded only by the generic dispatcher for ShipQ cwd.
+- `codex/hooks/dhf_preprompt.py`: `UserPromptSubmit` hook that states the profile and phase the owner set, in fixed sentences. It reads the owner's records and not the prompt text, adds nothing in the `light` profile, selects no profile, and blocks nothing.
 - `scripts/harness_evidence.py`: evidence validation, kind inference, append helper, and decision-only compaction transition field validation.
 - `scripts/plan_governor.py`: local plan scope, finding, receipt, and shadow evidence CLI.
 - `scripts/harness_feedback.py`: conversion-health helper for local evidence reports and recovery.
@@ -182,9 +168,6 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - `scripts/check_dhf_consumer_compatibility.py`: read-only DHF consumer compatibility and helper drift checker.
 - `scripts/compare_dhf_core_snapshot.py`: read-only comparator of the pinned DHF release (`docs/dhf-release-manifest.sha256`) and the copies in this repository; `--source` also compares a checkout of the source repository.
 - `scripts/validate_dhf_packet.py`: standard-library DHF packet validator with field-path errors and fail-close schema handling.
-- `scripts/validate_dhf_simplification_corpus.py`: bounded DHF corpus, independent producer catalog, and derived acceptance-gate validator.
-- `scripts/dhf_simplification_evidence.py`: read-only Base/promotion identity and managed-runtime boundary evidence producer; it never syncs runtime.
-- `scripts/run_dhf_simplification_pair.py`: deterministic frozen-identity DHF parity and efficiency runner.
 - `docs/dhf-consumer-compatibility.json`: machine-readable DHF consumer compatibility matrix for MyCodexEnv, ShipQ, and future consumers.
 - `docs/dhf-core-pin.json`: the release of `bryanzk/delivery-harness-framework` this repository takes the DHF core from (tag, Git revision) and the files copied from it. A pinned file is a byte copy: change it in the source repository, release, then bump the pin.
 - `docs/dhf-release-manifest.sha256`: the sha256 manifest of the pinned DHF release, a copy of the release asset.
@@ -254,7 +237,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 
 ## Related Documentation
 - `README.md`: top-level quick start and Harness Runtime overview.
-- `docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`: business-facing guide to the simplified DHF profiles, activation, daily usage, verification, and rollback.
+- `docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`: guide to the three profiles, who sets them, and what the prompt hook says.
 - `codex/skills/grilling/`: vendored grilling skill, context format, ADR format, and upstream MIT license.
 - `docs/HARNESS_RUNTIME.md`: lifecycle, evidence, checkpoint, permission, and subagent contracts.
 - `docs/MODEL_ROUTER_EVAL_MATRIX.md`: retired historical positive/negative and progressive-switching evals preserved as evidence.
@@ -328,7 +311,7 @@ behavior live in `codex/hooks/dhf_preprompt.py`.
 - Permissions: `codex/runtime/tool-policy.json` and guard hooks.
 - Hooks: `[[hooks.*]]` in `codex/config.template.toml` and `codex/hooks/*`.
 - Task-scoped phase: `codex/hooks/task_state.py` reads owner transcript markers and workspace-keyed TTL state without writing; `codex/bin/codex-task` is the only declare/revoke writer. Git workspaces require the same repo root; non-Git workspaces require the same canonical cwd. Host wrapper blocks are skipped only when well formed.
-- DHF Prompt Dispatch: global `UserPromptSubmit` registers `dhf_preprompt.py`; `shipq_dhf_preprompt.py` remains a lazy project adapter and ordinary non-ShipQ prompts do not receive `additionalContext`.
+- DHF Prompt Hook: global `UserPromptSubmit` registers `dhf_preprompt.py`. It states the owner's profile and phase and loads no project adapter; the `light` profile receives no `additionalContext`.
 - Observability: `scripts/harness_evidence.py`, `scripts/harness_feedback.py`, `scripts/harness_report.py`, split evidence schemas, and local evidence files. Decision evidence is promoted into state and handoff summaries; routine gate receipts remain available for audit without burying recovery signals.
 - Tool Router: lifecycle stage policy in `tool-policy.json`.
 - Model Selection: `codex/config.template.toml` owns the primary default; `codex/agents/*.toml` owns verified role-specific reasoning settings. Sync backs up and removes a stale retired router from runtime.

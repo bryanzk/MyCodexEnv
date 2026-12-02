@@ -3,9 +3,7 @@
 
 These tests read `codex/skills/delivery-harness-framework/` and the helper
 scripts it names. They do not load the prompt hook and do not read the
-simplification corpus, so they stay when those are retired (SHI-689). Until
-then `tests/test_dhf_simplification.py` holds the same checks under the names
-its acceptance trace binds.
+simplification corpus, which was retired (SHI-689).
 """
 from __future__ import annotations
 
@@ -49,6 +47,52 @@ HELPER_CLIS = [
     ROOT / "scripts" / "harness_agent_team.py",
     ROOT / "scripts" / "harness_checkpoint.py",
 ]
+SURFACES = ROOT / "docs" / "surfaces.json"
+PRODUCT_GUIDE = ROOT / "docs" / "DHF_SIMPLIFICATION_PRODUCT_GUIDE.md"
+PUBLIC_ROUTING_PREFIXES = (
+    "docs/delivery-harness-beginner-guide-",
+    "docs/project-lifecycle-harness-flow-",
+)
+# The Governed Escalation Contract of SKILL.md: signal -> (mandatory helpers, additional output fields).
+# The table and this record change together. A row that loses a helper or a field fails here.
+GOVERNED_ESCALATION = {
+    "resume_or_handoff": (
+        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"phase", "ownership", "freshness_state"},
+    ),
+    "unknown_or_overlapping_worktree_ownership": ({"harness_recover.py", "harness_checkpoint.py"}, {"ownership"}),
+    "external_capture_or_private_data": (
+        {"harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"data_boundary"},
+    ),
+    "remote_or_deployment_action": (
+        {"harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"authorization_state", "rollback"},
+    ),
+    "multiple_agents_or_overlapping_write_sets": ({"harness_agent_team.py", "harness_checkpoint.py"}, {"agent_write_sets"}),
+    "durable_architecture_source_conflict": (
+        {"harness_recover.py", "harness_requirements.py", "harness_checkpoint.py"},
+        {"source_conflict", "decision_state"},
+    ),
+    "destructive_or_irreversible_action": (
+        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"authorization_state", "rollback"},
+    ),
+    "profile_record_unreadable": (
+        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"profile_state", "freshness_state"},
+    ),
+}
+# Sentences that claim more than the evidence: that DHF runs on every task, or that this machine runs a given build.
+STALE_STATEMENTS = (
+    "Use first for complex or resumed work",
+    "after a meaningful validated slice",
+    "after validation passes for a meaningful implementation slice",
+    "candidate is ready for runtime promotion",
+    "Runtime promotion is authorized",
+    "managed runtime is promoted",
+)
+HOOK_OFF_STATEMENT = "The owner keeps the prompt hook turned off on the reference machine"
 NORMATIVE_MIRRORS = [
     ROOT / "README.md",
     ROOT / "docs" / "HARNESS_RUNTIME.md",
@@ -266,6 +310,7 @@ class DhfSkillContractTests(unittest.TestCase):
         self.assertTrue(rows, "the Governed Escalation Contract table has no signal rows")
         signals = [cells[0].strip("`") for cells in rows]
         self.assertEqual(len(signals), len(set(signals)), "an escalation signal has two rows")
+        self.assertEqual(set(signals), set(GOVERNED_ESCALATION))
         helper_names = {path.name for path in HELPER_CLIS}
         for cells in rows:
             with self.subTest(signal=cells[0]):
@@ -277,6 +322,11 @@ class DhfSkillContractTests(unittest.TestCase):
                 fields = set(re.findall(r"`([^`]+)`", cells[2]))
                 self.assertTrue(fields, "a governed signal must add an output field")
                 self.assertFalse(fields & set(RESULT_INVARIANTS), "the four result invariants are not additional fields")
+                signal = cells[0].strip("`")
+                self.assertEqual(
+                    (helpers, fields), GOVERNED_ESCALATION.get(signal),
+                    "the row and GOVERNED_ESCALATION in this file must change together",
+                )
                 self.assertIn("Checkpoint Gate", cells[3])
                 for gate in (gate.strip() for gate in cells[3].split(",")):
                     self.assertTrue(
@@ -298,9 +348,85 @@ class DhfSkillContractTests(unittest.TestCase):
         drifted = text.replace(f"`{RESULT_INVARIANTS[0]}`", "`drifted_result`")
         self.assertEqual(missing(drifted), [f"`{RESULT_INVARIANTS[0]}`"])
 
+    def test_mirrors_and_guide_do_not_claim_that_the_hook_runs_on_this_machine(self):
+        for mirror in NORMATIVE_MIRRORS:
+            normalized = " ".join(mirror.read_text(encoding="utf-8").split())
+            with self.subTest(mirror=str(mirror.relative_to(ROOT))):
+                self.assertIn(
+                    HOOK_OFF_STATEMENT, normalized,
+                    "a mirror that describes the prompt hook must say that it is off on the reference machine",
+                )
+                for statement in STALE_STATEMENTS:
+                    self.assertNotIn(statement, normalized)
+        guide = " ".join(PRODUCT_GUIDE.read_text(encoding="utf-8").split())
+        for term in ("「仓库里有这份代码」不等于「你的机器上在运行」", "在参考机器上，owner 把它关着", "harness_status.py status --runtime"):
+            self.assertIn(term, guide)
+        for statement in ("当前机器的受管 Codex runtime 已完成推广", "不需要再次运行全量同步"):
+            self.assertNotIn(statement, guide)
+
+    def test_surfaces_manifest_names_the_skill_as_the_canonical_contract(self):
+        manifest = json.loads(SURFACES.read_text(encoding="utf-8"))
+        by_path = {surface["path"]: surface for surface in manifest["surfaces"]}
+        role = by_path["codex/skills/delivery-harness-framework"]["role"]
+        for term in ("canonical", "light", "standard", "governed", "four Result Invariants"):
+            self.assertIn(term, role)
+        hook_role = by_path["codex/hooks/dhf_preprompt.py"]["role"]
+        for term in ("not the prompt text", "adds nothing in the light profile", "selects no profile", "blocks nothing"):
+            self.assertIn(term, hook_role, "the hook's role must say what the hook does not do")
+        self.assertNotIn("default standard", SURFACES.read_text(encoding="utf-8"))
+
+    def test_public_flow_pages_limit_helpers_to_governed_signals_and_keep_the_skip_edge(self):
+        manifest = json.loads(SURFACES.read_text(encoding="utf-8"))
+        pages = [
+            ROOT / surface["path"]
+            for surface in manifest["surfaces"]
+            if surface["path"].endswith(".html") and surface["path"].startswith(PUBLIC_ROUTING_PREFIXES)
+        ]
+        self.assertTrue(pages, "surfaces.json registers no beginner-guide or lifecycle-flow page")
+        required = (
+            "<code>governed</code>", "matching escalation signal", "<code>light</code>",
+            "harness_recover.py", "harness_env_probe.py", "harness_checkpoint.py",
+        )
+        stale = (
+            "任何复杂任务、恢复会话、dirty 工作树、跨阶段交接或含糊请求",
+            "任何复杂任务、恢复中的会话、脏工作区、跨阶段交接，或目标不清的请求",
+            "有意义的工作切片结束时",
+            "Any complex task, resumed session, dirty worktree, cross-stage handoff, or ambiguous request",
+            "At the end of meaningful work slices",
+            "重大实现切片验证后",
+            # Only the owner sets the profile (docs/dhf-spec.md, section 9).
+            "selects a governance profile", "选择治理 profile", "Select the profile first", "先选 profile",
+            "retained-profile",
+        )
+        for page in pages:
+            normalized = " ".join(page.read_text(encoding="utf-8").split())
+            with self.subTest(page=str(page.relative_to(ROOT))):
+                self.assertEqual([term for term in required if term not in normalized], [])
+                self.assertTrue("不要求" in normalized or "does not require" in normalized)
+                self.assertEqual([term for term in stale if term in normalized], [])
+                if "flowchart TD" in normalized:
+                    governed = re.search(r'ProfileDecision\s+--\s+"governed[^"]*"\s+-->\s+((?:\w+\s+-->\s+)+\w+)', normalized)
+                    light = re.search(r'ProfileDecision\s+--\s+"light[^"]*"\s+-->\s+(\w+)', normalized)
+                    self.assertTrue(governed and light, "the flow needs a governed edge and a light edge from ProfileDecision")
+                    chain = re.split(r"\s+-->\s+", governed.group(1))
+                    self.assertGreaterEqual(len(chain), 3, "the governed edge passes through recovery and the environment probe")
+                    self.assertEqual(
+                        light.group(1), chain[-1],
+                        "the light/standard edge must skip recovery and the environment probe and join where the governed edge ends",
+                    )
+                    for node in chain[:-1]:
+                        self.assertEqual(
+                            len(re.findall(r"-->\s+" + re.escape(node) + r"\b", normalized)), 1,
+                            f"only the governed edge may lead to {node}",
+                        )
+
 
 class StateLogHistoryTests(unittest.TestCase):
-    """Entries of 2026-07 and 2026-08 in the State Log agree with their own records."""
+    """Entries of 2026-07 and 2026-08 in the State Log agree with their own records.
+
+    The recorded command names scripts and a corpus that were retired later
+    (SHI-689). It is a record of what ran then, so it is compared as text.
+    """
 
     def test_state_log_history_keeps_checkpoint_metadata_with_its_owner_entry(self):
         state = harness_state_log_text()

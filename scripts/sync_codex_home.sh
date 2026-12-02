@@ -1047,19 +1047,57 @@ unlock_runtime_files
 # gstack was retired on 2026-11-27 (SHI-637). Sync no longer classifies an
 # external gstack or manages links to it; runtime gstack copies are left in place.
 RUNTIME_BACKUP_DIR="${CODEX_HOME}/runtime-backups/$(date -u +%Y%m%dT%H%M%SZ)/"
-RETIRED_HOOK_TARGET="${CODEX_HOME}/hooks/model_router.py"
-RETIRED_HOOK_BACKUP="${RUNTIME_BACKUP_DIR}/retired/hooks/model_router.py"
+# Hook files that this repository no longer has. Sync moves an installed copy
+# to the backup directory; it does not delete it. To retire a hook file, add its
+# name here and add the paired source_absent and runtime_absent checks to
+# scripts/verify_codex_env.sh.
+RETIRED_HOOKS=(model_router.py shipq_dhf_preprompt.py)
 
-if [[ -e "${RETIRED_HOOK_TARGET}" || -L "${RETIRED_HOOK_TARGET}" ]]; then
-  if [[ ! -f "${RETIRED_HOOK_TARGET}" || -L "${RETIRED_HOOK_TARGET}" ]]; then
-    echo "Retired hook target is not a regular file: ${RETIRED_HOOK_TARGET}" >&2
-    exit 1
+# Fail before any write when a retired hook cannot be moved. With "move" as the
+# first argument, also move each installed copy to the backup directory.
+# Each directory on the way to the backup must be absent or a real directory, so
+# that the move cannot follow a link out of the backup directory. When a move
+# fails, a hook that was moved before it stays in the backup; the next run moves
+# the rest.
+retire_hooks() {
+  local action="${1:-check}" name target backup ancestor
+  if [[ "${action}" == "move" ]]; then
+    retire_hooks check
   fi
-  if [[ -e "${RETIRED_HOOK_BACKUP}" || -L "${RETIRED_HOOK_BACKUP}" ]]; then
-    echo "Retired hook backup already exists: ${RETIRED_HOOK_BACKUP}" >&2
-    exit 1
-  fi
-fi
+  for name in "${RETIRED_HOOKS[@]}"; do
+    target="${CODEX_HOME}/hooks/${name}"
+    backup="${RUNTIME_BACKUP_DIR%/}/retired/hooks/${name}"
+    if [[ ! -e "${target}" && ! -L "${target}" ]]; then
+      continue
+    fi
+    if [[ ! -f "${target}" || -L "${target}" ]]; then
+      echo "Retired hook target is not a regular file: ${target}" >&2
+      exit 1
+    fi
+    if [[ -L "${CODEX_HOME}/hooks" ]]; then
+      echo "Retired hook directory is a link: ${CODEX_HOME}/hooks" >&2
+      exit 1
+    fi
+    for ancestor in "${CODEX_HOME}/runtime-backups" "${RUNTIME_BACKUP_DIR%/}" \
+      "${RUNTIME_BACKUP_DIR%/}/retired" "${RUNTIME_BACKUP_DIR%/}/retired/hooks"; do
+      if [[ -L "${ancestor}" || ( -e "${ancestor}" && ! -d "${ancestor}" ) ]]; then
+        echo "Retired hook backup path is not a directory: ${ancestor}" >&2
+        exit 1
+      fi
+    done
+    if [[ -e "${backup}" || -L "${backup}" ]]; then
+      echo "Retired hook backup already exists: ${backup}" >&2
+      exit 1
+    fi
+    if [[ "${action}" == "move" ]]; then
+      mkdir -p "$(dirname "${backup}")"
+      mv "${target}" "${backup}"
+      echo "Retired hook backed up to ${backup}"
+    fi
+  done
+}
+
+retire_hooks check
 
 rsync_runtime_dir() {
   local source="$1"
@@ -1826,19 +1864,7 @@ if [[ -d "${REPO_ROOT}/codex/hooks" ]]; then
   rsync_runtime_dir "${REPO_ROOT}/codex/hooks" "${CODEX_HOME}/hooks"
 fi
 
-if [[ -e "${RETIRED_HOOK_TARGET}" || -L "${RETIRED_HOOK_TARGET}" ]]; then
-  if [[ ! -f "${RETIRED_HOOK_TARGET}" || -L "${RETIRED_HOOK_TARGET}" ]]; then
-    echo "Retired hook target is not a regular file: ${RETIRED_HOOK_TARGET}" >&2
-    exit 1
-  fi
-  if [[ -e "${RETIRED_HOOK_BACKUP}" || -L "${RETIRED_HOOK_BACKUP}" ]]; then
-    echo "Retired hook backup already exists: ${RETIRED_HOOK_BACKUP}" >&2
-    exit 1
-  fi
-  mkdir -p "$(dirname "${RETIRED_HOOK_BACKUP}")"
-  mv "${RETIRED_HOOK_TARGET}" "${RETIRED_HOOK_BACKUP}"
-  echo "Retired hook backed up to ${RETIRED_HOOK_BACKUP}"
-fi
+retire_hooks move
 
 if [[ -d "${REPO_ROOT}/codex/runtime" ]]; then
   mkdir -p "${CODEX_HOME}/runtime"

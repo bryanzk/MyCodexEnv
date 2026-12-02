@@ -85,29 +85,20 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Seed exact DHF runtime promotion
-        env:
-          CI_DHF_HOME: /tmp/ci-dhf-home
-        run: |
-          mkdir -p \
-            "$CI_DHF_HOME/.codex/hooks" \
-            "$CI_DHF_HOME/.codex/skills/delivery-harness-framework"
-          cp "codex/hooks/dhf_preprompt.py" \
-            "$CI_DHF_HOME/.codex/hooks/dhf_preprompt.py"
-          cp -R "codex/skills/delivery-harness-framework/." \
-            "$CI_DHF_HOME/.codex/skills/delivery-harness-framework/"
+      # The suite runs with an empty home of its own, so no test reads or
+      # writes a Codex home that a runner image may carry.
+      - name: Create the empty home of the suite
+        run: mkdir -p /tmp/ci-dhf-home
 
       - name: Run test suite (per-test isolation; codex/git-dependent checks SKIP)
         if: steps.lane.outputs.lane == 'full'
         env:
           HOME: /tmp/ci-dhf-home
-          CI_DHF_RUNTIME_RESET: "1"
         run: python3 test_runner.py
 
       - name: Run docs lane (tests that observe the changed documentation)
         if: steps.lane.outputs.lane == 'docs'
         env:
           HOME: /tmp/ci-dhf-home
-          CI_DHF_RUNTIME_RESET: "1"
           CHANGED: ${{ steps.lane.outputs.changed }}
         run: printf '%s\n' "$CHANGED" | xargs -d '\n' python3 test_runner.py --lane docs --changed

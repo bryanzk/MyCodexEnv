@@ -34,15 +34,9 @@
 - Harness runtime policy, compatibility evidence schema, and split evidence schemas are synced into `~/.codex/runtime/*`; local evidence logs are written under `~/.codex/harness/evidence/*` and are not committed.
 - `codex/runtime/resolve_codex_cli.sh` validates every candidate with `--version` before use, prefers a functional npm global CLI, and then falls back across the current ChatGPT/Codex app bundle paths, so stale npm/Homebrew shims do not satisfy automation checks.
 - The former prompt model router is retired. Sync moves any stale regular runtime copy into `~/.codex/runtime-backups/.../retired/hooks/` and fails closed on symlinks or other non-regular targets; model defaults now come from `codex/config.template.toml` and `codex/agents/*.toml`.
-- `codex/hooks/dhf_preprompt.py` is the only global DHF `UserPromptSubmit` dispatcher. It treats malformed, non-dict, or missing-cwd payloads as continue-only, applies `no dhf` / `skip dhf` and Chinese equivalents before any routing, injects generic DHF context only for explicit non-ShipQ activation such as complex/resume/takeover/handoff/state-conflict prompts, and lazily loads the ShipQ adapter only when `cwd` is under the configured ShipQ root.
-- `DHF_PREPROMPT_ALLOW_UNTRUSTED_TEST_PATHS=1` and the scanner's hidden `--now` argument are deterministic test seams only. Never set the former in a normal Codex hook environment because it disables the adapter trusted-root check.
-- DHF source promotion is checked with
-  `scripts/validate_dhf_simplification_corpus.py`,
-  `scripts/dhf_simplification_evidence.py`, and
-  `scripts/run_dhf_simplification_pair.py`. The evidence producer performs only
-  read-only `lstat`/SHA-256 inspection; a green source-stage gate never performs
-  or authorizes runtime synchronization.
-- `codex/hooks/shipq_dhf_preprompt.py` remains a synced adapter file for ShipQ cwd only; it is not registered directly in `codex/config.template.toml`, and ordinary non-ShipQ prompts must not import, read, execute, or leak adapter-specific context. It emits a short action-dependent routing pointer without reading the full DHF skill. Lightweight questions, wording edits, and instruction audits avoid fixed state reads; actual governed work still loads the applicable gates before action. The matching Claude adapter carries the same source behavior; source changes alone do not prove either runtime has been updated.
+- `codex/hooks/dhf_preprompt.py` is the only global DHF `UserPromptSubmit` hook. It reads the profile that the owner set with `codex-task profile` and the phase the owner declared, and adds fixed sentences that say what they are. It does not read the prompt text, adds nothing in the `light` profile, and loads no project adapter. When the hook itself fails, it lets the prompt through unchanged. A phase policy or scope file that the Guard cannot read, or a policy that names no phase, is not such a failure: the hook says which file it is. The sentences speak of the file tools only, because the Guard does not apply the phase to shell commands. It has no environment switches.
+- The scanner's hidden `--now` argument is a deterministic test seam only.
+- The project adapter `shipq_dhf_preprompt.py` is retired. Sync moves an installed copy into `~/.codex/runtime-backups/.../retired/hooks/`, as it does for the former model router.
 
 ## Harness Guard Phase Resolution
 

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """`harness_checkpoint.py` writes a checkpoint and `harness_recover.py` reads it back.
 
-These tests do not use the simplification corpus, so they stay when it is
-retired (SHI-689). Until then `tests/test_dhf_simplification_pair.py` holds the
-first five under the names its acceptance trace binds.
+The first five tests came from the paired gate of the simplification corpus,
+which was retired (SHI-689); they never used the corpus.
 """
 from __future__ import annotations
 

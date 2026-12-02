@@ -32,30 +32,25 @@ The generic lifecycle skill should stay generic. Project-only paths, fixtures,
 commands, smoke matrices, and business safety boundaries belong in repo-specific
 adapter skills.
 
-## DHF Source-Stage Contract Mirror
+## DHF Contract Mirror
 
 Canonical profile and Result Invariant semantics live in
-`codex/skills/delivery-harness-framework/SKILL.md`; routing and rollout-switch
-behavior live in `codex/hooks/dhf_preprompt.py`.
+`codex/skills/delivery-harness-framework/SKILL.md`. The prompt hook
+`codex/hooks/dhf_preprompt.py` states the profile and the phase; it selects
+neither.
 
-- Governance profiles are `light`, `standard`, and `governed`.
-- Generic injection requires explicit generic activation; an ordinary
-  non-project prompt stays continue-only. opt-out is evaluated before every
-  route. The dispatcher recognizes the ShipQ project boundary and directly lazy-delegates
-  (lazy delegation);
-  generic DHF must not recover, read shared state, or pre-classify before the ShipQ adapter
-  owns the task.
+- Governance profiles are `light`, `standard`, and `governed`. Only the owner
+  sets a profile, per workspace, with `codex-task profile`. A word in a prompt
+  does not change it.
+- The prompt hook reads the owner's profile record and phase declaration, the
+  same records that the Guard reads, and adds fixed sentences that say what
+  they are. It does not read the text of the prompt. It adds nothing in the
+  `light` profile. It blocks nothing: the Guard decides each call.
+- The owner keeps the prompt hook turned off on the reference machine
+  (`docs/dhf-conformance.json`, `prompt-dispatcher`).
 - Every completion preserves exactly `result`, `scope_and_constraints`,
   `verification_receipt`, and `remaining_risk_or_next_action`; profile-specific
   ceremony is conditional rather than repeated by default.
-- The source simplified route uses the exact enabled value
-  `DHF_PREPROMPT_SIMPLIFIED_PROFILES=1`; the repo-source default is `simplified`
-  after the second final-fix gate. Values `0`, `false`, `off`,
-  and `legacy` explicitly roll back. Runtime state is evidence-dependent: the
-  live boundary accepts either a source-stage unsynced state or an exact
-  promoted state and rejects drift. `source_stage_unsynced` proves source
-  acceptance without runtime activation; `runtime_promoted` is required before
-  claiming managed runtime activation.
 
 ## Visual Guides
 
@@ -157,8 +152,8 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 
 | Skill | Use For | Notes |
 | --- | --- | --- |
-| `delivery-harness-framework` | Generic startup/resume routing, durable state reads, phase classification, helper selection, evidence expectations. | For generic activation only; it directly delegates at the project boundary before generic recovery, shared-state reads, or phase selection. |
-| repo-specific lifecycle harnesses | Project paths, local commands, business fixtures, deployment topology, smoke matrices. | The dispatcher directly lazy-delegates at the recognized project boundary; the adapter owns all project phase and state classification. |
+| `delivery-harness-framework` | Generic startup/resume routing, durable state reads, phase classification, helper selection, evidence expectations. | For generic activation only; a repo-specific adapter skill owns the phase and state classification of its project. |
+| repo-specific lifecycle harnesses | Project paths, local commands, business fixtures, deployment topology, smoke matrices. | Use when a known project adapter owns the business domain; the adapter owns all project phase and state classification. No hook loads it. |
 | `grilling` | Product framing, user value, scope, and requirement interrogation. | Use when product judgment is the work and the problem statement is still fluid. |
 | `to-spec` / `to-tickets` | Backlog-ready specs and tracer-bullet tickets with explicit acceptance criteria before implementation begins. | Use when the work needs a durable spec artifact rather than immediate coding. |
 | `codebase-design` | Deep-module interface design and seams. | Use with `planner` on engineering plans. |
@@ -244,7 +239,7 @@ User-invoked writing routes use the explicit `$skill-name` form. Automatic route
   checkpoints directly.
 - Use `harness_checkpoint.py append` only for a matching governed escalation,
   such as resume/handoff, ownership conflict, private data, remote/release,
-  multi-agent, architecture conflict, or malformed/retained governed state.
+  multi-agent, architecture conflict, or an unreadable profile record.
 
 ## Evidence Standard
 

@@ -569,6 +569,119 @@ def test_loaded_state_readback_sync_matrix():
     print("[PASS] loaded-state readback sync matrix")
 
 
+def test_sync_retired_hooks_check_before_move():
+    """Each retired hook is checked before any write, moved to the backup directory, and moved again after a failed run."""
+    script = SYNC.read_text(encoding="utf-8")
+    start = script.index("RETIRED_HOOKS=(")
+    block = script[start:script.index("\nretire_hooks check\n", start)]
+    names = block.split("RETIRED_HOOKS=(", 1)[1].split(")", 1)[0].split()
+    require(names == ["model_router.py", "shipq_dhf_preprompt.py"], f"unexpected retired hook list: {names}")
+    require(script.count("\nretire_hooks check\n") == 1 and script.count("\nretire_hooks move\n") == 1,
+            "sync must check the retired hooks once before its writes and move them once")
+    require(script.index("\nretire_hooks check\n") < script.index("\nretire_hooks move\n"),
+            "sync must check the retired hooks before it moves them")
+    for name in names:
+        require(not (ROOT / "codex" / "hooks" / name).exists(), f"retired hook is back in the source: {name}")
+
+    def retire(home, action, stamp="20261201T000000Z"):
+        return run(
+            ["bash", "-c", 'set -euo pipefail\nCODEX_HOME="$1"\nRUNTIME_BACKUP_DIR="$1/runtime-backups/$3/"\n'
+             + block + '\nretire_hooks "$2"\n', "retire", str(home), action, stamp]
+        )
+
+    for name in names:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "codex"
+            target = home / "hooks" / name
+            backup = home / "runtime-backups" / "20261201T000000Z" / "retired" / "hooks" / name
+            (home / "hooks").mkdir(parents=True)
+
+            code, out, err = retire(home, "move")
+            require(code == 0 and out == "" and not (home / "runtime-backups").exists(),
+                    f"an absent retired hook must be a no-op: {name}: {err or out}")
+
+            target.symlink_to(home / "elsewhere.py")
+            for action in ("check", "move"):
+                code, out, err = retire(home, action)
+                require(code == 1 and f"Retired hook target is not a regular file: {target}" in err,
+                        f"{action} must refuse a retired hook that is a link: {name}: {err or out}")
+            require(target.is_symlink() and not (home / "runtime-backups").exists(),
+                    f"a refused retired hook must be left in place: {name}")
+            target.unlink()
+            target.mkdir()
+            code, out, err = retire(home, "check")
+            require(code == 1 and "is not a regular file" in err, f"check must refuse a directory: {name}")
+            target.rmdir()
+
+            write(target, "installed copy\n")
+            code, out, err = retire(home, "check")
+            require(code == 0 and target.is_file() and not (home / "runtime-backups").exists(),
+                    f"check must not move anything: {name}: {err or out}")
+
+            # A file or a link on the way to the backup is refused before any write.
+            stamp_dir = home / "runtime-backups" / "20261201T000000Z"
+            outside = Path(tmp) / "outside"
+            outside.mkdir()
+            stamp_dir.mkdir(parents=True)
+            for make in (lambda p: p.write_text("a file\n", encoding="utf-8"), lambda p: p.symlink_to(outside)):
+                for ancestor in (stamp_dir / "retired", stamp_dir / "retired" / "hooks"):
+                    ancestor.parent.mkdir(exist_ok=True)
+                    make(ancestor)
+                    for action in ("check", "move"):
+                        code, out, err = retire(home, action)
+                        require(code == 1 and f"Retired hook backup path is not a directory: {ancestor}" in err
+                                and target.read_text(encoding="utf-8") == "installed copy\n"
+                                and not any(outside.iterdir()),
+                                f"{action} must refuse a backup path through a file or a link: {name}: {err or out}")
+                    ancestor.unlink()
+                    if ancestor.name == "hooks":
+                        ancestor.parent.rmdir()
+            stamp_dir.rmdir()
+            (home / "runtime-backups").rmdir()
+            write(backup, "earlier backup\n")
+            code, out, err = retire(home, "move")
+            require(code == 1 and f"Retired hook backup already exists: {backup}" in err and target.is_file()
+                    and backup.read_text(encoding="utf-8") == "earlier backup\n",
+                    f"move must not overwrite a backup: {name}: {err or out}")
+
+            code, out, err = retire(home, "move", "20261201T000001Z")
+            retry = home / "runtime-backups" / "20261201T000001Z" / "retired" / "hooks" / name
+            require(code == 0 and not target.exists() and retry.read_text(encoding="utf-8") == "installed copy\n"
+                    and f"Retired hook backed up to" in out,
+                    f"a later run must move the hook to its own backup directory: {name}: {err or out}")
+
+    # Two installed retired hooks: a conflict for the second one is found before the first one is moved.
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "codex"
+        stamp_dir = home / "runtime-backups" / "20261201T000000Z" / "retired" / "hooks"
+        for name in names:
+            write(home / "hooks" / name, f"installed {name}\n")
+        write(stamp_dir / names[-1], "earlier backup\n")
+        code, out, err = retire(home, "move")
+        require(code == 1 and "Retired hook backup already exists" in err
+                and all((home / "hooks" / name).is_file() for name in names) and not (stamp_dir / names[0]).exists(),
+                f"move must check every retired hook before it moves one: {err or out}")
+        code, out, err = retire(home, "move", "20261201T000001Z")
+        later = home / "runtime-backups" / "20261201T000001Z" / "retired" / "hooks"
+        require(code == 0 and all((later / name).read_text(encoding="utf-8") == f"installed {name}\n" for name in names)
+                and not any((home / "hooks" / name).exists() for name in names),
+                f"a later run must move every retired hook: {err or out}")
+
+        # A hooks directory that is a link is refused: the move would take a file out of another directory.
+        real = Path(tmp) / "real-hooks"
+        real.mkdir()
+        write(real / names[0], "another directory\n")
+        linked = Path(tmp) / "linked" / "codex"
+        linked.mkdir(parents=True)
+        (linked / "hooks").symlink_to(real)
+        for action in ("check", "move"):
+            code, out, err = retire(linked, action)
+            require(code == 1 and f"Retired hook directory is a link: {linked / 'hooks'}" in err
+                    and (real / names[0]).is_file() and not (linked / "runtime-backups").exists(),
+                    f"{action} must refuse a hooks directory that is a link: {err or out}")
+    print("[PASS] sync checks each retired hook before any write and moves it to the backup directory")
+
+
 def test_selected_skill_sync_contract():
     code, out, err = run([sys.executable, str(ROOT / "tests" / "test_selected_skill_sync.py")])
     require(code == 0, f"selected skill sync contract failed: {err or out}")
@@ -612,8 +725,9 @@ def test_sync_renders_template_and_copies_skills():
                 require(setting in text, f"{name} custom-agent missing setting: {setting}")
         existing_agent = codex_home / "agents" / "explorer.toml"
         write(existing_agent, "pre-sync explorer\n")
-        retired_hook = codex_home / "hooks" / ("model" + "_router.py")
-        write(retired_hook, "retired advisory hook\n")
+        retired_hooks = [codex_home / "hooks" / ("model" + "_router.py"), codex_home / "hooks" / "shipq_dhf_preprompt.py"]
+        for retired_hook in retired_hooks:
+            write(retired_hook, f"retired hook {retired_hook.name}\n")
         local_hosts = codex_home / "remote-hosts.local.md"
         write(local_hosts, "# local hosts\n- alias: `fixture-host`\n")
         runtime_only_skill = codex_home / "skills" / "runtime-only-fixture" / "SKILL.md"
@@ -683,16 +797,22 @@ def test_sync_renders_template_and_copies_skills():
         require(len(explorer_backups) == 1, "existing custom-agent should receive one timestamped backup")
         require(explorer_backups[0].read_text(encoding="utf-8") == "pre-sync explorer\n",
                 "custom-agent backup should preserve the prior file")
-        require(not retired_hook.exists(), "retired advisory hook should be removed from the runtime hook path")
-        retired_backups = list((codex_home / "runtime-backups").rglob(retired_hook.name))
-        require(len(retired_backups) == 1, "retired advisory hook should receive one runtime backup")
-        require(retired_backups[0].read_text(encoding="utf-8") == "retired advisory hook\n",
-                "retired advisory hook backup should preserve the prior file")
+        for retired_hook in retired_hooks:
+            require(not retired_hook.exists(), f"retired hook should be removed from the runtime hook path: {retired_hook.name}")
+            retired_backups = list((codex_home / "runtime-backups").rglob(retired_hook.name))
+            require(len(retired_backups) == 1, f"retired hook should receive one runtime backup: {retired_hook.name}")
+            require(retired_backups[0].parent.name == "hooks" and retired_backups[0].parent.parent.name == "retired",
+                    f"retired hook backup should be under retired/hooks: {retired_backups[0]}")
+            require(retired_backups[0].read_text(encoding="utf-8") == f"retired hook {retired_hook.name}\n",
+                    f"retired hook backup should preserve the prior file: {retired_hook.name}")
         verifier = VERIFY.read_text(encoding="utf-8")
-        require("codex_retired_router_source_absent" in verifier,
-                "environment verifier should require the retired source to stay absent")
-        require("codex_retired_router_runtime_absent" in verifier,
-                "environment verifier should require the retired runtime target to stay absent")
+        for check_name in (
+            "codex_retired_router_source_absent",
+            "codex_retired_router_runtime_absent",
+            "codex_retired_shipq_adapter_source_absent",
+            "codex_retired_shipq_adapter_runtime_absent",
+        ):
+            require(check_name in verifier, f"environment verifier should keep the retired-hook check: {check_name}")
         deployed_manifest = codex_home / "harness" / "deployed-manifest.json"
         require(deployed_manifest.is_file(), "ordinary full sync must atomically refresh the deployed manifest")
         deployed = json.loads(deployed_manifest.read_text(encoding="utf-8"))

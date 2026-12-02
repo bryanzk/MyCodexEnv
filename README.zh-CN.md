@@ -103,7 +103,7 @@ Harness Runtime 把 agent 工作从“prompt + 工具”扩展为一套可恢复
 - 主模型默认值与经过核实的分角色 custom agents；
 - decision 与 routine evidence schemas；
 - checkpoint、recovery、requirements 与 agent-team validation；
-- 全局 generic dispatcher 与按仓库延迟加载的 adapter。
+- 提问前的 hook：说明 owner 设定的档位和阶段，不选档位，不读提示词文本。
 - Runtime Plan Governor v1 的本地 CLI、三份 schema 与 managed skills 合同；Phase 0 当前为 `payload_capable=false`，因此仅支持 source-stage Shadow evidence，Production no-go，未激活 hook enforcement 或真实 runtime。
 
 关键入口：

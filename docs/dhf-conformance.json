@@ -1369,8 +1369,8 @@
       "source": "codex/hooks/dhf_preprompt.py",
       "state": "disabled_by_owner",
       "host": "codex-cli",
-      "note": "Advisory wording only; the owner turned it off on the reference machine.",
-      "review_when": "SHI-635 decides whether it stays."
+      "note": "States the profile and phase the owner set, in fixed sentences. It selects no profile, reads no prompt text, and blocks nothing. The owner turned it off on the reference machine; no host probe of the new behaviour exists.",
+      "review_when": "Before the owner turns it on: probe on the host whether the UserPromptSubmit input carries transcript_path, and whether the first message of a session is in the session record when the hook runs."
     },
     {
       "id": "observer-exit-status",

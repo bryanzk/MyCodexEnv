@@ -515,7 +515,7 @@
 flowchart TD
   Start(["用户任务进入<br/>delivery-harness-framework"])
   AGENTS["读取 AGENTS.md<br/>README 与 docs/repo-index.md"]
-  ProfileDecision{"所选 profile 是否需要 governed 恢复"}
+  ProfileDecision{"owner 设定的 profile 是否需要 governed 恢复"}
   Recover["governed matching signal 才运行<br/>harness_recover.py --json"]
   Env["governed matching signal 才运行<br/>harness_env_probe.py --json"]
   NeedsReq{"目标、范围、验收是否清晰？"}
@@ -588,7 +588,7 @@ flowchart TD
                 <td class="phase">启动 / 恢复</td>
                 <td><span class="badge primary">delivery-harness-framework</span></td>
                 <td><code>scripts/harness_recover.py --json</code><br><code>scripts/harness_env_probe.py --json</code></td>
-                <td>仅限 <code>governed</code> 且命中 recovery、handoff、ownership、private-data、remote、destructive、malformed 或 retained-profile escalation signal；<code>light</code> 不运行这些 helpers。</td>
+                <td>仅限 <code>governed</code> 且命中 recovery、handoff、ownership、private-data、remote、destructive，或 profile 记录读不出的 escalation signal；<code>light</code> 不运行这些 helpers。</td>
               </tr>
               <tr>
                 <td class="phase">需求</td>
@@ -648,7 +648,7 @@ flowchart TD
         <div class="grid">
           <div class="card accent-recover">
             <b>1. 运行时事实优先于记忆</b>
-            <small>先选 profile；仅在 governed matching escalation signal 要求时运行 recovery 与 env probe。聊天历史和 subconscious 输出只是提示，不能作为唯一事实来源。</small>
+            <small>先读 owner 设定的 profile；仅在 governed matching escalation signal 要求时运行 recovery 与 env probe。聊天历史和 subconscious 输出只是提示，不能作为唯一事实来源。</small>
           </div>
           <div class="card accent-decide">
             <b>2. 需求 gate before planning</b>

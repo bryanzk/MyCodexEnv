@@ -2,7 +2,7 @@
 
 日期：2026-08-09
 来源：非 Git 工作区（`~/Downloads/Job Application`）改简历被全局门禁阻止一事引出的完整分析。
-代码基线：`claude/codex-hooks/hooks/` 下的 `harness_guard.py`（364 行）、`task_state.py`（273 行）、`harness_observer.py`、`dhf_preprompt.py`、`session_start_require_naming.py`。
+代码基线（2026-08-09 当时；其中 `dhf_preprompt.py` 这份旧拷贝已于 2026-12-01 删除，现行文件是 `codex/hooks/dhf_preprompt.py`）：`claude/codex-hooks/hooks/` 下的 `harness_guard.py`（364 行）、`task_state.py`（273 行）、`harness_observer.py`、`dhf_preprompt.py`、`session_start_require_naming.py`。
 
 ---
 

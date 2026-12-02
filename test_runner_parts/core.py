@@ -77,17 +77,15 @@ CODEX_TASK = ROOT / "codex" / "bin" / "codex-task"
 HARNESS_SCOPE = ROOT / "codex" / "runtime" / "harness-scope.json"
 HARNESS_GUARD_TARGETS = ROOT / "codex" / "runtime" / "harness-guard-targets.json"
 GENERIC_DHF_PREPROMPT = ROOT / "codex" / "hooks" / "dhf_preprompt.py"
-SHIPQ_DHF_PREPROMPT = ROOT / "codex" / "hooks" / "shipq_dhf_preprompt.py"
 PLAN_GOVERNOR = ROOT / "scripts" / "plan_governor.py"
 PLAN_GOVERNOR_SCHEMAS = [
     ROOT / "codex" / "runtime" / "evidence" / "plan-scope-envelope.schema.json",
     ROOT / "codex" / "runtime" / "evidence" / "plan-finding-decision.schema.json",
     ROOT / "codex" / "runtime" / "evidence" / "plan-governor-receipt.schema.json",
 ]
-DHF_SIMPLIFICATION_TEST = ROOT / "tests" / "test_dhf_simplification.py"
-DHF_SIMPLIFICATION_PAIR_TEST = ROOT / "tests" / "test_dhf_simplification_pair.py"
 DHF_SKILL_CONTRACT_TEST = ROOT / "tests" / "test_dhf_skill_contract.py"
 HARNESS_CHECKPOINT_RECOVER_TEST = ROOT / "tests" / "test_harness_checkpoint_recover.py"
+DHF_PREPROMPT_TEST = ROOT / "tests" / "test_dhf_preprompt.py"
 
 
 def prepare_test_loaded_readback(prepared: list[str]) -> None:
@@ -767,35 +765,6 @@ def run_manage_agents(*args):
     return run([sys.executable, str(MANAGE_AGENTS), *args])
 
 
-def _load_generic_dhf_module():
-    spec = importlib.util.spec_from_file_location("dhf_preprompt_test", GENERIC_DHF_PREPROMPT)
-    require(spec is not None and spec.loader is not None, "generic DHF dispatcher should be importable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _run_generic_dhf_hook(payload, *, extra_env=None):
-    env = os.environ.copy()
-    env.update(extra_env or {})
-    input_text = payload if isinstance(payload, str) else json.dumps(payload)
-    proc = subprocess.run(
-        [sys.executable, str(GENERIC_DHF_PREPROMPT)],
-        input=input_text,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
-    stdout = proc.stdout.strip()
-    parsed = json.loads(stdout) if stdout else None
-    return proc.returncode, parsed, proc.stdout, proc.stderr
-
-
-def _assert_continue_only(response, message):
-    require(response == {"continue": True}, message)
-
-
 def _file_fingerprint(path):
     stat = path.stat()
     return {
@@ -812,21 +781,6 @@ def _fixture_tree_fingerprint(root):
         str(path.relative_to(root)): _file_fingerprint(path)
         for path in files
     }
-
-
-def _reset_ci_dhf_runtime_promotion():
-    if os.environ.get("CI_DHF_RUNTIME_RESET") != "1":
-        return
-    if os.environ.get("CI") != "true" or Path.home() != Path("/tmp/ci-dhf-home"):
-        raise RuntimeError("refusing CI DHF runtime reset outside the isolated CI home")
-    runtime = Path.home() / ".codex"
-    hook_target = runtime / "hooks" / "dhf_preprompt.py"
-    skill_target = runtime / "skills" / "delivery-harness-framework"
-    hook_target.parent.mkdir(parents=True, exist_ok=True)
-    if skill_target.exists():
-        shutil.rmtree(skill_target)
-    shutil.copy2(ROOT / "codex" / "hooks" / "dhf_preprompt.py", hook_target)
-    shutil.copytree(ROOT / "codex" / "skills" / "delivery-harness-framework", skill_target)
 
 
 def _harness_guard_test_env(tmp_path):

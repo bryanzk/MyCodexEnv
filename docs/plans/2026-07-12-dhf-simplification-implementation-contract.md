@@ -1,5 +1,16 @@
 # DHF Simplification Implementation Contract
 
+> **Superseded on 2026-12-01.** This document is a historical record. The prompt
+> hook no longer selects a profile from the words of a prompt: the owner sets
+> the profile with `codex-task profile`, and `codex/hooks/dhf_preprompt.py`
+> only states it. The scenario corpus, the three scripts
+> (`validate_dhf_simplification_corpus.py`, `dhf_simplification_evidence.py`,
+> `run_dhf_simplification_pair.py`), the two test files, and identity layers
+> B, C and D that this document names were removed. The last commit that has
+> them is `9da185a`. The AC-16 runtime snapshot is in
+> `tests/fixtures/dhf_simplification_observations.json` at that commit; it was
+> captured at 2026-07-14T01:44:34Z and refers to commit `8cfb8cfc`.
+
 ## Goal
 Reduce the default cost and visible ceremony of the Delivery Harness Framework
 without weakening result correctness, safety boundaries, fresh verification, or
