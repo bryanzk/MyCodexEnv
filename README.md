@@ -122,7 +122,7 @@ Key entry points:
 
 - [`docs/HARNESS_RUNTIME.md`](docs/HARNESS_RUNTIME.md) — workflow and infrastructure contract
 - [`docs/dhf-spec.md`](docs/dhf-spec.md) — the DHF specification: functions, gates, profiles, evidence. A byte copy; the authoritative file is in the source repository of the DHF core
-- [`bryanzk/delivery-harness-framework`](https://github.com/bryanzk/delivery-harness-framework) — source repository of the DHF core. This repository takes release `v0.2.1` from it; [`docs/dhf-core-pin.json`](docs/dhf-core-pin.json) lists the files
+- [`bryanzk/delivery-harness-framework`](https://github.com/bryanzk/delivery-harness-framework) — source repository of the DHF core. This repository takes release `v0.3.0` from it; [`docs/dhf-core-pin.json`](docs/dhf-core-pin.json) lists the files
 - [deliveryharness.com](https://deliveryharness.com) — the public DHF guide, published from `docs/` of this repository
 - [`docs/LIFECYCLE_SKILL_ROUTING.md`](docs/LIFECYCLE_SKILL_ROUTING.md) — optional skill-routing reference; not a contract (DHF defines gates, not routes)
 - [`docs/MODEL_ROUTER_EVAL_MATRIX.md`](docs/MODEL_ROUTER_EVAL_MATRIX.md) — retired historical model-router evaluation, not a current contract

@@ -558,7 +558,9 @@ class DhfPrepromptTests(unittest.TestCase):
         h = self.h
         h.task("profile", "governed", "--reason", "TEST")
         expected = h.run_hook(json.dumps(h.payload())).stdout
-        self.assertIn("\\u4efb\\u52a1\\u6a21\\u5f0f", expected, "the sentence with non-ASCII text is in this response")
+        self.assertTrue(expected.isascii(), "the response is ASCII whatever the sentences hold")
+        self.assertIn("Only the owner declares a phase, in a terminal", expected)
+        self.assertNotIn("first line", expected, "the session phase line is not read on Codex 0.155.1 and later (SHI-694)")
         for encoding in ("ascii", "latin-1"):
             proc = subprocess.run(
                 [sys.executable, str(h.hooks / "dhf_preprompt.py")], input=json.dumps(h.payload()).encode(),

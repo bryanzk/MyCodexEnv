@@ -279,7 +279,10 @@ the first non-empty line of the task's first real owner instruction:
 task-mode: development
 ```
 
-`任务模式：development` is the equivalent Chinese form. Matching is
+`任务模式：development` is the equivalent Chinese form. On Codex CLI 0.155.1
+and later this line is not read: the host no longer writes the session record
+that the reader waits for (found on 0.172.0, 2026-12-02; not repaired). There
+a phase comes only from `codex-task declare`. Matching is
 case-insensitive and closed to this vocabulary:
 
 - `planning` or `plan`: read-only planning.
@@ -510,8 +513,9 @@ never change the profile.
   and a target inside the workspace root, a temp directory, or
   `extra_write_roots` of `harness-scope.json` (Contain). Write calls the adapter
   cannot classify are blocked. Reads are never affected. The phase comes from
-  the owner's first-message marker `任务模式: development` or from
-  `codex-task declare development --reason <CODE>`.
+  `codex-task declare development --reason <CODE>`, which the owner runs in a
+  terminal. The first-message marker `任务模式: development` is not read on
+  Codex CLI 0.155.1 and later.
 
 - `governed`, shell calls: a command whose text names a credential,
   control-plane, or OS persistence path is blocked, directly, relative to the
@@ -541,14 +545,23 @@ it, the agent runs `codex-task grant-check <action> --session-id <id>`; the
 session-start naming context names the id. Exit 0 means granted and appends a
 `group_grant_use` record to `~/.codex/task-state/audit.jsonl`; the grant is
 read from that session's own transcript, so it ends with the session. The
-governed profile refuses every group grant.
+governed profile refuses every group grant. On Codex CLI 0.155.1 and later the
+grant line is not read, so `grant-check` refuses every action that needs a
+grant; the owner authorizes each action one by one.
 
-Limits: outside the governed profile the Guard does not parse shell commands,
-so a shell write is not governed, and the governed text check misses a path
-assembled from variables or written inside a script. `~/.codex/task-state/` is a control-plane directory, so an agent tool
-cannot edit a declaration, but an agent shell can run `codex-task` itself. In
-this host Empower therefore leaves an audit trail in
-`~/.codex/task-state/audit.jsonl` and is not a hard boundary.
+Limits: outside the governed profile the Guard compares the text of a shell
+command with the owner command only, so a shell write is not governed, and the
+governed text check misses a path assembled from variables or written inside a
+script. `~/.codex/task-state/` is a control-plane directory, so an agent tool
+cannot edit a declaration. In every profile the Guard blocks a shell call whose
+text runs `codex-task` with `profile`, `declare`, or `revoke`
+(`owner_command_from_session`); `codex-task status` and `codex-task
+grant-check` by the bare name are not blocked by that rule. The rule compares
+text: it does not see the command inside a script file, behind an alias or a
+link, or with the name built at run time, and it blocks a command that only
+mentions the words, such as `git commit -m "codex-task profile"`. In this host
+Empower therefore leaves an audit trail in `~/.codex/task-state/audit.jsonl`
+and is not a hard boundary.
 
 ## Host Conformance
 
@@ -602,6 +615,19 @@ version change.
 chain. For a cwd inside a governed repository it runs
 `scripts/harness_recover.py --bearing --json` and injects `phase`,
 `next_safe_task`, `boundary_verdict`, and `dirty_status`.
+
+After those items it adds one line with the profile of the workspace, read
+from the owner's record only, for example
+`- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)`,
+`- profile=light (no owner record)`, or
+`- profile=light (owner record expired 2026-12-02T08:00:00-05:00)`. A record
+with less than one hour left says so; a record that cannot be read gives
+`profile=governed`. The line names no command. A repository without the
+recovery helper gets the line alone, under the header
+`DHF profile (owner record):`, and only when it has a profile record. The text
+goes to the model as `additionalContext`; whether the host shows it to the
+person at the keyboard is not verified. `codex-task status` prints the profile
+and the end time of its record.
 
 `--bearing` is the bounded path. It reads the State Log and Git like full
 recovery, but it looks only for this repository's newest `verification_result`:

@@ -8,7 +8,7 @@
     "2": "The owner performs it or authorizes it explicitly, one action at a time. Never part of a group."
   },
   "group_grant": {
-    "how": "The owner writes a line `成组授权: <group>` (or `group-grant: <group>`) in a message of the session. Several groups are separated by commas. `成组授权: none` withdraws every grant. The last such line in the session wins.",
+    "how": "The owner writes a line `成组授权: <group>` (or `group-grant: <group>`) in a message of the session. Several groups are separated by commas. `成组授权: none` withdraws every grant. The last such line in the session wins. On Codex CLI 0.155.1 and later the adapter cannot read this line, so `codex-task grant-check` refuses every action that needs a grant; the owner then authorizes each action one by one.",
     "scope": "Valid only in the session whose transcript carries the line, and only in the workspace that session was opened in. A new session starts with no grant.",
     "check": "Before acting on a grant, run `codex-task grant-check <action> --session-id <id>`. Exit 0 means granted; it appends a group_grant_use record to ~/.codex/task-state/audit.jsonl.",
     "governed": "The governed profile allows no group grant."

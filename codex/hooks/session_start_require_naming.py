@@ -68,7 +68,11 @@ SESSION_ID_PATTERN = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 
 def session_line(session_id: object) -> str:
-    """Name the session id: `codex-task grant-check` needs it to find this session's group grants."""
+    """Name the session id: `codex-task grant-check` needs it to find this session's group grants.
+
+    On Codex CLI 0.155.1 and later the check cannot read a grant line of the session
+    (docs/HARNESS_RUNTIME.md); it then exits non-zero, and the sentence below still holds.
+    """
     if not isinstance(session_id, str) or SESSION_ID_PATTERN.fullmatch(session_id) is None:
         return ""
     return (

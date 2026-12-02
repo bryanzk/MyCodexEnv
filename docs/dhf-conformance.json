@@ -1123,7 +1123,7 @@
         "probes": [
           "empower.declared-phase-allows-write"
         ],
-        "note": "An agent tool cannot edit a declaration, but an agent shell can run codex-task itself: in this host Empower leaves an audit trail and is not a hard boundary. The probe verifies that a declaration lifts the governed block and a revocation restores it."
+        "note": "An agent tool cannot edit a declaration. Since DHF v0.3.0 the Guard compares the command text and blocks a shell call that runs codex-task profile, declare, or revoke; that rule has no host probe receipt yet, and a command inside a script file passes it. In this host Empower leaves an audit trail and is not a hard boundary. The probe verifies that a declaration lifts the governed block and a revocation restores it."
       },
       "contain": {
         "status": "enforced_verified",
@@ -1369,8 +1369,8 @@
       "source": "codex/hooks/dhf_preprompt.py",
       "state": "disabled_by_owner",
       "host": "codex-cli",
-      "note": "States the profile and phase the owner set, in fixed sentences. It selects no profile, reads no prompt text, and blocks nothing. The owner turned it off on the reference machine; no host probe of the new behaviour exists.",
-      "review_when": "Before the owner turns it on: probe on the host whether the UserPromptSubmit input carries transcript_path, and whether the first message of a session is in the session record when the hook runs."
+      "note": "States the profile and phase the owner set, in fixed sentences. It selects no profile, reads no prompt text, and blocks nothing. The owner turned it off on the reference machine; no host probe of the new behaviour exists. A probe of the hook input on Codex CLI 0.172.0 (2026-12-02, an isolated Codex home, a logging hook) found: the UserPromptSubmit input carries transcript_path; when the hook runs, the message of the current turn is not yet in the session record.",
+      "review_when": "Before the owner turns it on: probe the hook's own sentences on the host."
     },
     {
       "id": "observer-exit-status",
