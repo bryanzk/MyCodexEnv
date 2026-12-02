@@ -82,8 +82,8 @@ GOVERNED_RECORD_UNREADABLE = (
 PHASE_NONE = (
     "phase=none (session: {session}; declaration: {declaration}). "
     "The Guard blocks write and delete calls of the file tools. "
-    "The owner declares a phase with codex-task declare <phase> --reason <CODE>, "
-    "or opens a new session whose first line is 任务模式: <phase>."
+    "Only the owner declares a phase, in a terminal: codex-task declare <phase> --reason <CODE>. "
+    "The Guard blocks that command when a session runs it."
 )
 PHASE_WRITE = (
     "phase={phase} ({reason}). The phase condition for writes with the file tools is met. "

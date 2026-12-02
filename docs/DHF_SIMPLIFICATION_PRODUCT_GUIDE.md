@@ -26,15 +26,23 @@ codex-task profile governed --reason RELEASE
 - 记录读不出时按 `governed` 处理：损坏的记录不能让档位变低。
 - 查看当前档位和阶段：`codex-task status`。
 
-`governed` 档下，写文件之前还要声明阶段。两种办法任选一种：
+`governed` 档下，写文件之前还要声明阶段：
 
 ```bash
 codex-task declare development --reason FEATURE
 ```
 
-或者在新会话的第一行写 `任务模式: development`。
+这条命令只由你在终端运行；会话里的 agent 运行它会被守卫拦下。在新会话第一行写 `任务模式: development` 的做法，在 Codex CLI 0.155.1 及之后的版本上不起作用。
 
-agent 不设定档位，提示词里的词也不改变档位。这条规则只留审计痕迹，不是硬边界：`codex-task` 不检查是谁运行了它。
+agent 不设定档位，提示词里的词也不改变档位。守卫按命令的文字拦截会话里运行的 `codex-task profile`、`declare`、`revoke`。这条规则只留审计痕迹，不是硬边界：把命令写进脚本文件再运行，守卫看不到。
+
+看当前档位和它什么时候到期：
+
+```bash
+codex-task status
+```
+
+新会话开始时，交给模型的文字里也有一行档位，例如 `- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)`。这一行是否显示在你的屏幕上，未确认。
 
 ## 提问前的 hook 做什么
 
