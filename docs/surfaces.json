@@ -57,6 +57,11 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "dhf/core/thread_notes.py",
+      "role": "host-neutral worktree notes and owner facts: storage, text cleaning, secret patterns, HEAD from file reads, reminder decision",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "dhf/core/state_records.py",
       "role": "host-neutral records of the owner's declarations: governance profile, phase declaration, and use of a group grant",
       "audience": ["codex", "human"]
@@ -274,6 +279,11 @@
     {
       "path": "codex/hooks/guard_command_rule.py",
       "role": "generated copy of dhf/core/command_rule.py that the Codex Guard loads for governed shell calls",
+      "audience": ["runtime", "codex"]
+    },
+    {
+      "path": "codex/hooks/thread_notes.py",
+      "role": "byte copy of dhf/core/thread_notes.py that session_bearing.py and codex-task load; not a promotion target, installed by the ordinary sync",
       "audience": ["runtime", "codex"]
     },
     {

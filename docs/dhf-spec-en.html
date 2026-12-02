@@ -131,7 +131,7 @@
     <section class="hero">
       <div class="eyebrow">DHF_SPEC / v0.5 · 2026-11-26</div>
       <h1>DHF specification.</h1>
-      <p>The rules of the Delivery Harness Framework. This page states what must hold on every host; it does not describe an implementation. <strong>This is a translation.</strong> The authoritative text is the Chinese source, <code>docs/dhf-spec.md</code> in the public repository <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> (current release: <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.3.1">v0.3.1</a>); where the two differ, the source wins.</p>
+      <p>The rules of the Delivery Harness Framework. This page states what must hold on every host; it does not describe an implementation. <strong>This is a translation.</strong> The authoritative text is the Chinese source, <code>docs/dhf-spec.md</code> in the public repository <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> (current release: <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.4.1">v0.4.1</a>); where the two differ, the source wins.</p>
       <a class="pill" href="./dhf-spec-cn.html" hreflang="zh-CN">中文版</a>
       <a class="pill" href="./dhf-architecture-status-en.html#hosts">State by host</a>
       <a class="pill" href="./dhf-protect-seven-components-en.html">Seven functions</a>
@@ -214,11 +214,11 @@
       <ul>
         <li><strong>Rule:</strong> a fact has one authoritative source. Every other place holds a pointer.</li>
         <li><strong>Rule:</strong> sources are trusted in this order: stable rules, the repository map, the terminology contract, current state, decision records, source and Git, execution evidence, conversation history. Conversation history gives clues only.</li>
-        <li><strong>Rule:</strong> a new session recovers from durable files, not from an old conversation. Recovery loads four items only: the phase, confirmed facts, blockers, and the next safe action.</li>
+        <li><strong>Rule:</strong> a new session and a session after a compaction recover the phase, confirmed facts, blockers, and the next safe action from durable files. Recovery can also give the repository state computed at that moment and agent clues that are marked as clues. Each item names its source and its time. A missing time is marked unknown. An item is marked stale when the source code changed or when it is too old. Owner records and the recovery result of the workspace are current state; neither is a receipt or an authorization. Agent notes are clues, below source code and Git and below execution evidence.</li>
         <li><strong>Rule:</strong> a correction from the owner is written into a durable file.</li>
         <li><strong>Reason:</strong> the context window is finite, compaction loses detail, and a model does not learn from a correction.</li>
         <li><strong>Enforcement point:</strong> rule files, policy, and the State Log in the repository.</li>
-        <li><strong>Test:</strong> with all conversation history deleted, a new session can still state the current phase and the next safe action.</li>
+        <li><strong>Test:</strong> with all conversation history deleted, a new session can still get the four items and can tell current items, stale items, and clues apart. For each host and compaction scenario that the conformance table declares as supported, the same holds after a compaction, at the latest at the point the table declares: immediately after the compaction, or at the next user prompt. The table must list the hosts and scenarios that are not covered, and the interval of work before a delayed recovery.</li>
       </ul>
       <h3 id="i-8">I-8 Business decisions are made explicit</h3>
       <ul>
@@ -350,6 +350,7 @@
         <li><strong>Test:</strong> with the same durable state, two computations give the same result.</li>
         <li><strong>Test:</strong> with all conversation history deleted, the result does not change.</li>
         <li><strong>Test:</strong> when uncertain, the output is never a phase more permissive than "unknown".</li>
+        <li><strong>Rule:</strong> a phase in agent notes or in the recovery result of the workspace is for reference only.</li>
         <li><strong>Must not depend on:</strong> the model's own statement of its phase.</li>
       </ul>
       <h3 id="restrict">Restrict</h3>
@@ -381,12 +382,13 @@
       </ul>
       <h3 id="thread">Thread</h3>
       <ul>
-        <li><strong>Purpose:</strong> let a new session pick up the work of an old one.</li>
-        <li><strong>Input:</strong> the durable state record.</li>
-        <li><strong>Output:</strong> four items at session start: the phase, confirmed facts, blockers, and the next safe action.</li>
+        <li><strong>Purpose:</strong> let a new session, and a session after a compaction, continue the work.</li>
+        <li><strong>Input:</strong> durable state, owner records, the recovery result of the workspace, and agent notes.</li>
+        <li><strong>Output:</strong> four items at session start and after a compaction: the phase, confirmed facts, blockers, and the next safe action. Each item has a source and a time.</li>
         <li><strong>Test:</strong> with all conversation history deleted, the four items are still available.</li>
-        <li><strong>Test:</strong> resumption restores facts, not permission. Authority from the previous session is not valid in the new one.</li>
-        <li><strong>Must not depend on:</strong> the host's own session-resume feature.</li>
+        <li><strong>Test:</strong> notes and facts written for resumption are not an authorization. Restrict, Position, Empower, and Contain do not read them. The owner's profile, phase, grant, and boundary declarations stay inputs to decisions.</li>
+        <li><strong>Test:</strong> a statement of an agent is not a receipt and does not satisfy I-2. A correction from the owner is written as an owner record. Secrets do not go into resumption records. Authority from the previous session is not valid in the new one.</li>
+        <li><strong>Must not depend on:</strong> the host's own session-resume feature or its compaction summary.</li>
       </ul>
       <h3 id="empower">Empower</h3>
       <ul>
@@ -451,7 +453,7 @@
       <p>The following may change with the model and the host, and are not written into the specification:</p>
       <ul>
         <li>Which skill completes which phase.</li>
-        <li>What is injected into a prompt.</li>
+        <li>The layout, the length, the stale thresholds, and the reminder conditions of the resume text. The specification requires that source and time are named, that stale items and clues can be told apart, and that the resume text is not an authorization.</li>
         <li>How context pressure is detected.</li>
         <li>The file name, registration location, and data structure of a host hook.</li>
         <li>The specific keywords of each profile.</li>
@@ -471,7 +473,7 @@
         <li>"An agent does not set the profile": the same as the previous item. The Guard blocks only a setting command that a session runs directly.</li>
         <li>Host coverage: only one host on one machine has probe receipts for all seven functions. The cell-by-cell state is in <code>docs/dhf-conformance.json</code>.</li>
         <li>Parallel work: the rules are written here only, and no tool enforces them. Nothing checks that worktree branches leave the State Log alone. Two worktrees merging in parallel without a State Log conflict has not been tried yet.</li>
-        <li>The four items of Thread: the recovery helper of the workspace supplies the content of the resume text. An item the helper does not give is written as unknown. The helper of the reference workspace currently gives the phase, the next safe action, and two facts (whether the workspace has uncommitted changes, and the boundary verdict). It gives no blockers and no other confirmed facts.</li>
+        <li>Thread: the source code writes durable resumption records and reads them at session start. Runtime evidence is in the conformance table. A reminder only asks for a write. Injection after a compaction applies only to the hosts and scenarios that a probe confirmed. A direct file change from a shell, a pseudo terminal, or an owner operation inside a script can go around the checks. An operation through the write command leaves an audit record; a direct file change has no audit guarantee. Secrets are found by a pattern check. A secret passed as an argument is in the context and in the tool call record before the check. Injection after a compaction counts when the hook writes its output; it is lost when the host drops that output.</li>
       </ul>
     </section>
 

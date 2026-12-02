@@ -93,6 +93,7 @@ neither.
 - `docs/dhf-spec.md`: host-neutral DHF specification: eight invariants, normalized action, and the seven-function contract.
 - `dhf/core/guard_core.py`: host-neutral Guard core: path identity, protected-target decision, and invocation receipt.
 - `dhf/core/command_rule.py`: host-neutral governed shell-command rule (does a command's text name a protected path?); the core loads it only for shell calls in the governed profile, so other calls do not compile it.
+- `dhf/core/thread_notes.py`: host-neutral worktree notes and owner facts: storage, text cleaning, secret patterns, HEAD from file reads, reminder decision.
 - `dhf/core/state_records.py`: host-neutral records of the owner's declarations: governance profile, phase declaration, and use of a group grant.
 - `dhf/core/evidence_records.py`: host-neutral evidence records: one line for each observed tool call, with limits and rotation.
 - `dhf/core/bearing.py`: host-neutral session bearing: runs the workspace recovery helper in a time budget and keeps a receipt.
@@ -143,6 +144,7 @@ neither.
 - `codex/hooks/session_bearing.py`: bounded silent-failure SessionStart recovery and boundary-context injector.
 - `codex/hooks/registration_check.py`: SessionStart check that compares the DHF hooks registered in `~/.codex/config.toml` with the deployed expectation, reports a difference to the session and in `~/.codex/harness/registration-check.json`, and never repairs. It also holds the parser behind `scripts/hook_registration.py`.
 - `codex/hooks/guard_command_rule.py`: exact copy of `dhf/core/command_rule.py`, kept by `scripts/build_guard_bundle.py`; when it cannot be loaded, the governed Guard blocks shell calls with `governed_command_rule_unavailable`.
+- `codex/hooks/thread_notes.py`: byte copy of dhf/core/thread_notes.py that session_bearing.py and codex-task load; not a promotion target, installed by the ordinary sync.
 - `codex/hooks/state_records.py`: byte copy of dhf/core/state_records.py that task_state.py and codex-task load; not a promotion target, installed by the ordinary sync.
 - `codex/hooks/evidence_records.py`: byte copy of dhf/core/evidence_records.py that harness_observer.py loads; not a promotion target, installed by the ordinary sync.
 - `codex/hooks/bearing.py`: byte copy of dhf/core/bearing.py that session_bearing.py loads; not a promotion target, installed by the ordinary sync.

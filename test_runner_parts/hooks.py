@@ -3570,7 +3570,8 @@ def test_session_bearing_hook():
         hook_output = response["hookSpecificOutput"]
         require(hook_output["hookEventName"] == "SessionStart", "session bearing hook event shape mismatch")
         context = hook_output["additionalContext"]
-        for expected in ["phase=validation", "next_safe_task=run gate", "boundary_verdict=safe", "dirty_status=clean"]:
+        for expected in ['helper_phase="validation" [helper, time unknown]', 'next_safe_task="run gate" [helper, time unknown]',
+                         'boundary_verdict="safe" [helper, time unknown]', 'dirty_status="clean" [helper, time unknown]']:
             require(expected in context, f"session bearing context missing {expected}")
 
         write(
@@ -3586,12 +3587,13 @@ def test_session_bearing_hook():
         require(code == 0, f"degraded session bearing should succeed: {err or out}")
         degraded_context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
         for expected in [
-            "phase=development",
-            "next_safe_task=continue safely",
-            "boundary_verdict=unknown",
-            "dirty_status=dirty",
+            'helper_phase="development" [helper, time unknown]',
+            'next_safe_task="continue safely" [helper, time unknown]',
+            'dirty_status="dirty" [helper, time unknown]',
         ]:
             require(expected in degraded_context, f"degraded session bearing context missing {expected}")
+        # The helper gave no boundary verdict: the line is left out, not invented.
+        require("boundary_verdict" not in degraded_context, f"a key the helper did not give must not appear: {degraded_context}")
 
         write(
             recover,
@@ -3602,7 +3604,7 @@ def test_session_bearing_hook():
             "'boundary_verdict': 'safe', 'dirty_status': 'clean'}))\n",
         )
         code, out, err = run_with_input([sys.executable, str(SESSION_BEARING)], json.dumps({"cwd": str(repo)}), env=bearing_env)
-        require(code == 0 and "next_safe_task=fast path" in out,
+        require(code == 0 and 'next_safe_task=\\"fast path\\" [helper, time unknown]' in out,
                 f"session bearing must ask the recovery helper for the bounded --bearing path first: {err or out}")
 
         write(recover, "import time\ntime.sleep(1)\n")
@@ -3733,7 +3735,7 @@ def test_session_bearing_large_evidence_store():
             require(code == 0 and err == "", f"session bearing must stay silent on stderr: {err}")
             if out:
                 context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
-                require(f"next_safe_task={' '.join(str(full['next_safe_task']).split())}" in context,
+                require(f"next_safe_task={json.dumps(' '.join(str(full['next_safe_task']).split())[:300], ensure_ascii=False)} [helper, time unknown]" in context,
                         f"the delivered bearing must carry the State Log's next safe task: {context}")
                 delivered = True
                 break

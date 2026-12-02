@@ -613,21 +613,74 @@ version change.
 
 `codex/hooks/session_bearing.py` is registered in the source `SessionStart`
 chain. For a cwd inside a governed repository it runs
-`scripts/harness_recover.py --bearing --json` and injects `phase`,
-`next_safe_task`, `boundary_verdict`, and `dirty_status`.
+`scripts/harness_recover.py --bearing --json` and injects what the helper
+gives (`helper_phase`, `next_safe_task`, `boundary_verdict`, `dirty_status`),
+the worktree notes, the owner facts, the profile, the phase, and HEAD.
 
-After those items it adds one line with the profile of the workspace, read
-from the owner's record only, for example
-`- profile=governed (owner record, expires 2026-12-02T16:30:00-05:00)`,
-`- profile=light (no owner record)`, or
-`- profile=light (owner record expired 2026-12-02T08:00:00-05:00)`. A record
-with less than one hour left says so; a record that cannot be read gives
-`profile=governed`. The line names no command. A repository without the
-recovery helper gets the line alone, under the header
-`DHF profile (owner record):`, and only when it has a profile record. The text
-goes to the model as `additionalContext`; whether the host shows it to the
-person at the keyboard is not verified. `codex-task status` prints the profile
-and the end time of its record.
+Every line ends with its source and time in square brackets. The sources are
+`owner record`, `owner message`, `helper`, `computed now`, `agent`, and
+`agent finding, not a receipt`. Examples:
+
+```text
+- profile=governed [owner record, 2026-12-02T08:30:00-05:00, expires 2026-12-02T16:30:00-05:00]
+- profile=light [computed now, no owner record]
+- next_safe_task="Add the note tests" [agent, 2026-12-02T09:00:00-05:00, HEAD ab48110, stale: HEAD is now 937b057]
+```
+
+- A profile record with less than one hour left says so. A record that cannot
+  be read gives `profile=governed`.
+- A note written at another HEAD, or more than 24 hours ago, is marked
+  `stale`. It is still injected.
+- The `phase` line names a phase only when the session declaration and the
+  terminal declaration agree. Otherwise it is `unknown`, and the lines
+  `phase_session` and `phase_record` show each one. On Codex CLI 0.155.1 and
+  later the hook does not read a session declaration.
+- The whole text is at most 4,000 characters. When it does not fit, the least
+  important lines go first and one `truncated` line says so.
+- A repository without the recovery helper, with a profile record only, gets
+  the profile line under the header `DHF profile:`.
+
+The text goes to the model as `additionalContext`. The host does not show it to
+the person at the keyboard: the owner opened one interactive session on
+2026-12-02 and the first screen did not hold the profile line. `codex-task
+status` prints the profile and the end time of its record. No host probe has
+run on this form of the text. Nothing is injected again after a compaction.
+
+### Worktree notes and owner facts
+
+An agent writes notes with `codex-task note`; the owner writes facts with
+`codex-task fact`, in a terminal only.
+
+```bash
+codex-task note set next "Add the note tests"
+codex-task note set phase development
+codex-task note add blocker "CI needs the new fixture"
+codex-task note add finding "unit tests pass"
+codex-task note drop blocker 1
+codex-task note show
+codex-task fact add "Codex 0.172.0 emits SessionStart compact"
+```
+
+- One file per worktree: `~/.codex/thread-state/<hash>.json` for notes and
+  `~/.codex/task-state/facts/<hash>.json` for facts. Both directories are
+  control-plane roots of the Guard: an edit tool cannot write there.
+- A value is at most 300 characters; a list holds 8 items and drops the
+  oldest. Each value records its time and the HEAD of that moment.
+- A value that looks like a secret is refused. This is a pattern check against
+  a pasted secret, not a boundary. A secret passed as an argument is in the
+  context before the check.
+- The command writes to the worktree of the current directory and prints its
+  root. A note written from another worktree goes to that worktree.
+- `codex-task note show` also lists the owner facts with their numbers. Read
+  the numbers there before `fact drop`: a full list drops its oldest item, and
+  the numbers then change.
+- Notes and facts are not an authorization. The Guard does not read them.
+- `fact` is an owner command: the Guard blocks it from a session by its
+  command text, which leaves an audit trail only and is not a hard boundary.
+- In the `governed` profile the Guard blocks a command that writes out a
+  control-plane path, so `note` must be called by its bare name. In a Codex
+  session shell `codex-task` is not on `PATH` unless the owner adds
+  `~/.codex/bin` to it.
 
 `--bearing` is the bounded path. It reads the State Log and Git like full
 recovery, but it looks only for this repository's newest `verification_result`:

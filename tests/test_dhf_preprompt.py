@@ -335,7 +335,10 @@ class DhfPrepromptTests(unittest.TestCase):
             HOOKS / "task_state.py",
             {"resolve_declared_phase", "_validated_transcript_path", "_read_events", "_session_meta",
              "_declared_phase", "_resolve_transcript"},
-        ) | returned_codes(HOOKS / "state_records.py", {"resolve_self_declared"})
+        ) | {
+            # phase_status returns a mapping: its key names are lower case, its reason codes are not.
+            code for code in returned_codes(HOOKS / "state_records.py", {"phase_status"}) if code.isupper()
+        }
         self.assertEqual(
             set(H.REASON_CODES), expected,
             "REASON_CODES in dhf_preprompt.py must list exactly the reason codes that "
