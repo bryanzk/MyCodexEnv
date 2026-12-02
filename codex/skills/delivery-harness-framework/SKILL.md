@@ -481,7 +481,7 @@ Common gates:
 Create or update a checkpoint only when a matching governed escalation signal
 calls for one: resume/handoff, ownership conflict, external capture/private data,
 destructive/remote/deployment/release action, multi-agent execution,
-architecture source conflict, or malformed/retained governed state. A validated
+architecture source conflict, or an unreadable profile record. A validated
 light or standard slice does not require a checkpoint by default. A light or
 standard task does not checkpoint merely because the work is complex, starts,
 ends, or completes a validated slice.

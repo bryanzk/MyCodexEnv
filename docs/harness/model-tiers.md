@@ -73,7 +73,7 @@ P0-1 governed run 1 观测到：压缩约在 67.5 万 token 触发，之后 9 �
 ## follow-ups
 
 - `observations[5]` 的 `key_output` 含运行派生值，等价性比较时忽略。
-- AC-16 是 `source_stage_unsynced` 状态下的一次性快照（采集于 2026-07-14，引用提交 `8cfb8cfc`）。它所在的夹具和核对它的检查已于 2026-12-01 随简化语料退役；最后一个含夹具的提交是 `c34b639`，路径 `tests/fixtures/dhf_simplification_observations.json`。
+- AC-16 是 `source_stage_unsynced` 状态下的一次性快照（采集于 2026-07-14，引用提交 `8cfb8cfc`）。它所在的夹具和核对它的检查已于 2026-12-01 随简化语料退役；最后一个含夹具的提交是 `9da185a`，路径 `tests/fixtures/dhf_simplification_observations.json`。
 - sync guard 要求 `HEAD == origin/main`，因此 skill/hook 源改动的交付顺序固定为 commit → push → sync → 门禁；P0-2 的两次 push 即由此触发。
 - sync 会把 `model_reasoning_effort` 重置为模板值，owner 手动值每次 sync 后需重设或改模板。
 - `codex/` 下的源改动需要批准新的 digest：先跑 `python3 scripts/harness_refresh_identity.py status`，审查通过后用 `python3 scripts/harness_refresh_identity.py refresh --message "<备注>" --approve`。不带 `--approve` 时只打印待写入的那一行。

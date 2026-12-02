@@ -883,7 +883,7 @@ dangling symlinks.
 Create a checkpoint only when a matching `governed` escalation signal requires
 one: resume/handoff, ownership conflict, external capture/private data,
 destructive or remote/deployment/release action, multi-agent execution,
-architecture source conflict, or malformed/retained governed state. A validated
+architecture source conflict, or an unreadable profile record. A validated
 `light` or `standard` slice does not checkpoint by default.
 
 A checkpoint must record:

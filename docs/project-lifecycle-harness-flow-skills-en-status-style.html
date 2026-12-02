@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DHF Skill Routing Diagram</title>
-  <meta name="description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF selects a governance profile and routes work to a repo-specific harness, specialist skill,…">
+  <meta name="description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF reads the governance profile the owner set and routes work to a repo-specific harness, specialist skill,…">
   <link rel="canonical" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
   <link rel="alternate" hreflang="en" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
   <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-zh-status-style.html">
   <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
   <meta property="og:title" content="DHF Skill Routing Diagram">
-  <meta property="og:description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF selects a governance profile and routes work to a repo-specific harness, specialist skill,…">
+  <meta property="og:description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF reads the governance profile the owner set and routes work to a repo-specific harness, specialist skill,…">
   <meta property="og:url" content="https://deliveryharness.com/project-lifecycle-harness-flow-skills-en-status-style.html">
   <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
   <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
   <meta property="og:locale" content="en_CA">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DHF Skill Routing Diagram">
-  <meta name="twitter:description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF selects a governance profile and routes work to a repo-specific harness, specialist skill,…">
+  <meta name="twitter:description" content="MyCodexEnv uses delivery-harness-framework as the Delivery Harness Framework (DHF) entry point. DHF reads the governance profile the owner set and routes work to a repo-specific harness, specialist skill,…">
   <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -522,7 +522,7 @@
 flowchart TD
   Start(["User task enters<br/>DHF"])
   AGENTS["Read AGENTS.md<br/>README and docs/repo-index.md"]
-  ProfileDecision{"Does the selected profile require governed recovery?"}
+  ProfileDecision{"Does the owner's profile require governed recovery?"}
   Recover["Governed matching signal only<br/>harness_recover.py --json"]
   Env["Governed matching signal only<br/>harness_env_probe.py --json"]
   NeedsReq{"Are goal, scope,<br/>and acceptance clear?"}
@@ -596,7 +596,7 @@ flowchart TD
                 <td class="phase">Start / recover</td>
                 <td><span class="badge primary">delivery-harness-framework</span></td>
                 <td><code>scripts/harness_recover.py --json</code><br><code>scripts/harness_env_probe.py --json</code></td>
-                <td>Only governed recovery, handoff, ownership, private-data, remote, destructive, malformed, or retained-profile escalation signals; light runs none of these helpers.</td>
+                <td>Only governed recovery, handoff, ownership, private-data, remote, destructive, or unreadable-profile-record escalation signals; light runs none of these helpers.</td>
               </tr>
               <tr>
                 <td class="phase">Requirements</td>
@@ -656,7 +656,7 @@ flowchart TD
         <div class="grid">
           <div class="card accent-recover">
             <b>1. Runtime facts outrank memory</b>
-            <small>Select the profile first; run recovery and env probe only for a matching governed escalation signal. Chat history remains a hint.</small>
+            <small>Read the owner's profile first; run recovery and env probe only for a matching governed escalation signal. Chat history remains a hint.</small>
           </div>
           <div class="card accent-decide">
             <b>2. Requirements gate before planning</b>

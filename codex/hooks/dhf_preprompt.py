@@ -13,15 +13,22 @@ what they are. It selects nothing:
 The text it adds is information. The Guard (`harness_guard.py`) is the only
 place that blocks a call. In the light profile this hook adds nothing.
 
+The Guard applies the phase to the file tools (`apply_patch`, `write`, `edit`,
+`multi_edit`, `delete`, `delete_file`). It does not apply the phase to shell
+commands, so the sentences speak of the file tools only.
+
 Any failure lets the prompt through unchanged, with one `diagnostic=` line on
-stderr. A phase policy that cannot be read is not a failure of this hook: it is
-a state, and the hook says that write tools fail closed.
+stderr. A phase policy or scope file that cannot be read is not a failure of
+this hook: it is a state, in which the Guard blocks the file tools' writes.
 """
 from __future__ import annotations
 
+import sys
+
+sys.dont_write_bytecode = True  # this hook writes nothing, also not a cache of a module it imports
+
 import json
 import os
-import sys
 import types
 import unicodedata
 
@@ -74,23 +81,28 @@ GOVERNED_RECORD_UNREADABLE = (
 )
 PHASE_NONE = (
     "phase=none (session: {session}; declaration: {declaration}). "
-    "The phase condition for writes and deletes is not met. "
+    "The Guard blocks write and delete calls of the file tools. "
     "The owner declares a phase with codex-task declare development --reason <CODE>, "
     "or opens a new session whose first line is 任务模式: development."
 )
 PHASE_WRITE = (
-    "phase={phase} ({reason}). The phase condition for writes is met. "
+    "phase={phase} ({reason}). The phase condition for writes with the file tools is met. "
     "The Guard still decides each call by its target."
 )
-PHASE_READ_ONLY = "phase={phase} ({reason}). This phase does not permit writes or deletes of repository files."
+PHASE_READ_ONLY = (
+    "phase={phase} ({reason}). This phase does not permit writes. "
+    "The Guard blocks write and delete calls of the file tools."
+)
 PHASE_NAME_REJECTED = (
     "phase=not shown (phase_name_rejected). The name of the current phase is not one this hook prints. "
     "The Guard decides each call."
 )
-POLICY_UNREADABLE = (
-    "The phase policy cannot be read. "
-    "Write tools fail closed until the owner repairs runtime/tool-policy.json."
+UNREADABLE = (
+    "{file} cannot be read. "
+    "The Guard blocks write and delete calls of the file tools until the owner repairs it."
 )
+POLICY_FILE = "runtime/tool-policy.json"
+SCOPE_FILE = "runtime/harness-scope.json"
 MINIMUM_GATE = "Minimum verification of this phase: {gate}."
 NO_TRANSCRIPT = (
     "This hook could not read the session's first-line declaration; "
@@ -153,15 +165,36 @@ def _join(sentences: list[str], gate: str) -> str:
 
 
 def _read_policy(home: str):
-    """The phase policy, or None when it cannot be used. The Guard fails closed in that case."""
+    """The phase policy, or None when the Guard cannot use it. The Guard fails closed in that case.
+
+    A policy without `phases` is usable: the Guard reads it as a policy with no phase.
+    """
     try:
-        with open(os.path.join(home, "runtime", "tool-policy.json"), encoding="utf-8") as handle:
+        with open(os.path.join(home, *POLICY_FILE.split("/")), encoding="utf-8") as handle:
             policy = json.load(handle)
     except (OSError, ValueError):
         return None
-    if not isinstance(policy, dict) or not isinstance(policy.get("phases"), dict):
+    if not isinstance(policy, dict) or not isinstance(policy.get("phases", {}), dict):
         return None
     return policy
+
+
+def _scope_readable(home: str) -> bool:
+    """False when the Guard cannot read the scope file. A missing file is readable: it adds no root."""
+    try:
+        with open(os.path.join(home, *SCOPE_FILE.split("/")), encoding="utf-8") as handle:
+            scope = json.load(handle)
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        return False
+    if not isinstance(scope, dict):
+        return False
+    try:
+        iter(scope.get("extra_write_roots", []))
+    except TypeError:
+        return False
+    return True
 
 
 def build_context(fields: dict, home: str, task_state) -> str:
@@ -175,7 +208,9 @@ def build_context(fields: dict, home: str, task_state) -> str:
 
     policy = _read_policy(home)
     if policy is None:
-        return _join([head, POLICY_UNREADABLE, NO_AUTHORITY], "")
+        return _join([head, UNREADABLE.format(file=POLICY_FILE), NO_AUTHORITY], "")
+    if not _scope_readable(home):
+        return _join([head, UNREADABLE.format(file=SCOPE_FILE), NO_AUTHORITY], "")
 
     # Same order as the Guard: the session's first-line declaration, then the record.
     phase, session_reason = task_state.resolve_declared_phase(fields, policy)
@@ -192,7 +227,7 @@ def build_context(fields: dict, home: str, task_state) -> str:
     if not _printable_phase(phase):
         return _join([head, PHASE_NAME_REJECTED, *tail, NO_AUTHORITY], "")
 
-    rules = policy["phases"].get(phase)
+    rules = policy.get("phases", {}).get(phase)
     reason = _reason(session_reason if declaration_reason is None else declaration_reason)
     write = bool(isinstance(rules, dict) and rules.get("allow_repo_write"))
     sentence = (PHASE_WRITE if write else PHASE_READ_ONLY).format(phase=phase, reason=reason)
@@ -245,7 +280,10 @@ def main() -> int:
     except Exception:
         context = ""
         sys.stderr.write("diagnostic=unexpected_error\n")
-    respond(context)
+    try:
+        respond(context)
+    except Exception:
+        pass  # the host closed the output; nothing can be said
     return 0
 
 

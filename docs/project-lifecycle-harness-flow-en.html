@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Delivery Harness Framework (DHF) Lifecycle Flow</title>
-  <meta name="description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework selects a governance profile and routes requirements, implementation, verification evidence, review, release,…">
+  <meta name="description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
   <link rel="canonical" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <link rel="alternate" hreflang="en" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/project-lifecycle-harness-flow-cn.html">
   <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <meta property="og:title" content="Delivery Harness Framework (DHF) Lifecycle Flow">
-  <meta property="og:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework selects a governance profile and routes requirements, implementation, verification evidence, review, release,…">
+  <meta property="og:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
   <meta property="og:url" content="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
   <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
   <meta property="og:locale" content="en_CA">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Delivery Harness Framework (DHF) Lifecycle Flow">
-  <meta name="twitter:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework selects a governance profile and routes requirements, implementation, verification evidence, review, release,…">
+  <meta name="twitter:description" content="Use this Flow Map after the beginner guide. It shows how delivery-harness-framework reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release,…">
   <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -274,7 +274,7 @@
     <section class="hero" id="overview">
       <div class="eyebrow">Delivery Harness Framework / DHF Lifecycle Flow</div>
       <h1>DHF Lifecycle Flow from intake to handoff.</h1>
-      <p class="lead">Use this Flow Map after the beginner guide. It shows how <code>delivery-harness-framework</code> selects a governance profile and routes requirements, implementation, verification evidence, review, release, and conditional recovery or handoff.</p>
+      <p class="lead">Use this Flow Map after the beginner guide. It shows how <code>delivery-harness-framework</code> reads the governance profile the owner set and routes requirements, implementation, verification evidence, review, release, and conditional recovery or handoff.</p>
     </section>
 
     <section class="section" id="flow">
@@ -285,7 +285,7 @@
         <pre class="mermaid">
 flowchart TD
   Start(["User request enters DHF"])
-  ProfileDecision{"Does the selected profile require governed recovery?"}
+  ProfileDecision{"Does the owner's profile require governed recovery?"}
   Recover["Governed matching signal only<br/>harness_recover.py"]
   Env["Governed matching signal only<br/>harness_env_probe.py"]
   Clear{"Are goal, scope,<br/>and acceptance clear?"}

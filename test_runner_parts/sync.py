@@ -617,6 +617,27 @@ def test_sync_retired_hooks_check_before_move():
             code, out, err = retire(home, "check")
             require(code == 0 and target.is_file() and not (home / "runtime-backups").exists(),
                     f"check must not move anything: {name}: {err or out}")
+
+            # A file or a link on the way to the backup is refused before any write.
+            stamp_dir = home / "runtime-backups" / "20261201T000000Z"
+            outside = Path(tmp) / "outside"
+            outside.mkdir()
+            stamp_dir.mkdir(parents=True)
+            for make in (lambda p: p.write_text("a file\n", encoding="utf-8"), lambda p: p.symlink_to(outside)):
+                for ancestor in (stamp_dir / "retired", stamp_dir / "retired" / "hooks"):
+                    ancestor.parent.mkdir(exist_ok=True)
+                    make(ancestor)
+                    for action in ("check", "move"):
+                        code, out, err = retire(home, action)
+                        require(code == 1 and f"Retired hook backup path is not a directory: {ancestor}" in err
+                                and target.read_text(encoding="utf-8") == "installed copy\n"
+                                and not any(outside.iterdir()),
+                                f"{action} must refuse a backup path through a file or a link: {name}: {err or out}")
+                    ancestor.unlink()
+                    if ancestor.name == "hooks":
+                        ancestor.parent.rmdir()
+            stamp_dir.rmdir()
+            (home / "runtime-backups").rmdir()
             write(backup, "earlier backup\n")
             code, out, err = retire(home, "move")
             require(code == 1 and f"Retired hook backup already exists: {backup}" in err and target.is_file()

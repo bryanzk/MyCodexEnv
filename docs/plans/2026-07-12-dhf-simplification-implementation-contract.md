@@ -7,7 +7,7 @@
 > (`validate_dhf_simplification_corpus.py`, `dhf_simplification_evidence.py`,
 > `run_dhf_simplification_pair.py`), the two test files, and identity layers
 > B, C and D that this document names were removed. The last commit that has
-> them is `c34b639`. The AC-16 runtime snapshot is in
+> them is `9da185a`. The AC-16 runtime snapshot is in
 > `tests/fixtures/dhf_simplification_observations.json` at that commit; it was
 > captured at 2026-07-14T01:44:34Z and refers to commit `8cfb8cfc`.
 

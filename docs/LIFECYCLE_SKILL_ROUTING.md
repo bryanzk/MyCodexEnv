@@ -152,7 +152,7 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 
 | Skill | Use For | Notes |
 | --- | --- | --- |
-| `delivery-harness-framework` | Generic startup/resume routing, durable state reads, phase classification, helper selection, evidence expectations. | For generic activation only; it directly delegates at the project boundary before generic recovery, shared-state reads, or phase selection. |
+| `delivery-harness-framework` | Generic startup/resume routing, durable state reads, phase classification, helper selection, evidence expectations. | For generic activation only; a repo-specific adapter skill owns the phase and state classification of its project. |
 | repo-specific lifecycle harnesses | Project paths, local commands, business fixtures, deployment topology, smoke matrices. | Use when a known project adapter owns the business domain; the adapter owns all project phase and state classification. No hook loads it. |
 | `grilling` | Product framing, user value, scope, and requirement interrogation. | Use when product judgment is the work and the problem statement is still fluid. |
 | `to-spec` / `to-tickets` | Backlog-ready specs and tracer-bullet tickets with explicit acceptance criteria before implementation begins. | Use when the work needs a durable spec artifact rather than immediate coding. |
@@ -239,7 +239,7 @@ User-invoked writing routes use the explicit `$skill-name` form. Automatic route
   checkpoints directly.
 - Use `harness_checkpoint.py append` only for a matching governed escalation,
   such as resume/handoff, ownership conflict, private data, remote/release,
-  multi-agent, architecture conflict, or malformed/retained governed state.
+  multi-agent, architecture conflict, or an unreadable profile record.
 
 ## Evidence Standard
 

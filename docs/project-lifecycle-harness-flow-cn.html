@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyCodexEnv 生命周期纵向流程（中文版）</title>
-  <meta name="description" content="这张图把 delivery-harness-framework 放在入口层：先选择治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
+  <meta name="description" content="这张图把 delivery-harness-framework 放在入口层：先读 owner 设定的治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
   <link rel="canonical" href="https://deliveryharness.com/project-lifecycle-harness-flow-cn.html">
   <link rel="alternate" hreflang="en" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://deliveryharness.com/project-lifecycle-harness-flow-cn.html">
   <link rel="alternate" hreflang="x-default" href="https://deliveryharness.com/project-lifecycle-harness-flow-en.html">
   <meta property="og:title" content="MyCodexEnv 生命周期纵向流程（中文版）">
-  <meta property="og:description" content="这张图把 delivery-harness-framework 放在入口层：先选择治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
+  <meta property="og:description" content="这张图把 delivery-harness-framework 放在入口层：先读 owner 设定的治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
   <meta property="og:url" content="https://deliveryharness.com/project-lifecycle-harness-flow-cn.html">
   <meta property="og:image" content="https://deliveryharness.com/dhf-social-card.png">
   <meta property="og:image:alt" content="Delivery Harness Framework — from ambiguous requests to verifiable delivery">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MyCodexEnv 生命周期纵向流程（中文版）">
-  <meta name="twitter:description" content="这张图把 delivery-harness-framework 放在入口层：先选择治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
+  <meta name="twitter:description" content="这张图把 delivery-harness-framework 放在入口层：先读 owner 设定的治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。">
   <meta name="twitter:image" content="https://deliveryharness.com/dhf-social-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -582,7 +582,7 @@
         <div class="eyebrow">Delivery Harness Framework</div>
         <h1>通用项目生命周期路由流程</h1>
         <p class="subtitle">
-          这张图把 <code>delivery-harness-framework</code> 放在入口层：先选择治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。
+          这张图把 <code>delivery-harness-framework</code> 放在入口层：先读 owner 设定的治理 profile，再确认阶段、对齐领域词和 ADR、选择专门 skill 或 helper。只有 governed escalation 才恢复完整状态或写入交接 checkpoint。
         </p>
       </section>
 
@@ -673,7 +673,7 @@ flowchart TD
         <div class="grid">
           <article class="stage-card" style="--card-accent: var(--blue)">
             <h3>启动与恢复</h3>
-            <p>仅用于 governed 的 recovery、handoff、ownership、private-data、remote、destructive、malformed 或 retained-profile escalation signal；light 不运行这些 helpers。</p>
+            <p>仅用于 governed 的 recovery、handoff、ownership、private-data、remote、destructive，或 profile 记录读不出的 escalation signal；light 不运行这些 helpers。</p>
             <div class="badges"><span class="badge">delivery-harness-framework</span><span class="badge">harness_recover.py</span><span class="badge">harness_env_probe.py</span></div>
           </article>
           <article class="stage-card" style="--card-accent: var(--green)">

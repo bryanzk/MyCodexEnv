@@ -148,6 +148,8 @@ class Home:
         if proc.returncode != 0 or proc.stderr:
             raise AssertionError(f"hook failed: exit={proc.returncode} stderr={proc.stderr!r}")
         response = json.loads(proc.stdout)
+        if proc.stdout != json.dumps(response, ensure_ascii=False) + "\n":
+            raise AssertionError(f"output is not one compact JSON line: {proc.stdout!r}")
         if response == {"continue": True}:
             if proc.stdout != CONTINUE_ONLY:
                 raise AssertionError(f"continue-only output is not exact: {proc.stdout!r}")
@@ -159,13 +161,16 @@ class Home:
             raise AssertionError(f"unexpected hook output: {output}")
         return output["additionalContext"]
 
-    def guard(self, target: Path | str, *, transcript: str | None = None) -> str:
-        """The Guard's reason code for one write call from the workspace; "" when it lets the call through."""
+    def guard(self, target: Path | str, *, transcript: str | None = None, shell: bool = False) -> str:
+        """The Guard's reason code for one write from the workspace; "" when it lets the call through.
+
+        The write is a file-tool call, or with `shell` a shell command that writes the same target.
+        """
         payload = {
-            "tool_name": "write",
+            "tool_name": "shell" if shell else "write",
             "cwd": str(self.workspace),
             "session_id": SESSION_ID,
-            "tool_input": {"path": str(target), "content": "x"},
+            "tool_input": {"command": f"touch {target}"} if shell else {"path": str(target), "content": "x"},
         }
         if transcript is not None:
             payload["transcript_path"] = transcript
@@ -378,6 +383,11 @@ class DhfPrepromptTests(unittest.TestCase):
         reason, said = both()
         self.assertEqual(reason, "governed_write_without_phase")
         self.assertIn("phase=none", said)
+        # The Guard applies the phase to the file tools only, and the sentences say no more than that.
+        self.assertEqual(h.guard(inside, transcript=path, shell=True), "")
+        for sentence in (H.PHASE_NONE, H.PHASE_READ_ONLY, H.UNREADABLE):
+            self.assertIn("write and delete calls of the file tools", sentence)
+        self.assertIn("writes with the file tools", H.PHASE_WRITE)
 
         h.task("declare", "planning", "--reason", "TEST")
         reason, said = both()
@@ -410,7 +420,7 @@ class DhfPrepromptTests(unittest.TestCase):
         h.policy.unlink()
         reason, said = both()
         self.assertEqual(reason, "guard_fault")
-        self.assertEqual(said, text(H.GOVERNED, H.POLICY_UNREADABLE, H.NO_AUTHORITY))
+        self.assertEqual(said, text(H.GOVERNED, H.UNREADABLE.format(file=H.POLICY_FILE), H.NO_AUTHORITY))
 
     # 6 -----------------------------------------------------------------
     def test_a_profile_applies_to_its_workspace_only(self):
@@ -423,26 +433,40 @@ class DhfPrepromptTests(unittest.TestCase):
         self.assertEqual(h.hook(cwd=str(other)), "")
 
     # 7 -----------------------------------------------------------------
-    def test_an_unusable_phase_policy_is_a_state(self):
+    def test_an_unusable_policy_or_scope_file_is_a_state_and_the_guard_blocks_in_it(self):
         h = self.h
         h.task("profile", "governed", "--reason", "TEST")
         h.task("declare", "development", "--reason", "TEST")
-        expected = text(H.GOVERNED, H.POLICY_UNREADABLE, H.NO_AUTHORITY)
-        valid = h.policy.read_text(encoding="utf-8")
-        for name, content in (
-            ("missing", None),
-            ("not JSON", "{not json"),
-            ("an array", "[]"),
-            ("phases is a list", json.dumps({"phases": ["development"]})),
-            ("no phases", json.dumps({"version": 1})),
-        ):
-            with self.subTest(policy=name):
-                if content is None:
-                    h.policy.unlink()
-                else:
-                    h.policy.write_text(content, encoding="utf-8")
-                self.assertEqual(h.hook(), expected)
-        h.policy.write_text(valid, encoding="utf-8")
+        inside = h.workspace / "a.txt"
+        scope = h.home / "runtime" / "harness-scope.json"
+        valid_policy = h.policy.read_text(encoding="utf-8")
+        for file, label in ((h.policy, H.POLICY_FILE), (scope, H.SCOPE_FILE)):
+            expected = text(H.GOVERNED, H.UNREADABLE.format(file=label), H.NO_AUTHORITY)
+            valid = file.read_text(encoding="utf-8")
+            cases = [("not JSON", "{not json"), ("an array", "[]"), ("null", "null")]
+            if file is h.policy:
+                cases += [("missing", None), ("phases is a list", json.dumps({"phases": ["development"]}))]
+            else:
+                cases += [("roots is a number", json.dumps({"extra_write_roots": 5}))]
+            for name, content in cases:
+                with self.subTest(file=label, content=name):
+                    if content is None:
+                        file.unlink()
+                    else:
+                        file.write_text(content, encoding="utf-8")
+                    self.assertEqual(h.hook(), expected)
+                    self.assertTrue(h.guard(inside), "the Guard must block the file-tool write in this state")
+            file.write_text(valid, encoding="utf-8")
+            self.assertIn("phase=development", h.hook())
+            self.assertEqual(h.guard(inside), "")
+
+        # Two states the Guard can use, so the hook does not call them unreadable.
+        h.policy.write_text(json.dumps({"version": 1}), encoding="utf-8")
+        self.assertEqual(h.guard(inside), "governed_write_without_phase")
+        self.assertIn("phase=none", h.hook())
+        h.policy.write_text(valid_policy, encoding="utf-8")
+        scope.unlink()
+        self.assertEqual(h.guard(inside), "")
         self.assertIn("phase=development", h.hook())
 
     # 8 -----------------------------------------------------------------

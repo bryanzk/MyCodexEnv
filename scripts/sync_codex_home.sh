@@ -1055,8 +1055,12 @@ RETIRED_HOOKS=(model_router.py shipq_dhf_preprompt.py)
 
 # Fail before any write when a retired hook cannot be moved. With "move" as the
 # first argument, also move each installed copy to the backup directory.
+# Each directory on the way to the backup must be absent or a real directory, so
+# that the move cannot follow a link out of the backup directory. When a move
+# fails, a hook that was moved before it stays in the backup; the next run moves
+# the rest.
 retire_hooks() {
-  local action="${1:-check}" name target backup
+  local action="${1:-check}" name target backup ancestor
   for name in "${RETIRED_HOOKS[@]}"; do
     target="${CODEX_HOME}/hooks/${name}"
     backup="${RUNTIME_BACKUP_DIR%/}/retired/hooks/${name}"
@@ -1067,6 +1071,13 @@ retire_hooks() {
       echo "Retired hook target is not a regular file: ${target}" >&2
       exit 1
     fi
+    for ancestor in "${CODEX_HOME}/runtime-backups" "${RUNTIME_BACKUP_DIR%/}" \
+      "${RUNTIME_BACKUP_DIR%/}/retired" "${RUNTIME_BACKUP_DIR%/}/retired/hooks"; do
+      if [[ -L "${ancestor}" || ( -e "${ancestor}" && ! -d "${ancestor}" ) ]]; then
+        echo "Retired hook backup path is not a directory: ${ancestor}" >&2
+        exit 1
+      fi
+    done
     if [[ -e "${backup}" || -L "${backup}" ]]; then
       echo "Retired hook backup already exists: ${backup}" >&2
       exit 1
