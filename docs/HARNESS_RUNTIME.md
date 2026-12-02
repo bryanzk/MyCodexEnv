@@ -671,6 +671,9 @@ codex-task fact add "Codex 0.172.0 emits SessionStart compact"
   context before the check.
 - The command writes to the worktree of the current directory and prints its
   root. A note written from another worktree goes to that worktree.
+- `codex-task note show` also lists the owner facts with their numbers. Read
+  the numbers there before `fact drop`: a full list drops its oldest item, and
+  the numbers then change.
 - Notes and facts are not an authorization. The Guard does not read them.
 - `fact` is an owner command: the Guard blocks it from a session by its
   command text, which leaves an audit trail only and is not a hard boundary.
