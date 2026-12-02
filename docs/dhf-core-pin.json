@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.3.0",
-    "source_revision": "99391e573090d2080d82a1e127891d4d63681c90",
+    "release": "v0.3.1",
+    "source_revision": "c7ce5026e9fa92c966524a07a442392817268d1b",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -218,7 +218,7 @@
     {
       "source": "docs/adapters/claude-code.md",
       "consumer": "docs/dhf-claude-code-adapter.md",
-      "sha256": "35c3b25468eb9767909dee365aa229ca3850b5e20b0d38a1deb0c0dfa5146f9a"
+      "sha256": "d11d436909e424b4c71466a9665e4a8dc9a875851e94b871d0a78e3b45bbb34f"
     }
   ]
 }
