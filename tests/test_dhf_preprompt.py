@@ -152,8 +152,8 @@ class Home:
         if proc.returncode != 0 or proc.stderr:
             raise AssertionError(f"hook failed: exit={proc.returncode} stderr={proc.stderr!r}")
         response = json.loads(proc.stdout)
-        if proc.stdout != json.dumps(response, ensure_ascii=False) + "\n":
-            raise AssertionError(f"output is not one compact JSON line: {proc.stdout!r}")
+        if proc.stdout != json.dumps(response) + "\n" or not proc.stdout.isascii():
+            raise AssertionError(f"output is not one ASCII JSON line: {proc.stdout!r}")
         if response == {"continue": True}:
             if proc.stdout != CONTINUE_ONLY:
                 raise AssertionError(f"continue-only output is not exact: {proc.stdout!r}")
@@ -462,7 +462,18 @@ class DhfPrepromptTests(unittest.TestCase):
             (scope, "null", "guard_fault", unreadable_scope),
             (scope, json.dumps({"extra_write_roots": 5}), "guard_fault", unreadable_scope),
             (scope, '{"extra_write_roots": ["/tmp/\\ud800"]}', "guard_fault", unreadable_scope),
+            (h.policy, "[" * 100000 + "]" * 100000, "guard_fault", unreadable_policy),
+            (scope, "[" * 100000 + "]" * 100000, "guard_fault", unreadable_scope),
         )
+        development = text(
+            H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"),
+            H.NO_TRANSCRIPT, self.gate("development"), H.NO_AUTHORITY,
+        )
+        # The Guard drops a root that is not absolute, so the scope file stays usable.
+        valid_scope = scope.read_text(encoding="utf-8")
+        scope.write_text('{"extra_write_roots": ["relative-\\ud800"]}', encoding="utf-8")
+        self.assertEqual((h.guard(inside), h.hook()), ("", development))
+        scope.write_text(valid_scope, encoding="utf-8")
         for file, content, guard_reason, expected in cases:
             valid = file.read_text(encoding="utf-8")
             with self.subTest(file=file.name, content=content):
@@ -542,6 +553,20 @@ class DhfPrepromptTests(unittest.TestCase):
                 other = proc.stderr if closed == "stdout" else proc.stdout
                 self.assertNotIn(b"Traceback", other)
                 self.assertNotIn(b"BrokenPipe", other)
+
+    def test_the_response_does_not_depend_on_the_encoding_of_the_output(self):
+        h = self.h
+        h.task("profile", "governed", "--reason", "TEST")
+        expected = h.run_hook(json.dumps(h.payload())).stdout
+        self.assertIn("\\u4efb\\u52a1\\u6a21\\u5f0f", expected, "the sentence with non-ASCII text is in this response")
+        for encoding in ("ascii", "latin-1"):
+            proc = subprocess.run(
+                [sys.executable, str(h.hooks / "dhf_preprompt.py")], input=json.dumps(h.payload()).encode(),
+                env={**h.env, "PYTHONIOENCODING": encoding}, cwd=h.tmp, capture_output=True, check=False,
+            )
+            with self.subTest(encoding=encoding):
+                self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+                self.assertEqual(json.loads(proc.stdout.decode(encoding)), json.loads(expected))
 
     def test_the_hook_writes_no_bytecode_cache_of_a_module_it_imports(self):
         """Without PYTHONDONTWRITEBYTECODE, as the registered command runs it."""

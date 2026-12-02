@@ -174,8 +174,11 @@ def _read_policy(home: str):
     The Guard fails closed when the file cannot be read. Content that names no
     phase is not that case: the Guard reads it and resolves no phase.
     """
-    with open(os.path.join(home, *POLICY_FILE.split("/")), encoding="utf-8") as handle:
-        policy = json.load(handle)
+    try:
+        with open(os.path.join(home, *POLICY_FILE.split("/")), encoding="utf-8") as handle:
+            policy = json.load(handle)
+    except RecursionError:
+        raise ValueError("the policy is nested too deep") from None
     if not isinstance(policy, dict):
         raise ValueError("the policy is not an object")
     return policy
@@ -188,14 +191,15 @@ def _scope_readable(home: str) -> bool:
             scope = json.load(handle)
     except FileNotFoundError:
         return True
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return False
     if not isinstance(scope, dict):
         return False
     try:
         for root in scope.get("extra_write_roots", []):
-            if isinstance(root, str):
-                os.fsencode(root)  # the Guard resolves each root as a path
+            # The Guard resolves each absolute root as a path and drops the others.
+            if isinstance(root, str) and (root.startswith("$") or os.path.isabs(os.path.expanduser(root))):
+                os.fsencode(root)
     except (TypeError, ValueError):
         return False
     return True
@@ -259,7 +263,8 @@ def respond(context: str) -> None:
     response: dict = {"continue": True}
     if context:
         response["hookSpecificOutput"] = {"hookEventName": "UserPromptSubmit", "additionalContext": context}
-    _emit(sys.stdout, json.dumps(response, ensure_ascii=False) + "\n")
+    # ASCII only, so that the response does not depend on the encoding of the output stream.
+    _emit(sys.stdout, json.dumps(response) + "\n")
 
 
 def run() -> str:

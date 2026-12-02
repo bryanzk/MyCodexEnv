@@ -414,6 +414,11 @@ class DhfSkillContractTests(unittest.TestCase):
                         light.group(1), chain[-1],
                         "the light/standard edge must skip recovery and the environment probe and join where the governed edge ends",
                     )
+                    for node in chain[:-1]:
+                        self.assertEqual(
+                            len(re.findall(r"-->\s+" + re.escape(node) + r"\b", normalized)), 1,
+                            f"only the governed edge may lead to {node}",
+                        )
 
 
 class StateLogHistoryTests(unittest.TestCase):
