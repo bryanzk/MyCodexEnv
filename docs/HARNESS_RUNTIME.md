@@ -622,8 +622,14 @@ before the version is accepted.
   `scripts/verify_codex_env.sh` counts them for the installed version only:
   `codex_version` passes for a version outside the list when that file is of
   it, and `codex_host_probe_receipt` reads the file next to the table.
-  Results that do not pass go to `host-probe-receipt.failed.json` and do not
-  replace the kept file.
+  Results that do not pass go to `host-probe-receipt.failed.json`. They
+  replace the kept file only when it is of the same version: a newer failure
+  withdraws an earlier pass. A kept file of the version that the script goes
+  back to stays.
+- From the installation until the probes have passed, any end of the script
+  (a failed probe, an error, Ctrl-C, a closed terminal) installs the version
+  that was there before. A machine that loses power in that time keeps the
+  new version; `verify_codex_env.sh` then fails the two version checks.
 - When `verify_codex_env.sh` fails either check, it says so in one sentence
   and names `scripts/codex_upgrade.sh --probe`.
 - The results of this machine are not public evidence. To record them in the

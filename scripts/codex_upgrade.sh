@@ -29,8 +29,14 @@ installed_version() {
   "${CODEX_BIN}" --version | awk '{print $2}'
 }
 
+receipt_version() {
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("host_version",""))' "$1" 2>/dev/null || true
+}
+
 # Run the probes on the installed version. Results that pass replace the kept
-# file; results that do not pass go to the .failed file and the kept file stays.
+# file. Results that do not pass go to the .failed file; they also replace the
+# kept file when it is of the same version, because a newer failure withdraws
+# an earlier pass. A kept file of another version stays.
 run_probes() {
   local candidate="${RECEIPT}.new" status=0
   mkdir -p "$(dirname "${RECEIPT}")"
@@ -44,6 +50,14 @@ run_probes() {
   if [[ -f "${candidate}" ]]; then
     mv "${candidate}" "${FAILED_RECEIPT}"
     echo "The results that did not pass are in ${FAILED_RECEIPT}" >&2
+    if [[ -f "${RECEIPT}" && -n "$(receipt_version "${RECEIPT}")" && "$(receipt_version "${RECEIPT}")" == "$(receipt_version "${FAILED_RECEIPT}")" ]]; then
+      cp "${FAILED_RECEIPT}" "${RECEIPT}"
+      echo "The earlier passing results of the same version no longer count." >&2
+    fi
+  elif [[ -f "${RECEIPT}" && "$(receipt_version "${RECEIPT}")" == "$(installed_version)" ]]; then
+    # The probes wrote no results at all: the kept results of this version are not confirmed any more.
+    mv "${RECEIPT}" "${FAILED_RECEIPT}"
+    echo "The probes wrote no results. The earlier results of this version were moved to ${FAILED_RECEIPT}" >&2
   fi
   return 1
 }
@@ -70,10 +84,25 @@ if [[ ! "${target}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 previous="$(installed_version)"
+# From the installation until the probes have passed, any end of this script
+# (a failed probe, an error, Ctrl-C, a closed terminal) installs the version before.
+go_back="false"
+restore_previous() {
+  if [[ "${go_back}" == "true" ]]; then
+    go_back="false"
+    echo "Codex CLI ${target} did not pass the host probes. Going back to ${previous}." >&2
+    "${NPM_BIN}" install -g "@openai/codex@${previous}" && echo "Codex CLI is ${previous} again." >&2
+  fi
+}
+trap restore_previous EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
 if [[ "${previous}" == "${target}" ]]; then
   echo "Codex CLI ${target} is installed already; running the host probes on it."
 else
   echo "Installing Codex CLI ${target} (installed now: ${previous})"
+  go_back="true"
   "${NPM_BIN}" install -g "@openai/codex@${target}"
   now="$(installed_version)"
   if [[ "${now}" != "${target}" ]]; then
@@ -83,13 +112,8 @@ else
 fi
 
 if run_probes; then
+  go_back="false"
   echo "Codex CLI ${target}: every host probe passed on this machine. The upgrade is complete."
   exit 0
-fi
-
-if [[ "${previous}" != "${target}" ]]; then
-  echo "Not every host probe passed on ${target}. Going back to ${previous}." >&2
-  "${NPM_BIN}" install -g "@openai/codex@${previous}"
-  echo "Codex CLI is ${previous} again." >&2
 fi
 exit 1

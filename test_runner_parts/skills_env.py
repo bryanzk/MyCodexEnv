@@ -134,6 +134,10 @@ def test_codex_upgrade_tests_the_new_version_and_goes_back_when_a_probe_fails():
                          "target = sys.argv[sys.argv.index('--receipt') + 1]\n"
                          "assert '--owner-steps' in sys.argv and '--governed-repo' in sys.argv\n"
                          "json.dump({'host_version': open(os.environ['STATE']).read().strip(), 'verdict': os.environ['VERDICT']}, open(target, 'w'))\n"
+                         "if os.environ['VERDICT'] == 'interrupt':\n"
+                         "    import signal, time\n"
+                         "    os.kill(os.getppid(), signal.SIGTERM)\n"
+                         "    time.sleep(2)\n"
                          "sys.exit(0 if os.environ['VERDICT'] == 'pass' else 1)\n")
         env = os.environ.copy()
         env.update({"CODEX_HOME": str(home), "CODEX_UPGRADE_NPM": str(tmp_path / "npm"), "CODEX_UPGRADE_CODEX": str(tmp_path / "codex"),
@@ -159,12 +163,23 @@ def test_codex_upgrade_tests_the_new_version_and_goes_back_when_a_probe_fails():
         require(code == 1 and calls()[1:] == ["install -g @openai/codex@1.2.5", "install -g @openai/codex@1.2.4"],
                 f"a version whose probes fail must be replaced by the one before it: {code} {calls()} {err}")
         require("Going back to 1.2.4" in err and state.read_text(encoding="utf-8").strip() == "1.2.4", f"the message must name the version: {err}")
-        require(json.loads(kept.read_text(encoding="utf-8"))["host_version"] == "1.2.4", "results that fail must not replace the kept results")
+        require(json.loads(kept.read_text(encoding="utf-8")) == {"host_version": "1.2.4", "verdict": "pass"},
+                "failed results of another version must not replace the kept results")
         require(json.loads(failed.read_text(encoding="utf-8"))["host_version"] == "1.2.5", "results that fail must be kept apart, for reading")
+
+        # The script is ended while the probes run (a closed terminal, Ctrl-C): the version before must come back.
+        before = len(calls())
+        code, out, err = run([str(script), "1.2.6"], env=dict(env, VERDICT="interrupt"))
+        require(code != 0 and calls()[before:] == ["install -g @openai/codex@1.2.6", "install -g @openai/codex@1.2.4"]
+                and state.read_text(encoding="utf-8").strip() == "1.2.4",
+                f"an upgrade that is interrupted must not leave the untested version installed: {code} {calls()[before:]} {err}")
 
         before = len(calls())
         code, out, err = run([str(script), "--probe"], env=dict(env, VERDICT="fail"))
         require(code == 1 and len(calls()) == before and "not every host probe passed" in err, f"--probe must not install anything: {code} {err}")
+        require(json.loads(kept.read_text(encoding="utf-8")) == {"host_version": "1.2.4", "verdict": "fail"}
+                and "no longer count" in err,
+                f"a newer failure on the same version must withdraw the earlier passing results: {kept.read_text(encoding='utf-8')} {err}")
         code, out, err = run([str(script), "--probe"], env=dict(env, VERDICT="pass"))
         require(code == 0 and len(calls()) == before and not failed.exists() and "every host probe passed" in out, f"{code} {out} {err}")
     print("[PASS] codex upgrade tests the new version and goes back when a probe fails")
