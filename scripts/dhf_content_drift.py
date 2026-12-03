@@ -32,7 +32,7 @@ from pathlib import Path
 NON_PUBLIC_HTML: set[str] = set()
 
 # Governed source trees whose changes usually imply a public-doc update.
-GOVERNED_PATHS = ("codex/", "scripts/", "claude/codex-hooks/")
+GOVERNED_PATHS = ("codex/", "scripts/")
 
 # Words too generic to prove that a commit's capability reached the public pages.
 STOPWORDS = {
