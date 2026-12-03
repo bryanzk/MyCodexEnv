@@ -1,3 +1,5 @@
+> 已被取代。这是 2026-08 的守卫方案，原来放在 `claude/codex-hooks/HARNESS-GUARD-PLAN.md`，只作历史记录保留。它提到的 `claude/codex-hooks/` 目录已删除（SHI-693）；现行文件在 `codex/hooks/` 和 `codex/runtime/`，现状看 `docs/HARNESS_RUNTIME.md`。
+
 # Harness 门禁改造实施计划
 
 日期：2026-08-09

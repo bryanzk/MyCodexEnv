@@ -172,22 +172,13 @@ def test_dhf_dispatcher_global_registration_and_hook_order():
         commands == [compaction_command, generic_command],
         "global prompt hooks should contain only the compaction probe followed by the DHF prompt hook",
     )
-    claude_hooks = json.loads((ROOT / "claude" / "codex-hooks" / "hooks.json").read_text(encoding="utf-8"))
-    claude_commands = [
-        hook.get("command", "")
-        for hook in claude_hooks["hooks"]["UserPromptSubmit"][0]["hooks"]
-    ]
-    require(
-        claude_commands == [compaction_command, generic_command],
-        "Claude mirror prompt hooks should contain only the compaction probe followed by the DHF prompt hook",
-    )
     # The project adapter was retired (SHI-689): the hook loads no other hook file.
-    for retired in (
-        ROOT / "codex" / "hooks" / "shipq_dhf_preprompt.py",
-        ROOT / "claude" / "codex-hooks" / "hooks" / "shipq_dhf_preprompt.py",
-        ROOT / "claude" / "codex-hooks" / "hooks" / "dhf_preprompt.py",
-    ):
-        require(not retired.exists(), f"retired prompt-hook file is back: {retired.relative_to(ROOT)}")
+    retired = ROOT / "codex" / "hooks" / "shipq_dhf_preprompt.py"
+    require(not retired.exists(), f"retired prompt-hook file is back: {retired.relative_to(ROOT)}")
+    # The second copy of the hooks was removed (SHI-693). The hooks live in codex/hooks and codex/runtime only.
+    old_copy = ROOT / "claude" / "codex-hooks"
+    require(not old_copy.exists(),
+            "claude/codex-hooks is back: the Codex hooks have one source, codex/hooks and codex/runtime; put the file there and delete this directory")
     require(str(Path.home()) not in GENERIC_DHF_PREPROMPT.read_text(encoding="utf-8"),
             "the DHF prompt hook must not contain the current home path")
     print("[PASS] DHF prompt hook global registration and hook order")

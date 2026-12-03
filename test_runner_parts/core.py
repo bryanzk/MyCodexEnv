@@ -267,7 +267,7 @@ def run_registered_tests(tests: list, *, output=None, error_output=None, require
 # changed path. Over-inclusion is accepted; exclusion must be provable.
 DOCS_LANE_PATH_PREFIXES = ("docs/", "tasks/")
 DOCS_LANE_TOP_LEVEL_FILES = ("README.md", "README.zh-CN.md", "AGENTS.md", "CONTEXT.md")
-DOCS_LANE_MODULE_ROOTS = ("scripts", "codex/hooks", "codex/runtime", "claude/codex-hooks/hooks")
+DOCS_LANE_MODULE_ROOTS = ("scripts", "codex/hooks", "codex/runtime")
 DOCS_LANE_ALWAYS = ("test_runner_registry_complete", "test_runner_docs_lane_selection_contract")
 
 
