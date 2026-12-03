@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.4.2",
-    "source_revision": "0becbc7aeff84324c0878c33f177fc57caa1ff53",
+    "release": "v0.4.3",
+    "source_revision": "449f8bc056bb77ee2ece10b31048b76be3f97b86",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },

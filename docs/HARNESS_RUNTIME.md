@@ -647,7 +647,14 @@ status` prints the profile and the end time of its record. One host probe ran
 on this form of the text on 2026-12-02 (`codex exec`, Codex CLI 0.172.0): of
 four sessions, one quoted the profile line, two answered that there is no such
 line, and one refused to quote it; the hook recorded delivery for all four.
-Nothing is injected again after a compaction.
+Nothing is injected again after a compaction: the hook is registered for
+`startup` only. Observed on 2026-12-03 with a recording hook (entry
+`compaction-events-codex-cli` in `docs/dhf-conformance.json`): around three
+automatic compactions the host fired `PreCompact`, `PostCompact`, and
+`SessionStart` with source `compact`; the session record holds the output of
+that `SessionStart` hook and of the next `UserPromptSubmit` hook, and
+`compaction_ordinal=1` from `compaction_probe.py` at the next prompt. A manual
+compaction was not observed.
 
 ### Worktree notes and owner facts
 
