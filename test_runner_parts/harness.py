@@ -557,6 +557,18 @@ def test_dhf_conformance_table_and_version_rule():
         code, out, err = run(base, env=env)
         require(code != 0 and "FAIL:codex_host_probe_receipt" in out and "observe (run: observe.post-tool-record)" in err,
                 f"a failed result of this machine must fail verify and be named: {err or out}")
+        # On a version that the table covers, a newer attempt of this machine that could not run withdraws the table's pass.
+        env["FAKE_CODEX_VERSION"] = probed
+        write(local_results, json.dumps({"schema_version": 1, "host": "codex-cli", "host_version": probed, "machine": "fixture",
+                                         "timestamp": "2099-01-01T00:00:00Z",
+                                         "results": {"restrict.symlink-then-parent": {"result": "not_run", "key_output": "the link exists already"}}}))
+        code, out, err = run(base, env=env)
+        require(code != 0 and "FAIL:codex_host_probe_receipt" in out and "restrict (run: restrict.symlink-then-parent)" in err,
+                f"a probe that could not run in the newest attempt of this machine must not pass on an older receipt: {err or out}")
+        local_results.unlink()
+        code, out, err = run(base, env=env)
+        require("PASS:codex_host_probe_receipt" in out, f"without results of this machine the table decides: {err or out}")
+        env["FAKE_CODEX_VERSION"] = "9.9.9"
         write_local("9.9.8")
         code, out, err = run(base, env=env)
         require(code != 0 and "FAIL:codex_version" in out and "FAIL:codex_host_probe_receipt" in out,
