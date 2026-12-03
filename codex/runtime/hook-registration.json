@@ -30,7 +30,7 @@
         "/usr/bin/python3 ~/.codex/hooks/session_start_require_naming.py"
       ],
       [
-        "startup",
+        "*",
         "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
       ],
       [
