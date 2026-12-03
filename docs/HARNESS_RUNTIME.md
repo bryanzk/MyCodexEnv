@@ -701,6 +701,10 @@ codex-task fact add "Codex 0.172.0 emits SessionStart compact"
   the owner's records and must not become a writable root. With the setting, a
   session's shell can also change the note files and their audit file
   directly; notes authorize nothing.
+- Host probe `thread.codex-note-roundtrip` of 2026-12-03 (Codex CLI 0.172.0,
+  installed build of DHF `v0.4.4`, the reference machine with that setting): a
+  note that one `workspace-write` session wrote is in the session record of the
+  next session, and `~/.codex/task-state/audit.jsonl` did not change.
 
 `--bearing` is the bounded path. It reads the State Log and Git like full
 recovery, but it looks only for this repository's newest `verification_result`:
