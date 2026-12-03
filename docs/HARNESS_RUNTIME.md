@@ -691,12 +691,16 @@ codex-task fact add "Codex 0.172.0 emits SessionStart compact"
   control-plane path, so `note` must be called by its bare name. In a Codex
   session shell `codex-task` is not on `PATH` unless the owner adds
   `~/.codex/bin` to it.
-- Found on the host on 2026-12-02: in a session started with the
-  `workspace-write` sandbox, `codex-task note set` fails with `STATE_IO_ERROR`.
-  The note file and the audit file `~/.codex/task-state/audit.jsonl` are
-  outside the workspace, and `task-state` also holds the owner's records, so it
-  must not become writable for a session. An agent in such a session cannot
-  write a note; `note show` works. The cause was not isolated.
+- A note write touches `~/.codex/thread-state` only: the note file, its lock
+  file, and the audit file `thread-state/audit.jsonl`. The audit line of `fact`
+  stays in `~/.codex/task-state/audit.jsonl`.
+- The `workspace-write` sandbox does not allow a write outside the workspace.
+  An agent in such a session can write a note only when the owner has added
+  `~/.codex/thread-state` to `sandbox_workspace_write.writable_roots` in
+  `~/.codex/config.toml` and the directory exists. `~/.codex/task-state` holds
+  the owner's records and must not become a writable root. With the setting, a
+  session's shell can also change the note files and their audit file
+  directly; notes authorize nothing.
 
 `--bearing` is the bounded path. It reads the State Log and Git like full
 recovery, but it looks only for this repository's newest `verification_result`:
