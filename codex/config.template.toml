@@ -39,16 +39,18 @@ matcher = "startup"
 type = "command"
 command = "/usr/bin/python3 ~/.codex/hooks/session_start_require_naming.py"
 statusMessage = "Loading session naming rule"
+
+# Second SessionStart group: the hooks that run at every session start,
+# whatever the source. The host starts a session again after a compaction
+# (source "compact"), so the bearing is read and injected again at that point
+# (SHI-701); the recorder counts every session start for the compaction
+# ordinal. The sync moves the [hooks.state] entry of a hook with its command.
+[[hooks.SessionStart]]
+matcher = "*"
 [[hooks.SessionStart.hooks]]
 type = "command"
 command = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
 statusMessage = "Recovering session bearing"
-
-# Second SessionStart group, after the first so the [hooks.state] indexes of the
-# existing hooks do not move. It records every session start for the compaction
-# ordinal, whatever the source.
-[[hooks.SessionStart]]
-matcher = "*"
 [[hooks.SessionStart.hooks]]
 type = "command"
 command = "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"

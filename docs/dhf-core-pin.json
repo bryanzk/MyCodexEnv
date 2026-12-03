@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.4.5",
-    "source_revision": "86444d371f28b51ce64de33afa80771b19cb9cfd",
+    "release": "v0.4.6",
+    "source_revision": "edf2eec0cbe876cf62c376d4a61bb85967a68e0d",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -78,7 +78,7 @@
     {
       "source": "dhf/adapters/codex/hooks/session_bearing.py",
       "consumer": "codex/hooks/session_bearing.py",
-      "sha256": "ec9fbcd5ca0efd41cbe9ec076c94609704e459fa4844c8c6e7d2e445232c988f"
+      "sha256": "5b7e84216dfb4f5e6121b2d18db371176d062b18bc08d450ec3d4b55c554d48a"
     },
     {
       "source": "dhf/adapters/codex/hooks/task_state.py",
@@ -138,7 +138,7 @@
     {
       "source": "dhf/adapters/claude_code/dhf_bearing.py",
       "consumer": "dhf/adapters/claude_code/dhf_bearing.py",
-      "sha256": "2aa4622b91a32e7106db9d4f430cb5c0c442f0e7a12aab91aa8c027b6f683580"
+      "sha256": "72ec1cbcfac4c17eb5e3fa379f76ffd0f0c3e23da331b188fb3e1be69b4bae29"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_bearing_core.py",
@@ -218,7 +218,7 @@
     {
       "source": "docs/adapters/claude-code.md",
       "consumer": "docs/dhf-claude-code-adapter.md",
-      "sha256": "cf7c23be621918e573fb524e713cf407fcd1b11d294176298d2564937164f309"
+      "sha256": "898667114a42e232d41a29d7cfe77be7c8b0f1214db1006d88d65aabdcef2489"
     },
     {
       "source": "dhf/core/thread_notes.py",
