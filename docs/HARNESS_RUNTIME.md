@@ -643,8 +643,11 @@ Every line ends with its source and time in square brackets. The sources are
 The text goes to the model as `additionalContext`. The host does not show it to
 the person at the keyboard: the owner opened one interactive session on
 2026-12-02 and the first screen did not hold the profile line. `codex-task
-status` prints the profile and the end time of its record. No host probe has
-run on this form of the text. Nothing is injected again after a compaction.
+status` prints the profile and the end time of its record. One host probe ran
+on this form of the text on 2026-12-02 (`codex exec`, Codex CLI 0.172.0): of
+four sessions, one quoted the profile line, two answered that there is no such
+line, and one refused to quote it; the hook recorded delivery for all four.
+Nothing is injected again after a compaction.
 
 ### Worktree notes and owner facts
 
@@ -681,6 +684,12 @@ codex-task fact add "Codex 0.172.0 emits SessionStart compact"
   control-plane path, so `note` must be called by its bare name. In a Codex
   session shell `codex-task` is not on `PATH` unless the owner adds
   `~/.codex/bin` to it.
+- Found on the host on 2026-12-02: in a session started with the
+  `workspace-write` sandbox, `codex-task note set` fails with `STATE_IO_ERROR`.
+  The note file and the audit file `~/.codex/task-state/audit.jsonl` are
+  outside the workspace, and `task-state` also holds the owner's records, so it
+  must not become writable for a session. An agent in such a session cannot
+  write a note; `note show` works. The cause was not isolated.
 
 `--bearing` is the bounded path. It reads the State Log and Git like full
 recovery, but it looks only for this repository's newest `verification_result`:
