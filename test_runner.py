@@ -81,6 +81,7 @@ TESTS = [
     test_verify_supports_skip_check_argument,
     test_verify_skips_managed_skill_presence_behavior,
     test_codex_version_policy_accepts_current_cli,
+    test_codex_upgrade_tests_the_new_version_and_goes_back_when_a_probe_fails,
     test_codex_cli_resolver_skips_broken_candidates,
     test_skill_compatibility_checker_contract,
     test_codex_skill_loader_system_snapshot_rule,

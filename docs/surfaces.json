@@ -467,6 +467,16 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "scripts/codex_upgrade.sh",
+      "role": "Codex CLI upgrade as one step: install, run the host probes, go back when one fails",
+      "audience": ["human"]
+    },
+    {
+      "path": "scripts/codex_host_probes.py",
+      "role": "host probes of the Codex adapter as one command (copy of the DHF file)",
+      "audience": ["human"]
+    },
+    {
       "path": "docs/templates/harness-requirements.md",
       "role": "task requirements artifact template",
       "audience": ["codex", "human"]

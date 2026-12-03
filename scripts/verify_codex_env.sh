@@ -5,7 +5,7 @@ set -euo pipefail
 REPO_ROOT=""
 CODEX_HOME="${HOME}/.codex"
 CLAUDE_HOME="${HOME}/.claude"
-ACCEPTED_CODEX_VERSION_PREFIXES=("0.104.0" "0.130.0" "0.131.0" "0.133.0" "0.135.0" "0.136.0" "0.137.0" "0.138.0" "0.140.0" "0.142." "0.144." "0.147.0" "0.155.1" "0.172.0")
+ACCEPTED_CODEX_VERSION_PREFIXES=("0.104.0" "0.130.0" "0.131.0" "0.133.0" "0.135.0" "0.136.0" "0.137.0" "0.138.0" "0.140.0" "0.142." "0.144." "0.147.0" "0.155.1" "0.172.0" "0.173.0")
 SKIP_CHECKS=()
 HARNESS_ONLY="false"
 
@@ -345,6 +345,7 @@ fi
 results+=("$(run_check codex_skill_compatibility skill_compatibility_ok)")
 
 codex_version="unavailable"
+LOCAL_PROBE_RECEIPT="${CODEX_HOME}/harness/host-probe-receipt.json"
 if should_skip "codex_version"; then
   results+=("SKIP:codex_version")
 elif [[ "${cmd_codex_result}" == PASS:* ]]; then
@@ -357,6 +358,14 @@ elif [[ "${cmd_codex_result}" == PASS:* ]]; then
         break
       fi
     done
+    # A version outside the list is accepted on this machine when the host probes
+    # were run on it here (scripts/codex_upgrade.sh); the next check judges their results.
+    if [[ "${codex_version_ok}" != "true" ]]; then
+      local_probe_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("host_version",""))' "${LOCAL_PROBE_RECEIPT}" 2>/dev/null || true)"
+      if [[ -n "${local_probe_version}" && "${local_probe_version}" == "${codex_version}" ]]; then
+        codex_version_ok="true"
+      fi
+    fi
     if [[ "${codex_version_ok}" == "true" ]]; then
       results+=("PASS:codex_version")
     else
@@ -378,7 +387,7 @@ if should_skip "codex_host_probe_receipt"; then
   results+=("SKIP:codex_host_probe_receipt")
 elif [[ "${codex_version}" == "unavailable" ]]; then
   results+=("SKIP:codex_host_probe_receipt")
-elif python3 "${REPO_ROOT}/scripts/dhf_conformance.py" --repo-root "${REPO_ROOT}" require-receipt --host codex-cli --host-version "${codex_version}" >/dev/null; then
+elif python3 "${REPO_ROOT}/scripts/dhf_conformance.py" --repo-root "${REPO_ROOT}" require-receipt --host codex-cli --host-version "${codex_version}" --local-receipt "${LOCAL_PROBE_RECEIPT}" >/dev/null; then
   results+=("PASS:codex_host_probe_receipt")
 else
   results+=("FAIL:codex_host_probe_receipt")
@@ -443,6 +452,12 @@ report_file="${REPO_ROOT}/TEST_VERIFICATION.md"
 } >> "${report_file}"
 
 if [[ ${failed} -gt 0 ]]; then
+  for line in "${results[@]}"; do
+    if [[ "${line}" == "FAIL:codex_version" || "${line}" == "FAIL:codex_host_probe_receipt" ]]; then
+      echo "Codex CLI ${codex_version} has no passing host probe results on this machine. This is not a fault in the repository: Codex was upgraded, and the Guard was not yet tested on the new version. In a terminal, run: scripts/codex_upgrade.sh --probe" >&2
+      break
+    fi
+  done
   echo "Verification failed with ${failed} failed checks." >&2
   exit 1
 fi

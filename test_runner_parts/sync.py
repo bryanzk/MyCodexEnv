@@ -2238,6 +2238,10 @@ def test_verify_after_full_sync():
                 str(claude_home),
                 "--skip-check",
                 "chrome_devtools_mcp_bin_exists",
+                "--skip-check",
+                "codex_version",
+                "--skip-check",
+                "codex_host_probe_receipt",
             ]
         )
         require(code == 0, f"verify failed:\n{out}\n{err}")
@@ -2256,6 +2260,10 @@ def test_verify_after_full_sync():
                 str(claude_home),
                 "--skip-check",
                 "chrome_devtools_mcp_bin_exists",
+                "--skip-check",
+                "codex_version",
+                "--skip-check",
+                "codex_host_probe_receipt",
             ]
         )
         require(code != 0 and "FAIL:codex_retired_router_runtime_absent" in out,
