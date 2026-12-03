@@ -68,6 +68,7 @@
 - 只有用户在当前回合直接明确要求新建 task、thread 或 chat 时，才可以调用任务生命周期创建工具。
 - 不得自动创建 successor、archive 或 delete 任务。
 - Repo-native handoff 只有在用户明确授权准确文档路径时才可以写入；否则使用 chat handoff。
+- 验证通过、受阻或停下、换阶段时写`~/.codex/bin/codex-task note`(finding/blocker/next/phase)
 
 ## Workflow
 - Skill 按用户点名或实际工作流需要选择（含 Superpowers）；新对话、关键词、工具次数和“1% 相关”不独立触发。只读相关分支，用户指令优先于 skill 指南。
