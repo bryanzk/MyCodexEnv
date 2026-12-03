@@ -1122,9 +1122,6 @@ def test_sync_moves_hook_state_with_its_hook():
         state = str(codex_home / "config.toml")
         dispatcher = "/usr/bin/python3 ~/.codex/hooks/dhf_preprompt.py"
         retired = "/usr/bin/python3 ~/.codex/hooks/model_router.py"
-        naming = "/usr/bin/python3 ~/.codex/hooks/session_start_require_naming.py"
-        bearing = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
-        recorder = "/usr/bin/python3 ~/.codex/hooks/compaction_recorder.py"
         # An older registration: the dispatcher was the first prompt hook and a
         # since-retired hook came second. The owner disabled the dispatcher.
         write(
@@ -1147,27 +1144,6 @@ def test_sync_moves_hook_state_with_its_hook():
             "[[hooks.PreToolUse.hooks]]\n"
             'type = "command"\n'
             "command = '/usr/bin/python3 ~/.codex/hooks/harness_guard.py'\n\n"
-            # The SessionStart registration before SHI-701: the bearing shared the
-            # startup group with the naming rule, and the recorder led the "*" group.
-            "[[hooks.SessionStart]]\n"
-            'matcher = "startup"\n'
-            "[[hooks.SessionStart.hooks]]\n"
-            'type = "command"\n'
-            f'command = "{naming}"\n'
-            "[[hooks.SessionStart.hooks]]\n"
-            'type = "command"\n'
-            f'command = "{bearing}"\n\n'
-            "[[hooks.SessionStart]]\n"
-            'matcher = "*"\n'
-            "[[hooks.SessionStart.hooks]]\n"
-            'type = "command"\n'
-            f'command = "{recorder}"\n\n'
-            f'[hooks.state."{state}:session_start:0:0"]\n'
-            'trusted_hash = "sha256:naming"\n\n'
-            f'[hooks.state."{state}:session_start:0:1"]\n'
-            'trusted_hash = "sha256:bearing"\n\n'
-            f'[hooks.state."{state}:session_start:1:0"]\n'
-            'trusted_hash = "sha256:recorder"\n\n'
             f'[hooks.state."{state}:user_prompt_submit:0:0"]\n'
             "enabled = false\n"
             'trusted_hash = "sha256:dispatcher"\n\n'
@@ -1190,15 +1166,6 @@ def test_sync_moves_hook_state_with_its_hook():
         moved_key = f"{state}:user_prompt_submit:0:{prompt.index(dispatcher)}"
         require(moved_key in keys and data["hooks"]["state"][moved_key] == {"enabled": False, "trusted_hash": "sha256:dispatcher"},
                 f"the dispatcher's state must follow it to its new position: {sorted(keys)}")
-        # SHI-701: the bearing moved to the group that runs at every session start, before the recorder.
-        starts = {h["command"]: (g_index, h_index, group["matcher"]) for g_index, group in enumerate(template["SessionStart"])
-                  for h_index, h in enumerate(group["hooks"])}
-        require(starts[naming] == (0, 0, "startup") and starts[bearing] == (1, 0, "*") and starts[recorder] == (1, 1, "*"),
-                f"the bearing must run at every session start, the naming rule at startup only: {starts}")
-        for command, mark in ((naming, "naming"), (bearing, "bearing"), (recorder, "recorder")):
-            key = f"{state}:session_start:{starts[command][0]}:{starts[command][1]}"
-            require(data["hooks"]["state"].get(key) == {"trusted_hash": f"sha256:{mark}"},
-                    f"the state of {mark} must follow its command to {key}: {sorted(keys)}")
         guard = "/usr/bin/python3 ~/.codex/hooks/harness_guard.py"
         require(sorted(hook_registration.disabled_managed_commands(text)) == sorted([dispatcher, guard]),
                 f"the dispatcher and the Guard (registered with a literal string) stay disabled: "

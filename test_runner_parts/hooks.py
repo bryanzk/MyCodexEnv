@@ -3395,10 +3395,9 @@ def test_compaction_recorder_records_host_events():
         start_groups = hooks["SessionStart"]
         require(post == [recorder], f"PostCompact should register only the recorder: {post}")
         recorder_groups = [group for group in start_groups if recorder in [h["command"] for h in group["hooks"]]]
-        bearing = "/usr/bin/python3 ~/.codex/hooks/session_bearing.py"
-        require(len(recorder_groups) == 1 and [h["command"] for h in recorder_groups[0]["hooks"]] == [bearing, recorder]
+        require(len(recorder_groups) == 1 and [h["command"] for h in recorder_groups[0]["hooks"]] == [recorder]
                 and recorder_groups[0].get("matcher") == "*" and start_groups.index(recorder_groups[0]) == 1,
-                "the bearing and then the recorder should run in the second SessionStart group, for every source (SHI-701)")
+                "the recorder should run in its own second SessionStart group for every source")
         require(recorder not in [h["command"] for h in start_groups[0]["hooks"]],
                 "the existing SessionStart group keeps its hook indexes")
     print("[PASS] compaction recorder records host events")

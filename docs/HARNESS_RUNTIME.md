@@ -647,11 +647,15 @@ status` prints the profile and the end time of its record. One host probe ran
 on this form of the text on 2026-12-02 (`codex exec`, Codex CLI 0.172.0): of
 four sessions, one quoted the profile line, two answered that there is no such
 line, and one refused to quote it; the hook recorded delivery for all four.
-Since DHF `v0.4.6` the hook is registered for every session start, in the
-second `SessionStart` group of `codex/config.template.toml`: the host runs it
-again after a compaction (source `compact`), and it reads the notes, owner
-facts, profile, phase and HEAD again; the phase line then says
-`as of compaction`. A resumed session also gets the text again. Observed on 2026-12-03 with a recording hook (entry
+Nothing is injected again after a compaction on this installation: the hook
+is registered for `startup` only in `codex/config.template.toml`. The Codex
+adapter of DHF `v0.4.6` registers it for every session start, and the hook
+then says `as of compaction` on the phase line. That registration was
+installed here on 2026-12-03 and taken back: the host did not run the hook in
+a new session, because the hook trust of the host covers the matcher of a
+hook and the owner had not trusted the changed one (a hook that only moved
+to another position kept running). Before it is installed again, the owner
+must be ready to trust the changed hook in the host. Observed on 2026-12-03 with a recording hook (entry
 `compaction-events-codex-cli` in `docs/dhf-conformance.json`): around three
 automatic compactions the host fired `PreCompact`, `PostCompact`, and
 `SessionStart` with source `compact`; the session record holds the output of
