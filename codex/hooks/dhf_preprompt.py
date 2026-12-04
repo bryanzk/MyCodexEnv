@@ -14,8 +14,9 @@ The text it adds is information. The Guard (`harness_guard.py`) is the only
 place that blocks a call. In the light profile this hook adds nothing.
 
 The Guard applies the phase to the file tools (`apply_patch`, `write`, `edit`,
-`multi_edit`, `delete`, `delete_file`). It does not apply the phase to shell
-commands, so the sentences speak of the file tools only.
+`multi_edit`, `delete`, `delete_file`), and, since DHF v0.5.0, to shell
+commands whose text visibly writes a file. A fault of the Guard (an unreadable
+policy or scope file) blocks the file tools' writes only.
 
 Any failure lets the prompt through unchanged, with one `diagnostic=` line on
 stderr. A phase policy or scope file that cannot be read is not a failure of
@@ -81,7 +82,7 @@ GOVERNED_RECORD_UNREADABLE = (
 )
 PHASE_NONE = (
     "phase=none (session: {session}; declaration: {declaration}). "
-    "The Guard blocks write and delete calls of the file tools. "
+    "The Guard blocks write and delete calls of the file tools, and shell commands whose text visibly writes a file. "
     "Only the owner declares a phase, in a terminal: codex-task declare <phase> --reason <CODE>. "
     "The Guard blocks that command when a session runs it."
 )
@@ -91,7 +92,7 @@ PHASE_WRITE = (
 )
 PHASE_READ_ONLY = (
     "phase={phase} ({reason}). The policy of this phase does not allow repository writes. "
-    "The Guard blocks write and delete calls of the file tools."
+    "The Guard blocks write and delete calls of the file tools, and shell commands whose text visibly writes a file."
 )
 PHASE_NAME_REJECTED = (
     "phase=not shown (phase_name_rejected). The name of the current phase is not one this hook prints. "
@@ -103,7 +104,8 @@ UNREADABLE = (
 )
 POLICY_NO_PHASE = (
     "runtime/tool-policy.json names no phase, so no phase can be declared. "
-    "The Guard blocks write and delete calls of the file tools until the owner repairs it."
+    "The Guard blocks write and delete calls of the file tools, and shell commands whose text visibly writes a file, "
+    "until the owner repairs it."
 )
 POLICY_FILE = "runtime/tool-policy.json"
 SCOPE_FILE = "runtime/harness-scope.json"

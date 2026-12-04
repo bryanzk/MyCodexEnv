@@ -125,7 +125,8 @@ def profile_status(state_dir: Path, raw_cwd: Any, *, now: datetime | None = None
     Keys: `profile`, `source`, `expires_at`, `created_at` (both aware datetimes
     or None), and `remaining_seconds` (an int or None). `source` is NO_WORKSPACE,
     NO_PROFILE, OWNER_DECLARED, PROFILE_EXPIRED, or PROFILE_INVALID.
-    No declaration, or an expired one, is `light`. A declaration that cannot be
+    No declaration, or an expired one, is `light`. An expired one adds
+    `expired_profile`: the profile that the record declared. A declaration that cannot be
     read is `governed`: a damaged record must not lower the profile.
     Read-only. `now` is for tests.
     """
@@ -151,7 +152,8 @@ def profile_status(state_dir: Path, raw_cwd: Any, *, now: datetime | None = None
             return status("governed", "PROFILE_INVALID")
         current = now if now is not None else datetime.now(timezone.utc)
         if current >= expires:
-            return status("light", "PROFILE_EXPIRED", expires, created=_record_time(record.get("created_at")))
+            return {**status("light", "PROFILE_EXPIRED", expires, created=_record_time(record.get("created_at"))),
+                    "expired_profile": profile}
         return status(profile, "OWNER_DECLARED", expires, int((expires - current).total_seconds()),
                       _record_time(record.get("created_at")))
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
@@ -216,6 +218,29 @@ def declared_phase(state_dir: Path, raw_cwd: Any) -> tuple[str | None, str]:
 
 def phase_permits_write(phase: Any) -> bool:
     return isinstance(phase, str) and phase in WRITE_PHASES
+
+
+def target_workspaces(state_dir: Path, raw_cwd: Any, names: Any, read_phase: Any, permits: Any) -> dict[str, Any]:
+    """What the Guard core needs to judge a write in the workspace of its target (decide(), `workspaces`).
+
+    `names` are the file names in the profile directory. `read_phase(workspace)`
+    gives only the phase that the owner declared for that workspace in a
+    terminal; `permits(phase)` says whether the host lets that phase write.
+    The adapter loads this module only while some profile record exists.
+    """
+    home = workspace_key(raw_cwd)
+
+    def has_record(directory: str) -> bool:
+        path = profile_path(state_dir, directory)
+        return path is not None and path.name in names
+
+    def lookup(workspace: str) -> dict[str, Any] | None:
+        if resolve_profile(state_dir, workspace)[0] != "governed":
+            return None
+        phase = read_phase(workspace)
+        return {"phase": phase, "write_authorized": bool(permits(phase))}
+
+    return {"home": str(home) if home is not None else None, "has_record": has_record, "lookup": lookup}
 
 
 def declaration_status(state_dir: Path, raw_cwd: Any) -> tuple[Any, str]:

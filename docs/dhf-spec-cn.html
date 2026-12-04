@@ -87,7 +87,7 @@
     <section class="hero">
       <div class="eyebrow">DHF_SPEC / v0.5 · 2026-11-26</div>
       <h1>DHF 规范。</h1>
-      <p>Delivery Harness Framework 的规则。本页写的是在每个宿主上都必须成立的事，不写实现。权威文本是公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 里的 <code>docs/dhf-spec.md</code>，当前发布版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.4.10">v0.4.10</a>；本页由它生成，两者不一致时以它为准。</p>
+      <p>Delivery Harness Framework 的规则。本页写的是在每个宿主上都必须成立的事，不写实现。权威文本是公开仓库 <a href="https://github.com/bryanzk/delivery-harness-framework">bryanzk/delivery-harness-framework</a> 里的 <code>docs/dhf-spec.md</code>，当前发布版本是 <a href="https://github.com/bryanzk/delivery-harness-framework/releases/tag/v0.5.4">v0.5.4</a>；本页由它生成，两者不一致时以它为准。</p>
       <a class="pill" href="./dhf-spec-en.html" hreflang="en">English</a>
       <a class="pill" href="./dhf-architecture-status-cn.html#hosts">各宿主的状态</a>
       <a class="pill" href="./dhf-protect-seven-components-cn.html">七个功能</a>
@@ -323,6 +323,7 @@
         <li><strong>判据：</strong>只在发布时才变化的控制面文件，用操作系统的不可改标志保护。发布事务先解除标志，完成后重新加上。</li>
         <li><strong>判据：</strong>宿主自己也要写入的控制面文件，不加不可改标志。会话开始时核对它的内容，发现与源码不一致必须报告。</li>
         <li><strong>判据：</strong>governed 档可以另加一条：命令文本里出现受保护的路径即拦截。其余档位只查 owner 的授权命令本身，不查受保护的路径，因为查路径会误拦只读命令。</li>
+        <li><strong>判据：</strong>governed 档、阶段不许写时，命令文本里看得出的写文件也拦截：输出重定向到文件（<code>/dev/null</code> 除外），或 <code>rm</code>、<code>mv</code>、<code>cp</code>、<code>touch</code>、<code>sed -i</code>、<code>git commit</code> 这类改文件的命令。这一条按会话所在的工作区判断，不看命令写到哪个工作区。它只读文字：写在解释器或脚本里的写入、用变量或命令替换拼出的命令，它查不出。</li>
         <li><strong>不得依赖：</strong>原始工具名；宿主的配置文件位置。</li>
       </ul>
       <h3 id="observe">Observe（取证）</h3>
@@ -390,12 +391,14 @@
         <li>每个「功能 × 宿主」的组合，必须有一条不产生副作用的探测，和一条带日期的探测回执。没有回执的组合，视为未验证。</li>
         <li>宿主版本变化后，该宿主的全部探测回执失效。</li>
         <li>档位由 owner 显式设定：按工作区，有到期时间。没有设定或已经到期时，档位是 light。记录损坏时按 governed 处理。</li>
+        <li>governed 记录到期后，档位是 light，到期不自动续期。会话开始、恢复和压缩后的续接文字写明上一条 governed 记录已经到期，并请 agent 转告 owner。<code>status</code> 也写明这一点。提示一直保留，直到 owner 重新设定档位。</li>
         <li>agent 不得设定档位。prompt 里的关键词不得改变档位。</li>
         <li>档位的落点：owner 在工作区里运行 <code>codex-task profile &lt;档位&gt; --reason &lt;原因代码&gt;</code> 声明（<code>--ttl</code> 可选，默认 8 小时），记录由 <code>task_state</code> 保存。守卫和 DHF skill 读这条记录。提问前的 hook（<code>dhf_preprompt.py</code>）不决定档位；它目前由 owner 关闭。</li>
         <li>成组授权的落点：owner 在会话消息里单独写一行 <code>成组授权: &lt;组名&gt;</code>，多个组用逗号隔开，<code>成组授权: none</code> 撤回全部授权。组和组里的动作写在动作登记表 <code>codex/runtime/action-registry.json</code>。agent 依靠成组授权行动前运行 <code>codex-task grant-check &lt;动作&gt; --session-id &lt;会话 id&gt;</code>，退出码 0 才算已授权，每次使用写一条审计记录。governed 档一律拒绝。成组授权的落点按宿主不同：Claude Code 上 owner 在终端运行 <code>dhf-task grant &lt;组名&gt; --reason &lt;原因代码&gt;</code>，agent 用 <code>dhf-task grant-check &lt;动作&gt;</code> 核对，不读会话消息。</li>
         <li>DHF 只定义门（进入下一步的条件），不定义路（用哪个 skill）。skill 按需选择。<code>docs/LIFECYCLE_SKILL_ROUTING.md</code> 只是参考资料，不是合同，也不在必读清单里。</li>
         <li>三个档位启用的功能：light 只有 Restrict 的固定拦截；standard 目前与 light 相同；governed 另外启用 Position、Empower、Contain，并拦截「未识别」的写类调用。</li>
         <li>governed 档下，没有 owner 声明的阶段时，写和删被拦截，读不受影响。拦截信息必须写明怎样声明。</li>
+        <li>governed 的写入保证分两条。文件工具：一次写或删，除了按会话所在的工作区判断，还按目标所在的工作区判断。目标所在的工作区，是从目标所在目录往上第一个有 <code>.git</code> 的目录；一路没有 <code>.git</code> 时，是往上第一个有档位记录的目录。写按实际被写的文件（跟随符号链接之后）算，删按被删的目录项本身算。目标在另一个 governed 工作区、owner 又没有在终端为那个工作区声明可写的阶段时，整次调用被拦截，拦截信息写明那个工作区。发起会话自己的阶段不算那个工作区的授权。shell：只按会话所在的工作区判断，见第 8 节 Restrict。git worktree 是另一个工作区，不继承主目录的档位。两条都只在发起写入的会话加载了守卫、守卫认得这次调用的动作和目标时成立。档位记录按宿主分开存。</li>
         <li>owner 可以单独关闭某个宿主上的某个功能。被关闭的功能必须在状态报告里如实列出。不得把「已关闭」报告为「故障」，也不得报告为「正常」。</li>
         <li>每个 hook 的启停属于 owner，在宿主自己的界面里操作（Codex 是 <code>/hooks</code>）。DHF 不提供 agent 能运行的开关命令，不自动重新启用被关闭的 hook。同步改动 hook 的登记位置时，启停状态跟着 hook 的命令走，不跟着序号走。守卫被关闭时，状态报告必须醒目标出。</li>
         <li>并行工作时，各个 agent 和 worktree 的写集互不重叠。主代理负责集成和最终验证。共享同一个仓库，不等于共享写权限。</li>
@@ -428,6 +431,8 @@
         <li>Empower 的「agent 不得创建授权记录」：agent 的编辑工具改不了声明。两个适配器的守卫都按命令文字拦截在会话里直接运行的声明命令。把命令写进脚本文件再运行，守卫看不到；只是提到这条命令的文字，守卫也会拦。现状是只留审计，不是硬边界。</li>
         <li>「agent 不得设定档位」：与上一条相同，守卫只拦直接运行的设定命令。</li>
         <li>宿主覆盖：七个功能只在一个宿主的一台机器上全部有探测回执。逐格状态见 <code>docs/dhf-conformance.json</code>。</li>
+        <li>governed 的写入保证：以下写法拦不住。light 或 standard 会话用 shell 写 governed 工作区的文件。写在解释器、脚本文件或 <code>make</code> 里的写入（如 <code>python3 -c</code>）。用变量、命令替换或别名拼出的命令。测试和构建自己产生的文件。<code>xargs rm</code>、<code>find -delete</code>、<code>find -exec rm</code>。在没有装 DHF 钩子的仓库里启动的 Claude Code 会话，和钩子登记改动后 owner 还没有重新信任的 Codex 会话，不调用守卫。在一个宿主设的档位，另一个宿主的守卫读不到。已知多拦：阶段不许写时，<code>cmd &gt; 任何文件</code>（包括 <code>/tmp</code> 下的文件）、<code>tee 文件</code>、<code>mkdir</code>、<code>touch</code>、<code>git checkout &lt;分支&gt;</code> 被拦；留日志改用管道，换分支用 <code>git switch</code>。</li>
+        <li>governed 记录到期的提示：会话进行中记录到期，这个会话里没有提示，直到下一次压缩或下一个会话。agent 是否转告 owner，没有机械检查；owner 自己看 <code>status</code>。</li>
         <li>并行规则：现状是只写在规范里，没有工具强制。「worktree 分支不写 State Log」靠约定，没有检查。两个 worktree 并行合并、State Log 无冲突，这一点还没有实测。</li>
         <li>Thread：源码已实现写入持久续接记录和会话开始时的读取。运行时证据见一致性表。提醒只督促写入。压缩后补注只适用于探测确认的宿主和场景。shell 直接改文件、使用伪终端或在脚本中执行 owner 操作可以绕过检查。经写入入口操作会留下审计记录，直接改文件没有审计保证。密钥采用模式检查。作为参数传入的密钥在检查前已进入上下文和工具调用记录。压缩后补注以钩子输出成功为准，宿主丢弃输出时补注丢失。</li>
       </ul>

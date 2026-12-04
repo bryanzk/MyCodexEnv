@@ -390,8 +390,10 @@ class DhfPrepromptTests(unittest.TestCase):
         reason, said = both()
         self.assertEqual(reason, "governed_write_without_phase")
         self.assertIn("phase=none", said)
-        # The Guard applies the phase to the file tools only, and the sentences say no more than that.
-        self.assertEqual(h.guard(inside, transcript=path, shell=True), "")
+        # Since DHF v0.5.0 the Guard applies the phase to shell writes that the text shows too.
+        self.assertEqual(h.guard(inside, transcript=path, shell=True), "governed_command_write_without_phase")
+        for sentence in (H.PHASE_NONE, H.PHASE_READ_ONLY, H.POLICY_NO_PHASE):
+            self.assertIn("shell commands whose text visibly writes a file", sentence)
         for sentence in (H.PHASE_NONE, H.PHASE_READ_ONLY, H.UNREADABLE, H.POLICY_NO_PHASE):
             self.assertIn("The Guard blocks write and delete calls of the file tools", sentence)
             self.assertNotIn("permit", sentence)
@@ -401,7 +403,7 @@ class DhfPrepromptTests(unittest.TestCase):
         reason, said = both()
         self.assertEqual(reason, "governed_phase_forbids_write")
         self.assertIn(H.PHASE_READ_ONLY.format(phase="planning", reason="SELF_DECLARED"), said)
-        self.assertEqual(h.guard(inside, transcript=path, shell=True), "", "the Guard does not apply the phase to a shell command")
+        self.assertEqual(h.guard(inside, transcript=path, shell=True), "governed_command_phase_forbids_write")
 
         h.task("declare", "development", "--reason", "TEST")
         reason, said = both()
@@ -486,8 +488,10 @@ class DhfPrepromptTests(unittest.TestCase):
                     file.write_text(content, encoding="utf-8")
                 self.assertEqual(h.hook(), expected)
                 self.assertEqual(h.guard(inside), guard_reason)
-                # The sentences speak of the file tools: in these states the Guard lets a shell write through.
-                self.assertEqual(h.guard(inside, shell=True), "")
+                # A shell write follows the file tools: no usable phase blocks it (DHF v0.5.0); a fault
+                # of the Guard lets a shell call through, as the core fault rule says.
+                self.assertEqual(h.guard(inside, shell=True),
+                                 "governed_command_write_without_phase" if guard_reason == "governed_write_without_phase" else "")
             file.write_text(valid, encoding="utf-8")
         self.assertIn("phase=development", h.hook())
         self.assertEqual(h.guard(inside), "")

@@ -66,7 +66,7 @@ is in the note of each cell.
 | `dhf/core/state_records.py` | Host-neutral rules of the owner's records |
 | `dhf/adapters/claude_code/dhf_state_records.py` | A verbatim copy of that core file. `dhf-task` and the Guard run it from source |
 | `dhf/core/command_rule.py` | Host-neutral check of the text of a shell command for protected paths |
-| `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source, in the governed profile only |
+| `dhf/adapters/claude_code/dhf_command_rule.py` | A verbatim copy of that core file. The Guard runs it from source: for a shell call in the governed profile, and for a file write while any profile record exists |
 | `dhf/adapters/claude_code/settings.fragment.json` | The registrations: four for `PreToolUse`, one each for `PostToolUse`, `PostToolUseFailure`, and `SessionStart` |
 | `scripts/install_claude_code_guard.py` | Transact: installs the adapter as one transaction, into a repository (`--repo`) and into the Claude Code configuration directory (`--user`) |
 | `dhf/adapters/claude_code/install-targets.json` | The fixed list of what the installer writes |
@@ -140,8 +140,8 @@ the adapter passes the root of the search. The adapter holds no rule.
 ## Profiles
 
 The profile and the phase of a workspace come from the owner's records
-(`dhf-task`, see "Position"). The workspace is the one that the session started
-in (`CLAUDE_PROJECT_DIR`), not the current directory of a call.
+(`dhf-task`, see "Position"). The workspace of the session is the one that the
+session started in (`CLAUDE_PROJECT_DIR`), not the current directory of a call.
 
 - Light, the default: the fixed protections of "Protected locations", and the
   rule for the owner's command in "Shell commands". With no profile record on
@@ -149,16 +149,35 @@ in (`CLAUDE_PROJECT_DIR`), not the current directory of a call.
 - Standard: the same as light.
 - Governed: in addition, a write needs a declared phase that permits writes
   (`development`), and its target must be inside the allowed write set. A read
-  is never governed. A block says how to declare a phase.
+  is never governed. A block says how to declare a phase. While the phase does
+  not permit writes, a shell command whose text visibly writes a file is
+  blocked too (see "Shell commands").
+- A write or edit is also judged in the workspace of its target, in every
+  profile of the session. The workspace of a target is the first directory
+  above it with `.git`, or, with none, the first directory above it that has a
+  profile record. The file that is written counts, after symbolic links. When
+  that workspace is another one, is governed, and has no phase that the owner
+  declared for it with `dhf-task declare` that permits writes, the call is
+  blocked and the message names that workspace. The phase of the session's own
+  workspace does not count there. The governed rules of the session's own
+  workspace come first.
+- A git worktree is a workspace of its own: a session in a worktree of a
+  governed repository is light until the owner sets a profile for the
+  worktree, and a write from it to a file of the main directory is judged in
+  the main directory.
+- Profile records of this host are not read by the Codex Guard, and the other
+  way round.
 
 | Reason code | Meaning |
 | --- | --- |
-| `governed_write_without_phase` | governed profile, and no phase is declared |
-| `governed_phase_forbids_write` | the declared phase does not permit writes |
+| `governed_write_without_phase` | governed profile, and no phase is declared; or the target is in another governed workspace with no phase. The message then names that workspace |
+| `governed_phase_forbids_write` | the declared phase does not permit writes; or that of the target's governed workspace does not |
 | `governed_write_outside_workspace` | the target is outside the allowed write set |
 | `governed_unrecognized_mutation` | a call of a write tool that the adapter cannot read |
 | `governed_command_names_protected_path` | the text of a shell command names a protected path |
-| `governed_command_rule_unavailable` | the command rule file cannot be loaded |
+| `governed_command_rule_unavailable` | the governed rule file `dhf_command_rule.py` cannot be loaded: a shell command in a governed workspace, or a file write while any profile record exists |
+| `governed_command_write_without_phase` | governed profile, no phase, and the text of a shell command writes a file |
+| `governed_command_phase_forbids_write` | governed profile, a phase that does not permit writes, and the text of a shell command writes a file |
 | `owner_command_from_session` | a shell command runs `dhf-task` with a subcommand that changes a record; every profile |
 
 ## Contain
@@ -207,6 +226,25 @@ command for two things.
 - Governed profile: a command whose text names a protected path is blocked,
   also a read-only one. The directory of `dhf-task` is a protected path, so in
   the governed profile a session runs `dhf-task status` by its bare name.
+- Governed profile, while the phase does not permit writes: a command whose
+  text visibly writes a file is blocked (`governed_command_write_without_phase`,
+  `governed_command_phase_forbids_write`). Two kinds of text count: an output
+  redirection to a file (`>`, `>>`, `>|`, `&>`, `<>`; not `/dev/null`, not
+  `2>&1`), and a simple command named `rm`, `mv`, `cp`, `mkdir`, `rmdir`,
+  `touch`, `truncate`, `chmod`, `chown`, `ln`, `patch`, `install`, `dd of=`,
+  `tee <file>`, `sed -i`, `perl -i`, or `git` with `add`, `commit`, `checkout`,
+  `restore`, `reset`, `clean`, `rm`, `mv`, `apply`, `am`, `merge`, `rebase`,
+  `cherry-pick`, `revert`, or `stash` (except `stash list` and `stash show`).
+  `VAR=value`, and `sudo`, `doas`, `env`, `exec`, `command`, `nohup`, `nice`,
+  `time`, `timeout`, and `stdbuf` with their options, before the name are
+  skipped; `env -S` and `time -o` are read too. The script of `sh`, `bash`, or
+  `zsh -c` is read too. In `[[ ]]` and `(( ))`, `>` and `<` compare and are
+  not redirections. Tests,
+  `git status`, `git diff`, `git switch`, `git fetch`, `git pull`, and
+  `dhf-task status` still run. This is a Bash command of this host, so a
+  delete in a phase that does not permit writes is blocked here.
+- These shell rules use the session's workspace only. A command does not look
+  at the workspace that it writes to.
 
 Limits. Both checks compare text:
 
@@ -220,6 +258,17 @@ Limits. Both checks compare text:
   gaps.
 - A session can write the owner's records with a shell command, with no
   `dhf-task`. In the light profile nothing stops that.
+- The check for writes does not see a write inside an interpreter, a script
+  file, or `make` (`python3 -c ...`), a command name built from a variable, a
+  command substitution, or an alias, files that a test or a build makes, and
+  `xargs rm`, `find -delete`, `find -exec rm`. A light or standard session can
+  write a file of a governed workspace with a shell command.
+- It blocks more than a write of the repository: `cmd > file` for any file,
+  also under `/tmp`, `tee file`, `mkdir`, `touch`, and `git checkout <branch>`.
+  Keep a log with a pipe, and change branches with `git switch`.
+- A session that starts in a repository without the hooks of this adapter
+  does not run the Guard, so nothing judges its writes to a governed
+  repository.
 
 ## Protected locations
 
@@ -327,8 +376,15 @@ does not depend on the host's own session restore.
   shown is a qualitative `clean` or `dirty` value from the helper.
 - The profile line starts with `- profile=`. An active record shows creation
   and expiry times. Absent, expired, and unreadable records show a computed
-  profile. If the profile is the only record, the two-line output starts with
-  `DHF profile:`. An empty workspace supplies no bearing text. A cloud session
+  profile. If the profile is the only record, the short output starts with
+  `DHF profile:`. When the owner's record has expired, the line names the
+  profile of that record (`previous governed record expired <time>`). When
+  that profile was governed, a line `- profile_notice=` follows: it tells the
+  agent to tell the owner that the workspace is now light. The two lines come
+  back at every new session, resume, and compaction, until the owner sets a
+  profile again, or removes the record with `dhf-task profile light --reason
+  <CODE>`. A record that expires during a session gives no notice in that
+  session until the next compaction or session: no hook runs at that time. An empty workspace supplies no bearing text. A cloud session
   has no local records and can still receive the helper and diagnostic lines.
 - The existing `~/.claude/dhf/bearing-receipt.json` records timing and outcomes.
   It can record `notes_only` when local continuity data supplies the output
@@ -382,7 +438,11 @@ terminal:
   the phase is determinate, each registration of this adapter in the workspace
   (`on`, `missing`, or `off` when a settings file has `disableAllHooks`), the
   files of the installation that are missing, and the count of unrecognized
-  calls from the Guard's receipt. `--json` gives the same as JSON.
+  calls from the Guard's receipt. `--json` gives the same as JSON. For an
+  expired record the profile reads `light (PROFILE_EXPIRED; previous=governed)`,
+  and `--json` has `expired_profile`. `status` reads the workspace of the
+  directory where it runs: in a git worktree it shows the profile of the
+  worktree.
 - `status` reads the records and the installation only. It reads no session
   record and no statement of a model: with the same records it gives the same
   phase.
