@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.5.0",
-    "source_revision": "dbfca8178b948d6f35f2a87a1530e68c474f1a50",
+    "release": "v0.5.1",
+    "source_revision": "0f3aa4729ca4e07a7dc832ea52511bf6c66271fc",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -18,7 +18,7 @@
     {
       "source": "dhf/core/command_rule.py",
       "consumer": "dhf/core/command_rule.py",
-      "sha256": "9374b29090f23cee45b8a412ea3951666230207f13dd2da83842f872425e19bd"
+      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_guard.py",
@@ -38,7 +38,7 @@
     {
       "source": "dhf/adapters/codex/bin/codex-task",
       "consumer": "codex/bin/codex-task",
-      "sha256": "b97d78111840ea4cf169f6800d1996bf51e731611704555f77ee7e6e6c0ce32c"
+      "sha256": "4eb0fa090beeb53df53b743b7168220ad32cdaad473bc04ceff05aff9b946541"
     },
     {
       "source": "dhf/adapters/codex/hooks/compaction_counter.py",
@@ -63,7 +63,7 @@
     {
       "source": "dhf/adapters/codex/hooks/guard_command_rule.py",
       "consumer": "codex/hooks/guard_command_rule.py",
-      "sha256": "9374b29090f23cee45b8a412ea3951666230207f13dd2da83842f872425e19bd"
+      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
     },
     {
       "source": "dhf/adapters/codex/hooks/harness_guard.py",
@@ -123,17 +123,17 @@
     {
       "source": "docs/dhf-spec.md",
       "consumer": "docs/dhf-spec.md",
-      "sha256": "5746fafe0d5b53e63a6da18dca8ada017e1896dfa736756e53de13455e988009"
+      "sha256": "f94c8374d9d00bbc821cfc01bff2e3985dd4c3bb2f2c79f39fd86f719190647f"
     },
     {
       "source": "docs/dhf-spec.en.md",
       "consumer": "docs/dhf-spec.en.md",
-      "sha256": "c952de744b42bc402905ab1b1ef25b8c290922a1b9955e1993b107096902f988"
+      "sha256": "b179ec0b593dd38813c369947567bb26d2f0cca638a01fe00623955a8b265555"
     },
     {
       "source": "dhf/adapters/claude_code/bin/dhf-task",
       "consumer": "dhf/adapters/claude_code/bin/dhf-task",
-      "sha256": "e7af38311595121eaadce2d673f59782879fa981f917b044d3159b4374d2f827"
+      "sha256": "019a9495eda5bdd4e8a5e9c296ec6edb7208aa1912355690f7a3519ddbc386d0"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_bearing.py",
@@ -143,12 +143,12 @@
     {
       "source": "dhf/adapters/claude_code/dhf_bearing_core.py",
       "consumer": "dhf/adapters/claude_code/dhf_bearing_core.py",
-      "sha256": "d76188ad65de9bb8d598f85b833e887cdadb3035c04765339ce8565b47876e34"
+      "sha256": "0eccae109b2a564470540094f636f7a0bb4195ede9b186242f45e97ded45afcd"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_command_rule.py",
       "consumer": "dhf/adapters/claude_code/dhf_command_rule.py",
-      "sha256": "9374b29090f23cee45b8a412ea3951666230207f13dd2da83842f872425e19bd"
+      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_evidence_records.py",
@@ -168,7 +168,7 @@
     {
       "source": "dhf/adapters/claude_code/dhf_state_records.py",
       "consumer": "dhf/adapters/claude_code/dhf_state_records.py",
-      "sha256": "37149dad5a9b27e34b95b9106f2dd55ceb821ab0552bd44e55ac92de79acbff3"
+      "sha256": "9bd39d8d0303c44d6f0e677d2527e5a94dca970aa5eb08fb2a84dab4bbfce8d2"
     },
     {
       "source": "dhf/adapters/claude_code/install-targets.json",
@@ -183,7 +183,7 @@
     {
       "source": "dhf/core/bearing.py",
       "consumer": "dhf/core/bearing.py",
-      "sha256": "d76188ad65de9bb8d598f85b833e887cdadb3035c04765339ce8565b47876e34"
+      "sha256": "0eccae109b2a564470540094f636f7a0bb4195ede9b186242f45e97ded45afcd"
     },
     {
       "source": "dhf/core/evidence_records.py",
@@ -198,12 +198,12 @@
     {
       "source": "dhf/core/state_records.py",
       "consumer": "dhf/core/state_records.py",
-      "sha256": "37149dad5a9b27e34b95b9106f2dd55ceb821ab0552bd44e55ac92de79acbff3"
+      "sha256": "9bd39d8d0303c44d6f0e677d2527e5a94dca970aa5eb08fb2a84dab4bbfce8d2"
     },
     {
       "source": "dhf/adapters/codex/hooks/bearing.py",
       "consumer": "codex/hooks/bearing.py",
-      "sha256": "d76188ad65de9bb8d598f85b833e887cdadb3035c04765339ce8565b47876e34"
+      "sha256": "0eccae109b2a564470540094f636f7a0bb4195ede9b186242f45e97ded45afcd"
     },
     {
       "source": "dhf/adapters/codex/hooks/evidence_records.py",
@@ -213,12 +213,12 @@
     {
       "source": "dhf/adapters/codex/hooks/state_records.py",
       "consumer": "codex/hooks/state_records.py",
-      "sha256": "37149dad5a9b27e34b95b9106f2dd55ceb821ab0552bd44e55ac92de79acbff3"
+      "sha256": "9bd39d8d0303c44d6f0e677d2527e5a94dca970aa5eb08fb2a84dab4bbfce8d2"
     },
     {
       "source": "docs/adapters/claude-code.md",
       "consumer": "docs/dhf-claude-code-adapter.md",
-      "sha256": "0f9bc57e21800e0b4cd3a7c609aeef1294db63caf329fa4621c3b4a05eca4581"
+      "sha256": "26c8adafffeb400a759daf35988bee4dae80d38212288deac7476262a17febda"
     },
     {
       "source": "dhf/core/thread_notes.py",
