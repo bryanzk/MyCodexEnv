@@ -598,6 +598,46 @@ values state the gap plainly: `registered_unverified`, `installed_not_wired`,
   new version in `ACCEPTED_CODEX_VERSION_PREFIXES` is therefore not enough:
   rerun the host probes on it and record them.
 
+### Upgrading Codex
+
+A new Codex version can change how the host runs hooks. Codex is therefore
+upgraded as one deliberate step, and the Guard is tested on the new version
+before the version is accepted.
+
+- `codex/config.template.toml` sets `check_for_update_on_startup = false`, so
+  Codex does not offer an upgrade at startup. `codex update` and `npm install
+  -g @openai/codex` still work; do not use them directly.
+- `scripts/codex_upgrade.sh <version>` installs that version, runs
+  `scripts/codex_host_probes.py` on it, and installs the version that was
+  there before when a probe fails or does not run. `scripts/codex_upgrade.sh
+  --probe` runs the probes on the installed version, for example after an
+  upgrade that happened another way.
+- The owner runs the script, in a terminal: four probes need the owner's
+  commands (`codex-task profile`, `declare`, `revoke`) on a scratch workspace
+  that the script makes and deletes. It does not work inside a Codex session.
+- The probes start headless sessions and read the host's session record, the
+  Guard's decision records, the observer's records and the bearing receipt.
+  They do not judge by the model's answer.
+- Passing results are kept in `~/.codex/harness/host-probe-receipt.json`.
+  `scripts/verify_codex_env.sh` counts them for the installed version only:
+  `codex_version` passes for a version outside the list when that file is of
+  it, and `codex_host_probe_receipt` reads the file next to the table.
+  Results that do not pass go to `host-probe-receipt.failed.json`. They
+  replace the kept file only when it is of the same version: a newer failure
+  withdraws an earlier pass. A kept file of the version that the script goes
+  back to stays.
+- From the installation until the probes have passed, any end of the script
+  (a failed probe, an error, Ctrl-C, a closed terminal) installs the version
+  that was there before. A machine that loses power in that time keeps the
+  new version; `verify_codex_env.sh` then fails the two version checks.
+- When `verify_codex_env.sh` fails either check, it says so in one sentence
+  and names `scripts/codex_upgrade.sh --probe`.
+- The results of this machine are not public evidence. To record them in the
+  table, run `scripts/codex_host_probes.py run --record` in a checkout of the
+  DHF repository and release it there.
+- Not covered by the script: `thread.codex-reinject-after-compaction` (it
+  needs a compaction in the middle of a turn) and the interactive screen.
+
 The Guard writes `~/.codex/harness/guard-receipt.json` on every invocation
 (last invocation time, digest of the Guard file that ran, last tool and
 decision, best-effort counters) and appends one `guardrail_decision` record per

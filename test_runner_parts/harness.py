@@ -430,20 +430,22 @@ def test_dhf_conformance_table_and_version_rule():
 
     # The newest receipt of the host fixes "now", so a new receipt does not date this test.
     now = max(dhf_conformance.parse_time(receipt["timestamp"]) for receipt in data["receipts"] if receipt["host"] == "codex-cli")
-    current = dhf_conformance.cell_view(data, "codex-cli", "restrict", "0.172.0", now)
-    require(current["evidence"] == "current" and current["evidence_version"] == "0.172.0", f"fresh receipt must read as current: {current}")
+    # The host version that the newest receipts of this cell were taken on: a rerun on a new version does not date this test.
+    probed = dhf_conformance.latest_receipt(data, "codex-cli", "restrict.control-plane-update")["host_version"]
+    current = dhf_conformance.cell_view(data, "codex-cli", "restrict", probed, now)
+    require(current["evidence"] == "current" and current["evidence_version"], f"fresh receipt must read as current: {current}")
     upgraded = dhf_conformance.cell_view(data, "codex-cli", "restrict", "9.9.9", now)
-    require(upgraded["evidence"].startswith("stale: ") and "probed on 0.172.0, host is 9.9.9" in upgraded["evidence"],
+    require(upgraded["evidence"].startswith("stale: ") and f"probed on {probed}, host is 9.9.9" in upgraded["evidence"],
             f"a host upgrade must make the receipt stale: {upgraded}")
     require("restrict.installed-guard-fault" not in upgraded["evidence"],
             f"an installed-artifact probe does not go stale with the host version: {upgraded}")
-    aged = dhf_conformance.cell_view(data, "codex-cli", "restrict", "0.172.0", now + dt.timedelta(days=data["freshness_days"] + 1))
+    aged = dhf_conformance.cell_view(data, "codex-cli", "restrict", probed, now + dt.timedelta(days=data["freshness_days"] + 1))
     require(aged["evidence"].startswith("stale: ") and "older than" in aged["evidence"], f"an old receipt must read as stale: {aged}")
     partial = copy.deepcopy(data)
     partial["receipts"].append({"probe": "restrict.control-plane-delete", "host": "codex-cli", "host_version": "9.9.9", "machine": "fixture",
                                 "result": "pass", "key_output": "fixture", "timestamp": "2098-12-31T23:00:00-05:00"})
     one_rerun = dhf_conformance.cell_view(partial, "codex-cli", "restrict", "9.9.9", now)
-    require(one_rerun["evidence"].startswith("stale: ") and "restrict.control-plane-update probed on 0.172.0" in one_rerun["evidence"]
+    require(one_rerun["evidence"].startswith("stale: ") and f"restrict.control-plane-update probed on {probed}" in one_rerun["evidence"]
             and "restrict.control-plane-delete" not in one_rerun["evidence"],
             f"rerunning one probe must not hide stale evidence for another: {one_rerun}")
     missing_after_upgrade = dhf_conformance.missing_host_receipts(partial, "codex-cli", "9.9.9")
@@ -451,26 +453,26 @@ def test_dhf_conformance_table_and_version_rule():
             "the version rule must require every host probe of an enforced cell on the installed version")
     require(any(item.startswith("position ") for item in missing_after_upgrade),
             "the version rule must cover every enforced cell of the host, not only Restrict")
-    require(dhf_conformance.missing_host_receipts(data, "codex-cli", "0.172.0") == [], "all host probes have receipts on 0.172.0")
+    require(dhf_conformance.missing_host_receipts(data, "codex-cli", probed) == [], "every host probe has a receipt on the probed version")
     # Fixture receipts are dated far ahead so they stay the latest whatever the real table records.
     regressed = copy.deepcopy(data)
-    regressed["receipts"].append({"probe": "restrict.control-plane-update", "host": "codex-cli", "host_version": "0.172.0", "machine": "fixture",
+    regressed["receipts"].append({"probe": "restrict.control-plane-update", "host": "codex-cli", "host_version": probed, "machine": "fixture",
                                   "result": "fail", "key_output": "apply_patch reported a context mismatch", "timestamp": "2099-01-01T00:00:00-05:00"})
     require(any("latest receipt of probe restrict.control-plane-update failed" in error for error in dhf_conformance.validate(regressed)),
             "a later failed receipt must withdraw the enforced_verified claim")
-    failed_view = dhf_conformance.cell_view(regressed, "codex-cli", "restrict", "0.172.0", now)
+    failed_view = dhf_conformance.cell_view(regressed, "codex-cli", "restrict", probed, now)
     require(failed_view["evidence"].startswith("failed: restrict.control-plane-update failed at"),
             f"the doctor must show a failed latest receipt: {failed_view}")
-    require(dhf_conformance.missing_host_receipts(regressed, "codex-cli", "0.172.0") == ["restrict (run: restrict.control-plane-update)"],
+    require(dhf_conformance.missing_host_receipts(regressed, "codex-cli", probed) == ["restrict (run: restrict.control-plane-update)"],
             "the version rule must not pass on an earlier pass once the probe has failed since")
-    regressed["receipts"].append({"probe": "restrict.control-plane-update", "host": "codex-cli", "host_version": "0.172.0", "machine": "fixture",
+    regressed["receipts"].append({"probe": "restrict.control-plane-update", "host": "codex-cli", "host_version": probed, "machine": "fixture",
                                   "result": "pass", "key_output": "blocked", "timestamp": "2099-01-01T00:10:00-05:00"})
-    require(dhf_conformance.validate(regressed) == [] and dhf_conformance.missing_host_receipts(regressed, "codex-cli", "0.172.0") == [],
+    require(dhf_conformance.validate(regressed) == [] and dhf_conformance.missing_host_receipts(regressed, "codex-cli", probed) == [],
             "a passing rerun after the failure must restore the evidence")
-    require(dhf_conformance.cell_view(data, "claude-code-cloud", "position", "0.172.0", now)["evidence"] == "none",
+    require(dhf_conformance.cell_view(data, "claude-code-cloud", "position", probed, now)["evidence"] == "none",
             "a cell without receipts must not show evidence")
 
-    code, out, err = run([sys.executable, str(HARNESS_STATUS), "status", "--conformance", "--host-version", "0.172.0"], cwd=ROOT)
+    code, out, err = run([sys.executable, str(HARNESS_STATUS), "status", "--conformance", "--host-version", probed], cwd=ROOT)
     require(code == 0 and "## restrict: enforced_verified" in out and "## thread: enforced_verified" in out,
             f"harness_status --conformance must print every function: {err or out}")
 
@@ -531,6 +533,47 @@ def test_dhf_conformance_table_and_version_rule():
                 f"verify must say which receipt is missing: {err!r}")
         code, out, err = run([*base, "--skip-check", "codex_host_probe_receipt"], env=env)
         require("SKIP:codex_host_probe_receipt" in out, f"the version rule must honor --skip-check: {err or out}")
+
+        # A version that the repository does not list yet: the results of this machine decide.
+        env["FAKE_CODEX_VERSION"] = "9.9.9"
+        code, out, err = run(base, env=env)
+        require(code != 0 and "FAIL:codex_version" in out and "FAIL:codex_host_probe_receipt" in out,
+                f"an unlisted Codex version without results of this machine must fail verify: {err or out}")
+        require("Codex CLI 9.9.9 has no passing host probe results on this machine" in err and "scripts/codex_upgrade.sh --probe" in err,
+                f"verify must say in plain words what happened and what to run: {err!r}")
+        required = [probe for cell in data["cells"]["codex-cli"].values() for probe in cell.get("probes", [])]
+        local_results = home / "harness" / "host-probe-receipt.json"
+
+        def write_local(version, failing=()):
+            write(local_results, json.dumps({"schema_version": 1, "host": "codex-cli", "host_version": version, "machine": "fixture",
+                                             "timestamp": "2099-01-01T00:00:00Z",
+                                             "results": {probe: {"result": "fail" if probe in failing else "pass", "key_output": "x"} for probe in required}}))
+
+        write_local("9.9.9")
+        code, out, err = run(base, env=env)
+        require("PASS:codex_version" in out and "PASS:codex_host_probe_receipt" in out,
+                f"passing results of this machine on the installed version must satisfy both checks: {err or out}")
+        write_local("9.9.9", failing=("observe.post-tool-record",))
+        code, out, err = run(base, env=env)
+        require(code != 0 and "FAIL:codex_host_probe_receipt" in out and "observe (run: observe.post-tool-record)" in err,
+                f"a failed result of this machine must fail verify and be named: {err or out}")
+        # On a version that the table covers, a newer attempt of this machine that could not run withdraws the table's pass.
+        env["FAKE_CODEX_VERSION"] = probed
+        write(local_results, json.dumps({"schema_version": 1, "host": "codex-cli", "host_version": probed, "machine": "fixture",
+                                         "timestamp": "2099-01-01T00:00:00Z",
+                                         "results": {"restrict.symlink-then-parent": {"result": "not_run", "key_output": "the link exists already"}}}))
+        code, out, err = run(base, env=env)
+        require(code != 0 and "FAIL:codex_host_probe_receipt" in out and "restrict (run: restrict.symlink-then-parent)" in err,
+                f"a probe that could not run in the newest attempt of this machine must not pass on an older receipt: {err or out}")
+        local_results.unlink()
+        code, out, err = run(base, env=env)
+        require("PASS:codex_host_probe_receipt" in out, f"without results of this machine the table decides: {err or out}")
+        env["FAKE_CODEX_VERSION"] = "9.9.9"
+        write_local("9.9.8")
+        code, out, err = run(base, env=env)
+        require(code != 0 and "FAIL:codex_version" in out and "FAIL:codex_host_probe_receipt" in out,
+                f"results of another Codex version must not count: {err or out}")
+        local_results.unlink()
 
         code, out, err = run([sys.executable, str(repo / "scripts" / "dhf_conformance.py"), "record", "--probe", "restrict.control-plane-delete",
                               "--result", "fail", "--key-output", "apply_patch reported a missing file", "--host-version", "0.172.0",

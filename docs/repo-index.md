@@ -185,6 +185,8 @@ neither.
 - `locks/superpowers.lock` + `scripts/sync_codex_home.sh`: pin `~/.codex/superpowers`, register local marketplace `superpowers-dev`, and install `superpowers@superpowers-dev` for new-session `superpowers:*` skills.
 - `codex/skills/delivery-harness-framework/evals/evals.json`: routing and boundary evals for the generic lifecycle skill, including spec authoring, planning delegation, and browser QA boundaries.
 - `scripts/verify_codex_env.sh`: runtime sync and environment verification.
+- `scripts/codex_upgrade.sh`: upgrade Codex CLI as one step (install, run the host probes, go back when one fails), or `--probe` the installed version; run by the owner in a terminal.
+- `scripts/codex_host_probes.py`: the host probes of the Codex adapter as one command; a copy of the file in the DHF repository.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: optional reference for which skill fits each stage; not a contract and not required reading (DHF defines gates, not routes).
 - `docs/lifecycle-skill-routing-en.html`: English rendering of that reference.
 - `docs/lifecycle-skill-routing-en.html`: English browser-ready rendering of the routing specification.

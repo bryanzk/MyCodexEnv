@@ -110,6 +110,7 @@ def test_codex_version_policy_accepts_current_cli():
         require('"0.144."' in script_text, f"{script_name} should accept Codex 0.144.x")
         require('"0.147.0"' in script_text, f"{script_name} should accept the probe-verified Codex 0.147.0")
         require('"0.172.0"' in script_text, f"{script_name} should accept the host-verified Codex 0.172.0")
+        require('"0.173.0"' in script_text, f"{script_name} should accept the host-verified Codex 0.173.0")
         require("codex_version_ok" in script_text, f"{script_name} should evaluate version prefixes explicitly")
 
     require("skills_managed_present" in verify_text, "verify should require managed repo skills to exist")
@@ -117,6 +118,71 @@ def test_codex_version_policy_accepts_current_cli():
     require("skills_count_match" not in verify_text, "verify should not fail only because runtime has extra skills")
 
     print("[PASS] codex version policy accepts current CLI")
+
+
+def test_codex_upgrade_tests_the_new_version_and_goes_back_when_a_probe_fails():
+    """scripts/codex_upgrade.sh with stand-ins for npm, codex and the probe script."""
+    script = ROOT / "scripts" / "codex_upgrade.sh"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        home = tmp_path / ".codex"
+        state = tmp_path / "version"
+        log = tmp_path / "npm.log"
+        write_executable(tmp_path / "npm", f"#!/usr/bin/env bash\necho \"$*\" >> {shlex.quote(str(log))}\necho \"${{3##*@}}\" > {shlex.quote(str(state))}\n")
+        write_executable(tmp_path / "codex", f"#!/usr/bin/env bash\necho \"codex-cli $(cat {shlex.quote(str(state))})\"\n")
+        write_executable(tmp_path / "probes.py", "import json, os, sys\n"
+                         "target = sys.argv[sys.argv.index('--receipt') + 1]\n"
+                         "assert '--owner-steps' in sys.argv and '--governed-repo' in sys.argv\n"
+                         "json.dump({'host_version': open(os.environ['STATE']).read().strip(), 'verdict': os.environ['VERDICT']}, open(target, 'w'))\n"
+                         "if os.environ['VERDICT'] == 'interrupt':\n"
+                         "    import signal, time\n"
+                         "    os.kill(os.getppid(), signal.SIGTERM)\n"
+                         "    time.sleep(2)\n"
+                         "sys.exit(0 if os.environ['VERDICT'] == 'pass' else 1)\n")
+        env = os.environ.copy()
+        env.update({"CODEX_HOME": str(home), "CODEX_UPGRADE_NPM": str(tmp_path / "npm"), "CODEX_UPGRADE_CODEX": str(tmp_path / "codex"),
+                    "CODEX_UPGRADE_PROBES": str(tmp_path / "probes.py"), "STATE": str(state)})
+        kept = home / "harness" / "host-probe-receipt.json"
+        failed = home / "harness" / "host-probe-receipt.failed.json"
+
+        def calls():
+            return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+
+        state.write_text("1.2.3\n", encoding="utf-8")
+        for bad in ("latest", "1.2", "1.2.4; rm -rf x", ""):
+            code, out, err = run([str(script), bad], env=dict(env, VERDICT="pass"))
+            require(code == 2 and "Usage:" in err and not calls(), f"{bad!r} is not a version and must not reach npm: {code} {err}")
+
+        code, out, err = run([str(script), "1.2.4"], env=dict(env, VERDICT="pass"))
+        require(code == 0 and calls() == ["install -g @openai/codex@1.2.4"] and "The upgrade is complete." in out,
+                f"a version whose probes pass must stay installed: {code} {out} {err}")
+        require(json.loads(kept.read_text(encoding="utf-8"))["host_version"] == "1.2.4" and not failed.exists(),
+                "passing results must be kept for verify_codex_env.sh")
+
+        code, out, err = run([str(script), "1.2.5"], env=dict(env, VERDICT="fail"))
+        require(code == 1 and calls()[1:] == ["install -g @openai/codex@1.2.5", "install -g @openai/codex@1.2.4"],
+                f"a version whose probes fail must be replaced by the one before it: {code} {calls()} {err}")
+        require("Going back to 1.2.4" in err and state.read_text(encoding="utf-8").strip() == "1.2.4", f"the message must name the version: {err}")
+        require(json.loads(kept.read_text(encoding="utf-8")) == {"host_version": "1.2.4", "verdict": "pass"},
+                "failed results of another version must not replace the kept results")
+        require(json.loads(failed.read_text(encoding="utf-8"))["host_version"] == "1.2.5", "results that fail must be kept apart, for reading")
+
+        # The script is ended while the probes run (a closed terminal, Ctrl-C): the version before must come back.
+        before = len(calls())
+        code, out, err = run([str(script), "1.2.6"], env=dict(env, VERDICT="interrupt"))
+        require(code != 0 and calls()[before:] == ["install -g @openai/codex@1.2.6", "install -g @openai/codex@1.2.4"]
+                and state.read_text(encoding="utf-8").strip() == "1.2.4",
+                f"an upgrade that is interrupted must not leave the untested version installed: {code} {calls()[before:]} {err}")
+
+        before = len(calls())
+        code, out, err = run([str(script), "--probe"], env=dict(env, VERDICT="fail"))
+        require(code == 1 and len(calls()) == before and "not every host probe passed" in err, f"--probe must not install anything: {code} {err}")
+        require(json.loads(kept.read_text(encoding="utf-8")) == {"host_version": "1.2.4", "verdict": "fail"}
+                and "no longer count" in err,
+                f"a newer failure on the same version must withdraw the earlier passing results: {kept.read_text(encoding='utf-8')} {err}")
+        code, out, err = run([str(script), "--probe"], env=dict(env, VERDICT="pass"))
+        require(code == 0 and len(calls()) == before and not failed.exists() and "every host probe passed" in out, f"{code} {out} {err}")
+    print("[PASS] codex upgrade tests the new version and goes back when a probe fails")
 
 
 def test_codex_cli_resolver_skips_broken_candidates():
@@ -552,6 +618,10 @@ def test_verify_detects_enforcement_script_drift():
                 "codex_superpowers_marketplace_registered",
                 "--skip-check",
                 "codex_superpowers_plugin_installed",
+                "--skip-check",
+                "codex_version",
+                "--skip-check",
+                "codex_host_probe_receipt",
             ]
         )
         require(code == 0, f"freshly synced temp runtime should verify clean:\n{out}\n{err}")
@@ -580,6 +650,10 @@ def test_verify_detects_enforcement_script_drift():
                 "codex_superpowers_marketplace_registered",
                 "--skip-check",
                 "codex_superpowers_plugin_installed",
+                "--skip-check",
+                "codex_version",
+                "--skip-check",
+                "codex_host_probe_receipt",
             ]
         )
         text = f"{out}\n{err}"

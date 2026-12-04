@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.4.7",
-    "source_revision": "fbb5d6cf4886d1593bbcc04f91c55930105b74bc",
+    "release": "v0.4.8",
+    "source_revision": "2bdb3eab528d87142a0a1a213c7f5858b4cb9999",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -234,6 +234,11 @@
       "source": "dhf/adapters/codex/hooks/thread_notes.py",
       "consumer": "codex/hooks/thread_notes.py",
       "sha256": "434f4399b2477a61b2e641d7a5658dcbd725c910e3bd4d7ed127d00c932fef3e"
+    },
+    {
+      "source": "scripts/codex_host_probes.py",
+      "consumer": "scripts/codex_host_probes.py",
+      "sha256": "77cddc97c9be7915a93a9ff9a86fd0debb4bb8a11c799d182f269531774f7da4"
     }
   ]
 }

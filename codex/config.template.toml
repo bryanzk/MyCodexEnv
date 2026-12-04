@@ -3,6 +3,8 @@ model_context_window = 1000000
 model_auto_compact_token_limit = 900000
 model_reasoning_effort = "low"
 personality = "pragmatic"
+# Codex is upgraded with scripts/codex_upgrade.sh, which tests the Guard on the new version.
+check_for_update_on_startup = false
 
 [mcp_servers.sequential-thinking]
 command = "npx"
