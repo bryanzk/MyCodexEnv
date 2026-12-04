@@ -96,6 +96,7 @@ TESTS = [
     test_sync_registers_and_installs_superpowers_plugin,
     test_sync_dry_run_matches_real_sync,
     test_sync_transition_matrix_v0,
+    test_sync_goes_back_with_a_revert_commit,
     test_sync_backup_dir_v0,
     test_sync_approved_digest_authority,
     test_sync_phase0_pre_preflight_matrix,

@@ -649,6 +649,43 @@ returns `[harness] active_control_plane_mutation`; an inert one makes
 `apply_patch` report a missing file. Repeat this probe after every Codex CLI
 version change.
 
+### Going back to the release of the DHF core before
+
+Taking a release of the DHF core is one merge commit (the pin, the manifest,
+the pinned files, the pages) and one full sync. Going back is the same in the
+other direction:
+
+1. Revert that merge in a new commit: `git revert -m 1 <merge commit>`, in a
+   pull request. The revert also takes back the line of
+   `runtime-approvals/approved-source-digests.txt`; the digest of the release
+   before is still in the file, so `harness_refresh_identity.py status` says
+   `state=fresh` and no new approval is necessary.
+2. Merge it when the `gate` passes, then run the full sync from `main`
+   (`scripts/sync_codex_home.sh --repo-root "$PWD"`, first with `--dry-run`).
+   The sync reports `source transition: forward`.
+3. Run `scripts/verify_codex_env.sh --repo-root "$PWD"`.
+
+What does not work, by design:
+
+- Changing only `docs/dhf-core-pin.json`. The pinned files stay those of the
+  newer release, `compare_dhf_core_snapshot.py` fails, and nothing in
+  `~/.codex` changes.
+- A sync of an older commit. The sync refuses it with
+  `runtime_newer_than_source`; the downgrade mode needs
+  `--force-downgrade` and an operator checkpoint, and is for the owner.
+- Two syncs with no Codex session between them. The second one stops with
+  `loaded_readback_stale`: start one Codex session, so that the host loads the
+  hooks of the first sync, then sync again.
+
+`test_sync_goes_back_with_a_revert_commit` runs these steps and the three
+refusals in a temporary Codex home. Not rehearsed: a going back on the
+reference machine's `~/.codex` itself.
+
+During a sync, do not start a Codex session. The sync replaces the files one
+by one; a session that starts in that time can load some files of the new
+version and some of the old one. A session that did start in that time is
+ended and started again after the sync.
+
 ## Session Bearing
 
 `codex/hooks/session_bearing.py` is registered in the source `SessionStart`

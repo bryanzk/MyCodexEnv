@@ -1485,6 +1485,77 @@ def test_sync_transition_matrix_v0():
     print("[PASS] sync transition matrix v0")
 
 
+def test_sync_goes_back_with_a_revert_commit():
+    """Going back to the version before: a revert commit at the remote tip, then a full sync. Other ways are refused."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        repo, _ = seed_runtime_sync_repo(tmp_path / "repo")
+        phase0_commit_approval(repo)
+        first_commit = phase0_git(repo, "rev-parse", "HEAD")
+        origin = make_bare_origin_from(repo, tmp_path / "origin.git")
+        code, out, err = run(["git", "remote", "add", "origin", str(origin)], cwd=repo)
+        require(code == 0, f"fixture origin should be configured: {err or out}")
+        codex_home = tmp_path / "home" / ".codex"
+        sync_cmd = [str(SYNC), "--repo-root", str(repo), "--codex-home", str(codex_home), "--skip-superpowers-sync"]
+        hook = codex_home / "hooks" / "task_state.py"
+        manifest_path = codex_home / "harness" / "sync-manifest.json"
+
+        def commit_all(message):
+            code, out, err = run(["git", "add", "-A"], cwd=repo)
+            require(code == 0, f"{message}: add should work: {err or out}")
+            code, out, err = run(["git", "commit", "-m", message], cwd=repo)
+            require(code == 0, f"{message}: commit should work: {err or out}")
+            phase0_commit_approval(repo)
+            code, out, err = run(["git", "push", "origin", "HEAD:main"], cwd=repo)
+            require(code == 0, f"{message}: push should work: {err or out}")
+            return phase0_git(repo, "rev-parse", "HEAD")
+
+        code, out, err = run(sync_cmd)
+        require(code == 0, f"the first sync should work: {err or out}")
+        old_hook = hook.read_text(encoding="utf-8")
+
+        # The upgrade: a new hook file, as when a new release of the core is taken.
+        write(repo / "codex" / "hooks" / "task_state.py", "# fixture task state, the new version\n")
+        change = commit_all("take the new version")
+        prepare_test_loaded_readback(sync_cmd)
+        code, out, err = run(sync_cmd)
+        require(code == 0 and hook.read_text(encoding="utf-8") == "# fixture task state, the new version\n",
+                f"the upgrade should reach the Codex home: {err or out}")
+        upgraded = snapshot_tree(codex_home)
+
+        # Not a way back: the source of the version before, checked out.
+        code, out, err = run(["git", "checkout", "--detach", first_commit], cwd=repo)
+        require(code == 0, f"checkout of the version before should work: {err or out}")
+        code, out, err = run(sync_cmd)
+        require(code == 78 and "runtime_newer_than_source" in f"{out}\n{err}" and snapshot_tree(codex_home) == upgraded,
+                f"a sync of the version before must be refused and write nothing: {code} {err or out}")
+        code, out, err = run(["git", "checkout", "main"], cwd=repo)
+        require(code == 0, f"checkout of main should work: {err or out}")
+
+        # The way back: revert the change in a new commit at the remote tip, then sync.
+        content_commit = phase0_git(repo, "rev-list", "-1", change, "--", "codex/hooks/task_state.py")
+        code, out, err = run(["git", "-c", "user.email=phase0-test@localhost", "-c", "user.name=Phase0 Test",
+                              "revert", "--no-commit", content_commit], cwd=repo)
+        require(code == 0, f"revert should work: {err or out}")
+        back = commit_all("go back to the version before")
+        require(back != first_commit and back != change, "going back is a new commit")
+        # No Codex session has loaded the hooks since the upgrade: the sync waits for one.
+        proc = run_process(sync_cmd, prepare_loaded_readback=False)
+        code, out, err = proc.returncode, proc.stdout, proc.stderr
+        require(code == 78 and "loaded_readback_stale" in f"{out}\n{err}" and snapshot_tree(codex_home) == upgraded,
+                f"a second sync without a session between the two must be refused and write nothing: {code} {err or out}")
+        (codex_home / "harness" / "loaded-receipt.json").unlink()
+        prepare_test_loaded_readback(sync_cmd)  # stands for one Codex session that loads the hooks
+        code, out, err = run(sync_cmd)
+        require(code == 0 and "source transition: forward" in f"{out}\n{err}",
+                f"the sync of the revert commit should be a forward transition: {err or out}")
+        require(hook.read_text(encoding="utf-8") == old_hook, "the Codex home must hold the file of the version before")
+        require(json.loads(manifest_path.read_text(encoding="utf-8"))["source_commit"] == back,
+                "the manifest must name the revert commit")
+
+    print("[PASS] sync goes back with a revert commit")
+
+
 def test_sync_backup_dir_v0():
     require_tool_or_skip("rsync")
     with tempfile.TemporaryDirectory() as tmp:
