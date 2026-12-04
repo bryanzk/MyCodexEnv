@@ -1539,13 +1539,13 @@ def test_sync_goes_back_with_a_revert_commit():
         require(code == 0, f"revert should work: {err or out}")
         back = commit_all("go back to the version before")
         require(back != first_commit and back != change, "going back is a new commit")
-        # No Codex session has loaded the hooks since the upgrade: the sync waits for one.
+        # No tool call in a Codex session since the upgrade: the observer has not written a new receipt, and the sync waits.
         proc = run_process(sync_cmd, prepare_loaded_readback=False)
         code, out, err = proc.returncode, proc.stdout, proc.stderr
         require(code == 78 and "loaded_readback_stale" in f"{out}\n{err}" and snapshot_tree(codex_home) == upgraded,
                 f"a second sync without a session between the two must be refused and write nothing: {code} {err or out}")
         (codex_home / "harness" / "loaded-receipt.json").unlink()
-        prepare_test_loaded_readback(sync_cmd)  # stands for one Codex session that loads the hooks
+        prepare_test_loaded_readback(sync_cmd)  # stands for one tool call in a Codex session (the observer runs after it)
         code, out, err = run(sync_cmd)
         require(code == 0 and "source transition: forward" in f"{out}\n{err}",
                 f"the sync of the revert commit should be a forward transition: {err or out}")

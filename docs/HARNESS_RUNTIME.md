@@ -673,13 +673,17 @@ What does not work, by design:
 - A sync of an older commit. The sync refuses it with
   `runtime_newer_than_source`; the downgrade mode needs
   `--force-downgrade` and an operator checkpoint, and is for the owner.
-- Two syncs with no Codex session between them. The second one stops with
-  `loaded_readback_stale`: start one Codex session, so that the host loads the
-  hooks of the first sync, then sync again.
+- Two syncs with no tool call in a Codex session between them. The second one
+  stops with `loaded_readback_stale`. The sync reads
+  `~/.codex/harness/loaded-receipt.json`, which `harness_observer.py` writes
+  after a tool call (`PostToolUse`); the start of a session does not write it.
+  Start one Codex session, let it run one tool call that succeeds (for
+  example `pwd`), then sync again.
 
-`test_sync_goes_back_with_a_revert_commit` runs these steps and the three
-refusals in a temporary Codex home. Not rehearsed: a going back on the
-reference machine's `~/.codex` itself.
+`test_sync_goes_back_with_a_revert_commit` runs these steps and the
+refusals of the last two points in a temporary Codex home. In the test a
+written file stands for the tool call of a Codex session. Not rehearsed: a
+going back on the reference machine's `~/.codex` itself.
 
 During a sync, do not start a Codex session. The sync replaces the files one
 by one; a session that starts in that time can load some files of the new
