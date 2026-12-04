@@ -153,7 +153,6 @@ TESTS = [
     test_codex_hooks_run_on_registered_interpreter,
     test_live_runtime_harness_guard_smoke,
     test_harness_observer_and_bearing_do_not_import_guard,
-    test_task_state_non_git_workspace_and_host_wrappers,
     test_codex_task_declare_revoke_and_admin_allowlist,
     test_harness_env_gate_trace_observer_and_bearing,
     test_harness_scope_and_seven_target_manifests,

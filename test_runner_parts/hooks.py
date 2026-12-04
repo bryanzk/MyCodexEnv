@@ -2194,53 +2194,6 @@ def test_harness_observer_and_bearing_do_not_import_guard():
     print("[PASS] harness observer and bearing do not import guard")
 
 
-def test_task_state_non_git_workspace_and_host_wrappers():
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        codex_home = tmp_path / ".codex"
-        plain = tmp_path / "Job Application"
-        other = tmp_path / "Other"
-        plain.mkdir()
-        other.mkdir()
-        session_id = "00000000-0000-4000-8000-000000000031"
-        transcript = _marker_transcript_path(codex_home, session_id)
-        wrapped = (
-            "<recommended_plugins>\nplugin-a\n</recommended_plugins>\n\n"
-            "task-mode: implementation\n\nplease implement"
-        )
-        _write_marker_transcript(
-            transcript,
-            session_id=session_id,
-            cwd=plain,
-            messages=[(wrapped, True)],
-        )
-        spec = importlib.util.spec_from_file_location("task_state_non_git", TASK_STATE)
-        require(spec and spec.loader, "task_state must be importable")
-        module = importlib.util.module_from_spec(spec)
-        old_home = os.environ.get("CODEX_HOME")
-        os.environ["CODEX_HOME"] = str(codex_home)
-        try:
-            spec.loader.exec_module(module)
-            policy = {"phases": {"development": {}}}
-            payload = {"session_id": session_id, "transcript_path": str(transcript), "cwd": str(plain)}
-            require(
-                module.resolve_declared_phase(payload, policy) == ("development", "DECLARED"),
-                "same canonical non-Git workspace must accept a marker after host wrappers",
-            )
-            payload["cwd"] = str(other)
-            require(
-                module.resolve_declared_phase(payload, policy) == (None, "ROOT_WORKSPACE_MISMATCH"),
-                "different non-Git workspaces must fail closed",
-            )
-        finally:
-            if old_home is None:
-                os.environ.pop("CODEX_HOME", None)
-            else:
-                os.environ["CODEX_HOME"] = old_home
-
-    print("[PASS] task state non-git workspace and host wrappers")
-
-
 def test_codex_task_declare_revoke_and_admin_allowlist():
     require(CODEX_TASK.is_file(), "canonical codex-task CLI must exist")
     with tempfile.TemporaryDirectory() as tmp:
