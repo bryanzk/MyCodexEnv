@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.5.1",
-    "source_revision": "0f3aa4729ca4e07a7dc832ea52511bf6c66271fc",
+    "release": "v0.5.2",
+    "source_revision": "343ade25885fd677bc14c3193b3392d5799ae79b",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -18,7 +18,7 @@
     {
       "source": "dhf/core/command_rule.py",
       "consumer": "dhf/core/command_rule.py",
-      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
+      "sha256": "2c00e0775998ca6169752df4be8851775f5afa1dd8bca3eb31150ec4e5536ffb"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_guard.py",
@@ -63,7 +63,7 @@
     {
       "source": "dhf/adapters/codex/hooks/guard_command_rule.py",
       "consumer": "codex/hooks/guard_command_rule.py",
-      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
+      "sha256": "2c00e0775998ca6169752df4be8851775f5afa1dd8bca3eb31150ec4e5536ffb"
     },
     {
       "source": "dhf/adapters/codex/hooks/harness_guard.py",
@@ -148,7 +148,7 @@
     {
       "source": "dhf/adapters/claude_code/dhf_command_rule.py",
       "consumer": "dhf/adapters/claude_code/dhf_command_rule.py",
-      "sha256": "025c76e19a8e4c08c6ec7d114f5d0331266d4de5993e6a2efe391a5966b136ef"
+      "sha256": "2c00e0775998ca6169752df4be8851775f5afa1dd8bca3eb31150ec4e5536ffb"
     },
     {
       "source": "dhf/adapters/claude_code/dhf_evidence_records.py",
