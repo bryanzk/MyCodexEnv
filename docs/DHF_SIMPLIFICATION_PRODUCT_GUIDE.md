@@ -32,7 +32,7 @@ codex-task profile governed --reason RELEASE
 codex-task declare development --reason FEATURE
 ```
 
-这条命令只由你在终端运行；会话里的 agent 运行它会被守卫拦下。在新会话第一行写 `任务模式: development` 的做法，在 Codex CLI 0.155.1 及之后的版本上不起作用。
+这条命令只由你在终端运行；会话里的 agent 运行它会被守卫拦下。阶段只认你在终端最后一次 `declare` 或 `revoke`；会话消息里写的 `任务模式: development` 不算。
 
 agent 不设定档位，提示词里的词也不改变档位。守卫按命令的文字拦截会话里运行的 `codex-task profile`、`declare`、`revoke`。这条规则只留审计痕迹，不是硬边界：把命令写进脚本文件再运行，守卫看不到。
 

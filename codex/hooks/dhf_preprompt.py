@@ -5,10 +5,10 @@ This hook reads the records that the Guard reads and says, in fixed sentences,
 what they are. It selects nothing:
 
 - The profile comes only from the record that `codex-task profile` writes.
-- The phase comes only from the owner's first-line declaration in the session
-  or from the record that `codex-task declare` writes.
-- The text of the prompt is not read. Only three fields of the hook input are
-  used: `cwd`, `session_id`, `transcript_path`.
+- The phase comes only from the record that `codex-task declare` writes, as
+  in the Guard since DHF v0.6.0: a phase line in a session message is not read.
+- The text of the prompt is not read. Only one field of the hook input is
+  used: `cwd`.
 
 The text it adds is information. The Guard (`harness_guard.py`) is the only
 place that blocks a call. In the light profile this hook adds nothing.
@@ -34,33 +34,19 @@ import types
 import unicodedata
 
 
-INPUT_FIELDS = ("cwd", "session_id", "transcript_path")
+INPUT_FIELDS = ("cwd",)
 MAX_CONTEXT_BYTES = 1024
 MAX_GATE_CHARS = 160
 PHASE_NAME_FIRST = "abcdefghijklmnopqrstuvwxyz"
 PHASE_NAME_REST = PHASE_NAME_FIRST + "0123456789_-"
 MAX_PHASE_NAME_CHARS = 32
 
-# Every reason code that the two phase resolvers of task_state can return.
+# Every reason code that the phase resolver of task_state can return.
 # A code that is not here is shown as `unknown`: text from a record must not
 # reach the prompt (tests/test_dhf_preprompt.py compares this set with the source).
 REASON_CODES = frozenset(
     {
-        "DECLARED",
-        "INHERITED",
-        "alias_resolved",
         "SELF_DECLARED",
-        "MARKER_NOT_FOUND",
-        "PHASE_NOT_DECLARABLE",
-        "PHASE_NOT_IN_POLICY",
-        "NO_TRANSCRIPT",
-        "TRANSCRIPT_INVALID",
-        "TRANSCRIPT_PATH_OUT_OF_BOUNDS",
-        "TRANSCRIPT_IDENTITY_MISMATCH",
-        "ROOT_TRANSCRIPT_NOT_FOUND",
-        "ROOT_REPO_MISMATCH",
-        "ROOT_WORKSPACE_MISMATCH",
-        "THREAD_SOURCE_NOT_ELIGIBLE",
         "NO_WORKSPACE",
         "NO_DECLARATION",
         "DECLARATION_EXPIRED",
@@ -81,7 +67,7 @@ GOVERNED_RECORD_UNREADABLE = (
     "The owner checks it with codex-task status."
 )
 PHASE_NONE = (
-    "phase=none (session: {session}; declaration: {declaration}). "
+    "phase=none (declaration: {declaration}). "
     "The Guard blocks write and delete calls of the file tools, and shell commands whose text visibly writes a file. "
     "Only the owner declares a phase, in a terminal: codex-task declare <phase> --reason <CODE>. "
     "The Guard blocks that command when a session runs it."
@@ -110,10 +96,6 @@ POLICY_NO_PHASE = (
 POLICY_FILE = "runtime/tool-policy.json"
 SCOPE_FILE = "runtime/harness-scope.json"
 MINIMUM_GATE = "Minimum verification of this phase: {gate}."
-NO_TRANSCRIPT = (
-    "This hook could not read the session's first-line declaration; "
-    "the Guard may resolve a different phase."
-)
 NO_AUTHORITY = "Information only: this text grants no authority."
 
 
@@ -225,27 +207,20 @@ def build_context(fields: dict, home: str, task_state) -> str:
     if not isinstance(policy.get("phases"), dict) or not policy["phases"]:
         return _join([head, POLICY_NO_PHASE, NO_AUTHORITY], "")
 
-    # Same order as the Guard: the session's first-line declaration, then the record.
-    phase, session_reason = task_state.resolve_declared_phase(fields, policy)
-    declaration_reason = None
-    if phase is None:
-        phase, declaration_reason = task_state.resolve_self_declared(fields.get("cwd"), policy)
-
-    transcript = fields.get("transcript_path")
-    tail = [] if isinstance(transcript, str) and transcript.strip() else [NO_TRANSCRIPT]
+    # As the Guard: the phase that the owner declared in a terminal, and nothing else.
+    phase, reason = task_state.resolve_self_declared(fields.get("cwd"), policy)
+    reason = _reason(reason)
 
     if phase is None:
-        sentence = PHASE_NONE.format(session=_reason(session_reason), declaration=_reason(declaration_reason))
-        return _join([head, sentence, *tail, NO_AUTHORITY], "")
+        return _join([head, PHASE_NONE.format(declaration=reason), NO_AUTHORITY], "")
     if not _printable_phase(phase):
-        return _join([head, PHASE_NAME_REJECTED, *tail, NO_AUTHORITY], "")
+        return _join([head, PHASE_NAME_REJECTED, NO_AUTHORITY], "")
 
     rules = policy["phases"].get(phase)
-    reason = _reason(session_reason if declaration_reason is None else declaration_reason)
     write = bool(isinstance(rules, dict) and rules.get("allow_repo_write"))
     sentence = (PHASE_WRITE if write else PHASE_READ_ONLY).format(phase=phase, reason=reason)
     gate = _clean_gate(rules.get("minimum_gate")) if isinstance(rules, dict) else ""
-    return _join([head, sentence, *tail, NO_AUTHORITY], gate)
+    return _join([head, sentence, NO_AUTHORITY], gate)
 
 
 def _emit(stream, text: str) -> None:

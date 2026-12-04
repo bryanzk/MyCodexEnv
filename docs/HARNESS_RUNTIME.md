@@ -270,20 +270,13 @@ classification are now intentionally separate: path patterns do not scan
 command text, and command patterns recognize credential-shaped literals rather
 than ordinary naming vocabulary.
 
-### Task-scoped transcript marker
+### Phase source
 
-An owner may declare the task phase by placing one independent marker line as
-the first non-empty line of the task's first real owner instruction:
-
-```text
-task-mode: development
-```
-
-`任务模式：development` is the equivalent Chinese form. On Codex CLI 0.155.1
-and later this line is not read: the host no longer writes the session record
-that the reader waits for (found on 0.172.0, 2026-12-02; not repaired). There
-a phase comes only from `codex-task declare`. Matching is
-case-insensitive and closed to this vocabulary:
+The phase comes only from the owner's declaration in a terminal,
+`codex-task declare <phase> --reason <CODE>`; the last declaration or
+`revoke` counts. Since DHF v0.6.0 a phase line in a session message
+(`task-mode: development`, `任务模式: development`) is not read. The phase
+names `codex-task declare` accepts:
 
 - `planning` or `plan`: read-only planning.
 - `development` or `implementation`: scoped repository implementation.
@@ -293,31 +286,6 @@ case-insensitive and closed to this vocabulary:
 - `report-only`: alias of `review`.
 - `ship`: explicitly not declarable; ship combines repository write and network
   authority and therefore requires a separate owner-controlled path.
-
-Only the earliest real owner instruction is considered, so a task cannot change
-mode midway. Start a new task to change mode. A marker mentioned later in the
-message, in a later message, or inside pasted documentation does not trigger.
-For attachment-wrapped prompts beginning with `# Files mentioned by the user:`,
-the parser requires `## My request for Codex:` and evaluates its first non-empty
-request line. Injected recommended-plugin, AGENTS, environment, and skill blocks
-are skipped because they lack the host's following `user_message` event.
-`automation` and unknown thread sources are ineligible even if their preset
-prompt starts with a valid marker.
-
-`codex/hooks/task_state.py` is a side-effect-free resolver: it creates no task-state
-file, cache, or audit record itself. It accepts only top-level `transcript_path` and
-`session_id`, resolves the path, and requires it to remain under
-`<CODEX_HOME>/sessions/`; symlink escapes fail closed. It reads at most the first
-50 transcript lines. Missing, truncated, malformed, identity-mismatched, or
-out-of-bounds transcripts yield no marker phase and a fail-closed reason code;
-the guard then continues to the repo snapshot and `unknown` sources in the
-documented precedence chain.
-
-For plain non-Git workspaces, the root and current cwd must resolve to the same
-canonical directory; Git/non-Git splits and different Git roots remain
-`ROOT_REPO_MISMATCH`, while different plain directories are
-`ROOT_WORKSPACE_MISMATCH`. Well-formed leading host wrapper blocks are skipped
-before the first owner marker; unclosed wrappers fail closed.
 
 `codex/bin/codex-task declare` writes an audited, workspace-bound declaration
 with an 8-hour default and 24-hour maximum TTL; `revoke` removes it and appends
@@ -514,8 +482,7 @@ never change the profile.
   `extra_write_roots` of `harness-scope.json` (Contain). Write calls the adapter
   cannot classify are blocked. Reads are never affected. The phase comes from
   `codex-task declare development --reason <CODE>`, which the owner runs in a
-  terminal. The first-message marker `任务模式: development` is not read on
-  Codex CLI 0.155.1 and later.
+  terminal. A phase line in a session message is not read.
 
 - `governed`, shell calls: a command whose text names a credential,
   control-plane, or OS persistence path is blocked, directly, relative to the
@@ -712,10 +679,8 @@ Every line ends with its source and time in square brackets. The sources are
   be read gives `profile=governed`.
 - A note written at another HEAD, or more than 24 hours ago, is marked
   `stale`. It is still injected.
-- The `phase` line names a phase only when the session declaration and the
-  terminal declaration agree. Otherwise it is `unknown`, and the lines
-  `phase_session` and `phase_record` show each one. On Codex CLI 0.155.1 and
-  later the hook does not read a session declaration.
+- The `phase` line names the phase that the owner declared in a terminal, the
+  same one the Guard reads.
 - The whole text is at most 4,000 characters. When it does not fit, the least
   important lines go first and one `truncated` line says so.
 - A repository without the recovery helper, with a profile record only, gets

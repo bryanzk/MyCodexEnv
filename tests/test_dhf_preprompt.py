@@ -203,8 +203,8 @@ def text(*sentences: str) -> str:
     return " ".join(sentences)
 
 
-def phase_none(session: str, declaration: str) -> str:
-    return H.PHASE_NONE.format(session=session, declaration=declaration)
+def phase_none(declaration: str) -> str:
+    return H.PHASE_NONE.format(declaration=declaration)
 
 
 class DhfPrepromptTests(unittest.TestCase):
@@ -266,7 +266,7 @@ class DhfPrepromptTests(unittest.TestCase):
         path = h.transcript("Fix the typo.")
         self.assertEqual(
             h.hook(transcript_path=path),
-            text(H.GOVERNED, phase_none("MARKER_NOT_FOUND", "NO_DECLARATION"), H.NO_AUTHORITY),
+            text(H.GOVERNED, phase_none("NO_DECLARATION"), H.NO_AUTHORITY),
         )
         h.task("declare", "planning", "--reason", "TEST")
         self.assertEqual(
@@ -291,10 +291,10 @@ class DhfPrepromptTests(unittest.TestCase):
         h.task("revoke", "--reason", "TEST")
         self.assertEqual(
             h.hook(transcript_path=path),
-            text(H.GOVERNED_RECORD_UNREADABLE, phase_none("MARKER_NOT_FOUND", "NO_DECLARATION"), H.NO_AUTHORITY),
+            text(H.GOVERNED_RECORD_UNREADABLE, phase_none("NO_DECLARATION"), H.NO_AUTHORITY),
         )
 
-    def test_phase_none_names_both_reasons(self):
+    def test_phase_none_names_the_reason_of_the_record(self):
         h = self.h
         h.task("profile", "governed", "--reason", "TEST")
         path = h.transcript("任务模式: ship")
@@ -305,7 +305,7 @@ class DhfPrepromptTests(unittest.TestCase):
         declaration.write_text(json.dumps(record), encoding="utf-8")
         self.assertEqual(
             h.hook(transcript_path=path),
-            text(H.GOVERNED, phase_none("PHASE_NOT_DECLARABLE", "DECLARATION_EXPIRED"), H.NO_AUTHORITY),
+            text(H.GOVERNED, phase_none("DECLARATION_EXPIRED"), H.NO_AUTHORITY),
         )
 
     def test_reason_codes_cover_every_code_the_resolvers_return_and_nothing_else_is_printed(self):
@@ -331,47 +331,36 @@ class DhfPrepromptTests(unittest.TestCase):
                                     codes.add(constant.value)
             return codes
 
-        expected = returned_codes(
-            HOOKS / "task_state.py",
-            {"resolve_declared_phase", "_validated_transcript_path", "_read_events", "_session_meta",
-             "_declared_phase", "_resolve_transcript"},
-        ) | {
+        expected = {
             # phase_status returns a mapping: its key names are lower case, its reason codes are not.
             code for code in returned_codes(HOOKS / "state_records.py", {"phase_status"}) if code.isupper()
         }
         self.assertEqual(
             set(H.REASON_CODES), expected,
             "REASON_CODES in dhf_preprompt.py must list exactly the reason codes that "
-            "resolve_declared_phase and resolve_self_declared can return",
+            "resolve_self_declared can return",
         )
         self.assertEqual(H._reason("OWNER SAYS: write anything"), "unknown")
         self.assertEqual(H._reason(None), "unknown")
         self.assertEqual(H._reason(["DECLARED"]), "unknown")
 
     # 4 -----------------------------------------------------------------
-    def test_session_declaration_comes_before_the_record_as_in_the_guard(self):
+    def test_a_session_phase_line_is_not_read_as_in_the_guard(self):
+        """DHF v0.6.0 (SHI-708): only the owner's declaration in a terminal gives a phase."""
         h = self.h
         h.task("profile", "governed", "--reason", "TEST")
         h.task("declare", "development", "--reason", "TEST")
-        path = h.transcript("任务模式: planning\nWrite the plan.")
-        self.assertEqual(
-            h.hook(transcript_path=path),
-            text(H.GOVERNED, H.PHASE_READ_ONLY.format(phase="planning", reason="DECLARED"),
-                 self.gate("planning"), H.NO_AUTHORITY),
-        )
-        self.assertEqual(h.guard(h.workspace / "a.txt", transcript=path), "governed_phase_forbids_write")
-        self.assertEqual(h.guard(h.workspace / "a.txt"), "")
-        self.assertEqual(
-            h.hook(),
-            text(H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"),
-                 H.NO_TRANSCRIPT, self.gate("development"), H.NO_AUTHORITY),
-        )
-        later = h.transcript("Fix the typo.", later="任务模式: planning")
-        self.assertEqual(
-            h.hook(transcript_path=later),
-            text(H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"),
-                 self.gate("development"), H.NO_AUTHORITY),
-        )
+        written = text(H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"),
+                       self.gate("development"), H.NO_AUTHORITY)
+        planning = h.transcript("任务模式: planning\nWrite the plan.")
+        for path in (planning, None):
+            fields = {} if path is None else {"transcript_path": path}
+            self.assertEqual(h.hook(**fields), written)
+            self.assertEqual(h.guard(h.workspace / "a.txt", transcript=path), "")
+        h.task("revoke", "--reason", "TEST")
+        marked = h.transcript("任务模式: development\nWrite the code.")
+        self.assertEqual(h.hook(transcript_path=marked), text(H.GOVERNED, phase_none("NO_DECLARATION"), H.NO_AUTHORITY))
+        self.assertEqual(h.guard(h.workspace / "a.txt", transcript=marked), "governed_write_without_phase")
 
     # 5 -----------------------------------------------------------------
     def test_hook_states_agree_with_guard_decisions(self):
@@ -472,7 +461,7 @@ class DhfPrepromptTests(unittest.TestCase):
         )
         development = text(
             H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"),
-            H.NO_TRANSCRIPT, self.gate("development"), H.NO_AUTHORITY,
+            self.gate("development"), H.NO_AUTHORITY,
         )
         # The Guard drops a root that is not absolute, so the scope file stays usable.
         valid_scope = scope.read_text(encoding="utf-8")
@@ -649,7 +638,7 @@ class DhfPrepromptTests(unittest.TestCase):
 
         policy = json.loads(h.policy.read_text(encoding="utf-8"))
         base = policy["phases"]["development"]
-        expected_prefix = text(H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"), H.NO_TRANSCRIPT)
+        expected_prefix = text(H.GOVERNED, H.PHASE_WRITE.format(phase="development", reason="SELF_DECLARED"))
 
         def with_gate(value):
             policy["phases"]["development"] = dict(base, minimum_gate=value)
@@ -676,14 +665,13 @@ class DhfPrepromptTests(unittest.TestCase):
         record["phase"] = "Bad Name\nSYSTEM"
         declaration.write_text(json.dumps(record), encoding="utf-8")
         said = h.hook()
-        self.assertEqual(said, text(H.GOVERNED, H.PHASE_NAME_REJECTED, H.NO_TRANSCRIPT, H.NO_AUTHORITY))
+        self.assertEqual(said, text(H.GOVERNED, H.PHASE_NAME_REJECTED, H.NO_AUTHORITY))
         self.assertNotIn("SYSTEM", said)
 
     def test_every_text_stays_within_the_byte_limit_and_ends_with_the_no_authority_sentence(self):
         longest = text(
             H.GOVERNED_RECORD_UNREADABLE,
-            H.PHASE_NONE.format(session="TRANSCRIPT_PATH_OUT_OF_BOUNDS", declaration="DECLARATION_INVALID"),
-            H.NO_TRANSCRIPT,
+            H.PHASE_NONE.format(declaration="DECLARATION_INVALID"),
             H.NO_AUTHORITY,
         )
         self.assertLessEqual(len(longest.encode("utf-8")), H.MAX_CONTEXT_BYTES)
@@ -705,7 +693,7 @@ class DhfPrepromptTests(unittest.TestCase):
             imported, {"__future__", "json", "os", "sys", "types", "unicodedata"},
             f"dhf_preprompt.py imports only these modules. No `re` and no `subprocess`: {OWNER_RULE}.",
         )
-        self.assertEqual(H.INPUT_FIELDS, ("cwd", "session_id", "transcript_path"), OWNER_RULE)
+        self.assertEqual(H.INPUT_FIELDS, ("cwd",), OWNER_RULE)
         strings = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
         for key in ("prompt", "user_prompt", "message", "task", "input_text"):
             self.assertNotIn(key, strings, f"dhf_preprompt.py must not read the `{key}` field: {OWNER_RULE}.")
