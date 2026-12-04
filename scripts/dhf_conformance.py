@@ -76,9 +76,6 @@ def latest_receipt(data: dict[str, Any], host: str, probe_id: str, host_version:
 def with_local_results(data: dict[str, Any], path: Path, host: str, host_version: str) -> tuple[dict[str, Any], str]:
     """Add the results that scripts/codex_host_probes.py wrote on this machine, as receipts, when they are of this host version.
 
-    This copy differs from the DHF file of v0.4.8 in one point: a result
-    `not_run` counts as not passed here; there it is left out.
-
     Returns the table to judge and one line that says what the file gave.
     """
     try:
