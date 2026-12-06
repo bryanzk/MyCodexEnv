@@ -569,6 +569,99 @@ def test_loaded_state_readback_sync_matrix():
     print("[PASS] loaded-state readback sync matrix")
 
 
+def test_sync_retired_skills_move_only_matching_copies():
+    """A retired skill directory moves to the backup only when its files and digests match; others stay and are reported."""
+    script = SYNC.read_text(encoding="utf-8")
+    start = script.index("RETIRED_SKILLS=(")
+    block = script[start:script.index("\nretire_skills check\n", start)]
+    entries = block.split("RETIRED_SKILLS=(", 1)[1].split(")", 1)[0].split()
+    names = sorted({entry.strip('"').split("|", 1)[0] for entry in entries})
+    require(names == ["verification-loop"], f"unexpected retired skill list: {names}")
+    require(script.count("\nretire_skills check\n") == 1 and script.count("\nretire_skills move\n") == 1,
+            "sync must check the retired skills once before its writes and move them once")
+    require(script.index("\nretire_skills check\n") < script.index("rsync -a --exclude '/.system/'")
+            < script.index("\nretire_skills move\n"),
+            "sync must check retired skills before writing and move them after the skill sync")
+    for name in names:
+        require(not (ROOT / "codex" / "skills" / name).exists(), f"retired skill is back in the source: {name}")
+
+    require(all(len(entry.strip('"').split("|")[2]) == 64 for entry in entries),
+            "each retired skill entry must record a full sha256")
+    # The behavior is checked on a synthetic entry, so the test needs no Git history.
+    original = b"retired skill text\n"
+    entry = ["retired-sample", "SKILL.md", hashlib.sha256(original).hexdigest()]
+    test_block = "RETIRED_SKILLS=(\n  \"" + "|".join(entry) + "\"\n)" + block.split(")", 1)[1]
+
+    def retire(home, action, stamp="20261201T000000Z"):
+        return run(
+            ["bash", "-c", 'set -euo pipefail\nCODEX_HOME="$1"\nRUNTIME_BACKUP_DIR="$1/runtime-backups/$3/"\n'
+             + test_block + '\nretire_skills "$2"\n', "retire", str(home), action, stamp]
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "codex"
+        target = home / "skills" / entry[0]
+        backup = home / "runtime-backups" / "20261201T000000Z" / "retired" / "skills" / entry[0]
+        (home / "skills").mkdir(parents=True)
+        code, out, err = retire(home, "move")
+        require(code == 0 and out == "" and err == "" and not (home / "runtime-backups").exists(),
+                f"an absent retired skill must be a no-op: {err or out}")
+
+        write(target / entry[1], original.decode("utf-8"))
+        code, out, err = retire(home, "check")
+        require(code == 0 and target.is_dir() and not (home / "runtime-backups").exists(),
+                f"check must not move anything: {err or out}")
+
+        # A changed copy, or one with an extra file, is kept and reported.
+        for change in ("content", "extra"):
+            if change == "content":
+                write(target / entry[1], original.decode("utf-8") + "local edit\n")
+            else:
+                write(target / entry[1], original.decode("utf-8"))
+                write(target / "notes.md", "local\n")
+            code, out, err = retire(home, "move")
+            require(code == 0 and target.is_dir() and not backup.exists()
+                    and f"Retired skill kept: its files differ from the retired copy: {target}" in err,
+                    f"a {change} change must keep the directory and report it: {err or out}")
+            if change == "extra":
+                (target / "notes.md").unlink()
+        write(target / entry[1], original.decode("utf-8"))
+
+        # Links are refused before any write.
+        outside = Path(tmp) / "outside"
+        outside.mkdir()
+        moved = Path(tmp) / "moved"
+        target.rename(moved)
+        target.symlink_to(moved)
+        for action in ("check", "move"):
+            code, out, err = retire(home, action)
+            require(code == 1 and f"Retired skill target is not a directory: {target}" in err and moved.is_dir(),
+                    f"{action} must refuse a retired skill that is a link: {err or out}")
+        target.unlink()
+        moved.rename(target)
+        stamp_dir = home / "runtime-backups" / "20261201T000000Z"
+        stamp_dir.mkdir(parents=True)
+        for ancestor in (stamp_dir / "retired", stamp_dir / "retired" / "skills"):
+            ancestor.parent.mkdir(exist_ok=True)
+            ancestor.symlink_to(outside)
+            code, out, err = retire(home, "move")
+            require(code == 1 and f"Retired skill backup path is not a directory: {ancestor}" in err
+                    and target.is_dir() and not any(outside.iterdir()),
+                    f"move must refuse a backup path through a link: {err or out}")
+            ancestor.unlink()
+        write(backup / "SKILL.md", "earlier backup\n")
+        code, out, err = retire(home, "move")
+        require(code == 1 and f"Retired skill backup already exists: {backup}" in err and target.is_dir(),
+                f"move must not overwrite a backup: {err or out}")
+
+        code, out, err = retire(home, "move", "20261201T000001Z")
+        retry = home / "runtime-backups" / "20261201T000001Z" / "retired" / "skills" / entry[0]
+        require(code == 0 and not target.exists() and (retry / entry[1]).read_bytes() == original
+                and "Retired skill backed up to" in out,
+                f"a matching copy must move to the backup directory: {err or out}")
+    print("[PASS] sync retired skills move only matching copies")
+
+
 def test_sync_retired_hooks_check_before_move():
     """Each retired hook is checked before any write, moved to the backup directory, and moved again after a failed run."""
     script = SYNC.read_text(encoding="utf-8")

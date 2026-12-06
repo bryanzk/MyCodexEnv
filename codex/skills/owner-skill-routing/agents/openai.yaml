@@ -1,0 +1,4 @@
+interface:
+  display_name: "Owner Skill Routing"
+  short_description: "Local skill and sub-agent routing on the owner's machine"
+  default_prompt: "Use $owner-skill-routing to pick the local skill or sub-agent role for this DHF stage."

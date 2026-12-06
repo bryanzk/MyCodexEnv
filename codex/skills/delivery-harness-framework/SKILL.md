@@ -1,397 +1,303 @@
 ---
 name: delivery-harness-framework
-description: Use when starting, resuming, or taking over complex software work that needs durable repo state, lifecycle routing, execution lane classification, architecture alignment checkpoints, dirty worktree ownership, append-only state handling, external capture promotion, deployment readiness, verification evidence, or handoff checkpoints.
+description: Use when starting, resuming, or taking over complex software work that needs durable repo state, lifecycle stage gates, execution lane classification, dirty worktree ownership, append-only state handling, parallel agent planning, deployment readiness, verification evidence, or handoff checkpoints.
 ---
 
 # Delivery Harness Framework
 
 ## Overview
 
-Use this as the generic lifecycle router before non-trivial project work. It
-turns an ambiguous request into a staged workflow with explicit state, source of
-truth, runtime probes, helper CLIs, verification evidence, and handoff rules.
+Use this skill before non-trivial project work. It turns an ambiguous request
+into a staged workflow with explicit state, source of truth, helper commands,
+verification evidence, and handoff rules.
 
-A repo-specific adapter skill owns the phase and state classification of its
-project. Keep this skill generic:
-do not encode business repo paths, domain fixtures, private service names, or
-project-only commands here.
+This skill defines gates: the condition for entering and leaving each stage.
+It does not choose the tool or skill that does the work of a stage. Optional
+skills for each stage, per host, are listed in
+[the skill map](references/skill-map.md). The map is a reference, not a
+contract.
 
-## Lifecycle Ownership
+Low-frequency gates (architecture alignment, external capture promotion,
+deployment readiness, and the governed escalation table) are in
+[gates and escalation](references/gates-and-escalation.md). Read that file when
+one of their triggers below applies.
 
-- `delivery-harness-framework` owns cross-repo startup, state recovery, phase
-  classification, helper routing, evidence requirements, and generic safety
-  gates.
-- A repo-specific lifecycle harness owns project paths, local commands, domain
-  source-of-truth files, fixtures, deployment topology, and project-specific
-  safety boundaries.
-- Specialist skills own specialized lifecycle work: spec and ticket authoring
-  (`to-spec`, `to-tickets`), requirement and product interrogation
-  (`grilling`), engineering and module design (`planner`, `codebase-design`),
-  design critique (`critique`, `frontend-design`), browser QA
-  (`chrome-devtools-browser`, `playwright`), security review
-  (`security-reviewer`), diff review (`code-review`, `review-swarm`), PR text
-  (`pr`), documentation (`doc-updater`), session handoff (`handoff`), and
-  retrospectives (`codex-retrospective`). The generic harness routes to them
-  and keeps durable state, execution lanes, and validation gates.
-- `committee-review-loop` owns explicit expert-committee/subagent loops where a
-  review committee rates an output and a revision worker iterates until a target
-  score such as `9.5/10` is reached. Do not use it for ordinary one-off review,
-  QA, or polish requests.
+## Ownership
 
-## Runtime Surfaces
+- This skill owns startup, state recovery, stage classification, helper
+  routing, evidence requirements, and generic safety gates.
+- A repository's own instructions (`AGENTS.md`, `CLAUDE.md`, or a
+  repository-specific lifecycle skill) own project paths, local commands,
+  domain source-of-truth files, fixtures, deployment topology, and
+  project-specific safety boundaries.
+- Local instructions that name a skill for a stage take precedence over the
+  skill map.
 
-When a repo implements a harness runtime, prefer these surfaces after local
-`AGENTS.md`:
+## Hosts
 
-- `docs/repo-index.md`: low-token map of source of truth, verification commands,
-  runtime surfaces, and high-risk areas.
-- `CONTEXT.md`: repo terminology contract for domain language and forbidden
-  aliases.
-- `docs/harness-state.md`: append-only current phase, blockers, next safe task,
-  latest verification, and checkpoint notes.
-- `docs/HARNESS_RUNTIME.md`: contract for workflow, infra, evidence,
-  checkpoints, guardrails, and agent teams.
-- `docs/templates/harness-requirements.md`: requirements artifact template for
-  complex work.
-- `codex/runtime/tool-policy.json`: lifecycle-stage tool and permission policy.
-- `codex/runtime/evidence.schema.json`: structured local evidence contract.
-- `codex/config.template.toml` (hook registration) and `codex/hooks/*`: runtime guard and observer hooks.
+DHF runs on more than one agent host. Each host has its own task command and
+evidence directory:
 
-## Profile And Prompt Hook Boundary
+| Item | Codex | Claude Code |
+| --- | --- | --- |
+| Task command (the owner's terminal) | `codex-task` | `dhf-task` |
+| Profile and phase | `codex-task status` | `dhf-task status` |
+| Evidence directory | `$CODEX_HARNESS_EVIDENCE_DIR`, else `$CODEX_HOME/harness/evidence` | `${CLAUDE_CONFIG_DIR:-~/.claude}/dhf/evidence` |
+| `--host` value for the helpers | `codex-cli` | `claude-code-local` |
 
-Only the owner sets the governance profile, per workspace, with
-`codex-task profile`; `codex-task status` shows it. This skill reads that
-profile. It does not select one, and a word in a prompt does not change it.
+This text calls either command "the task command". Which phases the owner can
+declare is set by each host's adapter documentation, not by this skill.
 
-The global `UserPromptSubmit` hook `dhf_preprompt.py` states the profile and
-the phase the owner set, in fixed sentences. It does not read the prompt text,
-adds nothing in the `light` profile, loads no project adapter, and blocks
-nothing: the Guard decides each call. Its text is information and grants no
-authority.
+To pick a skill from the skill map, identify the host from the tools of the
+current session only: `Bash`, `Edit`, and `Skill` mean Claude Code;
+`exec_command` and `apply_patch` mean Codex. If both sets or neither set is
+present, treat the host as unknown and use the generic practice of the stage.
+Do not identify the host from environment variables or directories: one host
+can start the other and pass its variables on, and one machine often has both.
+When the skill a stage names is not installed, follow the generic practice of
+the stage and tell the user which skill they can install.
 
-Runtime evidence should stay local by default, typically under a Codex home
-evidence directory. Do not commit private transcripts, credentials, auth files,
-or local evidence logs unless the user explicitly asks and the content is
-sanitized.
+## Profile Boundary
+
+Only the owner sets the governance profile, per workspace, with the task
+command; its `status` subcommand shows it. This skill reads that profile. It
+does not select one, and a word in a prompt does not change it. The profiles
+are `light`, `standard`, and `governed`.
+
+## Session Start Text
+
+On hosts with the DHF adapter, a new session begins with a short text from the
+session start hook. Read it as follows:
+
+- Each line ends with its source and time in square brackets: `owner record`
+  (the owner's terminal), `helper` (the workspace's recovery helper), `agent`
+  (a note an agent wrote), or `computed now`. Helper lines are the workspace
+  record; agent lines are clues. Only owner records carry authority.
+- A line marked `stale` (a different HEAD, or older than 24 hours) or expired
+  describes the past. Check it against the repository before acting on it.
+- The phase comes only from the owner's declaration in a terminal. A phase in a
+  helper or agent line is a hint.
+
+There are two ways to carry context to the next session. Do not write the same
+fact to both:
+
+- A note (`note set` of the task command) stays on this machine and is not
+  committed. Use it for session threads.
+- The State Log in `docs/harness-state.md` is committed and shared. Only the
+  integrating session appends to it, with `scripts/harness_checkpoint.py`.
 
 ## Helper Router
 
-Select a runtime helper only after the owner's profile and the task identify the matching
-standard or governed signal. Light requires no lifecycle helper. For multiple
-governed signals, use the union of their rows. Fall back to manual inspection
-only when a required helper is unavailable; helper presence alone does not make
-it mandatory.
+The helpers are a set of seven scripts in the workspace's `scripts/`
+directory; install them together, since they import each other. Select a
+helper only after the owner's profile and the task identify the matching
+standard or governed signal. Light requires no helper. For several governed
+signals, use the union of their rows. Fall back to manual inspection only when
+a required helper is unavailable; a helper being present does not make it
+mandatory.
 
-| Need | Preferred Route | Matching profile and signal |
+| Need | Route | Matching profile and signal |
 | --- | --- | --- |
-| Recover current phase and next safe task | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex"` | Governed: resume/handoff, ownership conflict, architecture source conflict, destructive action, or an unreadable profile record. |
-| Inspect observable Codex runtime config | `python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex"` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, or an unreadable profile record. |
-| Validate requirements artifact | `python3 scripts/harness_requirements.py validate PATH` | Standard: a requirements artifact is being promoted to source of truth. Governed: architecture source conflict. |
-| Summarize local evidence | `python3 scripts/harness_report.py` | Governed: resume/handoff, external/private data, remote/deployment, destructive action, or an unreadable profile record. |
-| Validate parallel agent plan | `python3 scripts/harness_agent_team.py validate PLAN.json` | Governed: multiple agents or overlapping write sets. |
-| Append checkpoint state | `python3 scripts/harness_checkpoint.py append` | Governed: only the escalation signals listed in the Governed Escalation Contract. |
+| Recover phase and next safe task | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --host <host>` | Governed: resume or handoff, ownership conflict, architecture source conflict, destructive action, or an unreadable profile record. |
+| Check the host's profile and phase | The task command's `status` | Governed: resume or handoff, external or private data, remote or deployment, destructive action, or an unreadable profile record. |
+| Validate a requirements artifact | `python3 scripts/harness_requirements.py validate PATH` | Standard: a requirements artifact becomes source of truth. Governed: architecture source conflict. |
+| Summarize local evidence | `python3 scripts/harness_report.py --host <host>` | Governed: resume or handoff, external or private data, remote or deployment, destructive action, or an unreadable profile record. |
+| Validate a parallel agent plan | `python3 scripts/harness_agent_team.py validate PLAN.json` | Governed: several agents or overlapping write sets. |
+| Append checkpoint state | `python3 scripts/harness_checkpoint.py append` | Governed: only the signals in the escalation table. |
 
-The exact helper contracts live in `docs/HARNESS_RUNTIME.md`. This skill routes
-to helpers; it does not duplicate every helper option.
+`<host>` is `codex-cli` or `claude-code-local`. `--evidence-dir DIR` overrides
+it. Without either, `harness_recover.py` reads no evidence and reports
+verification as unknown; `harness_report.py` stops and asks for one.
 
 ## Startup Sequence
 
-Use this full sequence only for governed work with a matching recovery,
-handoff, durable-state, or environment escalation signal. Light and standard
-work read the narrowest local instructions and sources needed for the task; they
-do not run recovery or environment helpers by default. Light does not enter
-this sequence merely because a prompt says `complex` or work is starting; a
-standard task does not enter it merely because it spans several local steps.
+Use the full sequence only for governed work with a recovery, handoff,
+durable-state, or environment signal. Light and standard work read the
+narrowest local instructions and sources the task needs; they do not run
+helpers by default.
 
-1. Read local `AGENTS.md`, then `docs/repo-index.md` and `CONTEXT.md` if
-   present.
-2. Union the helpers required by all active governed signals, then run only the
-   recovery or environment probes present in that union. File existence alone
-   does not activate either probe:
+1. Read the local `AGENTS.md` or `CLAUDE.md`, then `docs/repo-index.md` and the
+   glossary (`GLOSSARY.md`, or `CONTEXT.md` in older repositories) if present.
+2. Run only the helpers that the active governed signals require:
 
 ```bash
-python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex" --json
-python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex" --json
+python3 scripts/harness_recover.py --repo-root "$(pwd)" --host <host> --json
 git status --short --branch
 ```
 
-3. Read the state and runtime files named by the repo index, especially
-   append-only state logs and current handoff docs.
-4. Classify dirty worktree ownership before editing. Treat untracked and
-   modified files as owned by the user unless you created them in this turn.
-5. If a helper is unavailable, run cheap manual probes:
+3. Read the state and handoff files that the repo index names.
+4. Classify dirty worktree ownership before editing.
+5. If a helper is unavailable, use cheap manual probes:
 
 ```bash
-pwd
 git status --short --branch
 git log --max-count=8 --pretty=format:'%h %ad %s' --date=short
-test -f README.md && sed -n '1,180p' README.md
-find . -maxdepth 3 \( -name '*harness-state.md' -o -name '*state.md' -o -name '*handoff*.md' -o -name 'TODOS.md' \) -print
+find . -maxdepth 3 \( -name '*harness-state.md' -o -name '*handoff*.md' -o -name 'TODOS.md' \) -print
 ```
 
-If a state file is append-only, read both the header and the latest tail:
-
-```bash
-sed -n '1,220p' PATH_TO_STATE_FILE
-tail -n 220 PATH_TO_STATE_FILE
-```
-
-Do not rely on chat history when durable state exists.
+For an append-only state file, read both the header and the latest tail. Do not
+rely on chat history when durable state exists.
 
 ## Dirty Worktree Gate
 
-Before development, review, ship, or handoff, classify status and protect
-mixed ownership:
+Before development, review, ship, or handoff, classify the status:
 
 - `clean`: no modified or untracked files.
-- `user_owned`: existing modified or untracked files outside the current task.
+- `user_owned`: modified or untracked files outside the current task.
 - `agent_owned`: files created or changed by the current task.
 - `generated_disposable`: regenerable local artifacts; commit only if promoted.
-- `unknown_owner`: unclear ownership; avoid overwrites and ask only if blocked.
+- `unknown_owner`: unclear ownership; do not overwrite, and ask only if blocked.
 
-State the classification when it affects write, review, or ship scope. A clean
-or non-overlapping light task need not narrate dirty status. Never clean, reset,
-delete, stage, or fold unrelated files into the task to make the repo look tidy.
+State the classification when it affects write, review, or ship scope. Never
+clean, reset, delete, stage, or fold unrelated files into the task.
 
 ## Source Of Truth Order
 
-Prefer durable project surfaces in this order:
+1. Repository or subdirectory `AGENTS.md` or `CLAUDE.md`.
+2. The repo index, usually `docs/repo-index.md`.
+3. The glossary, usually `GLOSSARY.md` or `CONTEXT.md`.
+4. State and handoff surfaces such as `docs/harness-state.md` or `TODOS.md`.
+5. Validated requirements artifacts, contracts, ADRs, fixtures, design docs.
+6. Source code, scripts, tests, CI configuration, local evidence reports.
+7. Chat history, only as a hint.
 
-1. Repo or subdirectory `AGENTS.md`.
-2. Low-token repo index, usually `docs/repo-index.md`.
-3. Repo terminology map, usually `CONTEXT.md` or `CONTEXT-MAP.md`.
-4. Current state, recovery, and handoff surfaces such as `harness-state.md`,
-   `handoff.md`, or `TODOS.md`.
-5. Validated requirements artifacts, contracts, ADRs, test fixtures, and design
-   docs.
-6. Source code, scripts, tests, CI configs, and local evidence reports.
-7. Chat history only as a hint, never as the sole source of truth.
-
-If sources conflict, preserve the conflict in the output and ask only when the
-choice affects architecture, data shape, public API, security, destructive
-operations, or release behavior.
+If sources conflict, keep the conflict in the output. Ask only when the choice
+affects architecture, data shape, public API, security, destructive operations,
+or release behavior.
 
 ## State Snapshot Gate
 
-For append-only state files, prefer a short current snapshot near the top of the
-file when the repo provides one. A useful snapshot names active phase and
-execution lane, branch or commit, dirty-state note, latest state-log headlines,
-fresh verification, next safe task, and blockers. If absent or stale, read the
-stable header and latest tail, report the debt, and only append or update the
-repo-approved current snapshot area.
+For an append-only state file, prefer the `## Current Snapshot` near its top:
+phase and execution lane, branch or commit, dirty-state note, latest
+checkpoint, fresh verification, next safe task, blockers. If it is absent or
+stale, read the header and latest tail, report the gap, and update only the
+snapshot area the repository approves. This skill's
+`templates/harness-state.md` is an empty state file: copy it to the
+workspace's `docs/harness-state.md` to start one.
 
-## Standard Runtime Stages
+## Standard Stages
 
-Use these normalized phase names when a runtime policy or state file needs a
-stable value:
-
-| Phase | Purpose | Default Permissions | Minimum Gate |
+| Phase | Purpose | Default permissions | Exit gate |
 | --- | --- | --- | --- |
-| `research` | Find and verify source context. | Read-only; network only if explicitly allowed. | Sources read and cited. |
-| `requirements` | Lock goal, audience, success criteria, scope, constraints, and domain vocabulary. | Read-only. | Success criteria captured and, when artifact-based, validated. |
-| `planning` | Decide architecture, interfaces, data flow, risks, vertical slices, and tests. | Read-only by default. | Decision-complete plan and validation gate. |
-| `development` | Make scoped repo changes. | Scoped writes allowed; remote/network approval-gated. | Focused tests for touched behavior. |
-| `validation` | Run tests, smoke checks, and evidence capture. | No repo edits by default. | Fresh evidence with command, exit code, key output, timestamp. |
-| `review` | Inspect diff, risks, behavior, and test gaps. | Read-only by default. | Findings or explicit no-issue statement. |
-| `ship` | Commit, push, PR, release, deploy, or production checks. | Requested release actions only. | Ship/deploy gates and rollback note. |
-| `handoff` | Preserve state for next session. | Docs/state updates only. | State log and next safe task. |
+| `research` | Find and verify source context. | Read-only; network only if allowed. | Sources read and cited. |
+| `requirements` | Lock goal, audience, success criteria, scope, constraints, vocabulary. | Read-only. | Success criteria captured; observable and traceable to a test or check. |
+| `planning` | Decide architecture, interfaces, data flow, risks, slices, tests. | Read-only by default. | Decision-complete plan with slice contracts. |
+| `development` | Make scoped repository changes. | Scoped writes; remote and network need approval. | Focused tests for the touched behavior. |
+| `validation` | Run tests, smoke checks, evidence capture. | No edits by default. | Fresh evidence: command, exit code, key output, timestamp. |
+| `review` | Inspect diff, risks, behavior, test gaps. | Read-only by default. | Findings, or an explicit no-issue statement. |
+| `ship` | Commit, push, PR, release, deploy, production checks. | Requested release actions only. | Release gates and a rollback note. |
+| `handoff` | Preserve state for the next session. | Docs and state only. | State log entry and next safe task. |
 
 ## Execution Lane Gate
 
-Classify execution lane separately from lifecycle phase whenever external
-systems, credentials, customer data, provider captures, deploys, or demos are in
-scope. Repo-specific harnesses may refine lane names, but they should map back
-to:
+Classify the execution lane separately from the phase whenever external
+systems, credentials, customer data, captures, deploys, or demos are in scope:
 
 | Lane | Meaning | Default boundary |
 | --- | --- | --- |
-| `local_dev` | Local-only development with fixtures, fake providers, local services, or browser checks. | No live external calls, secret reads, remote mutations, deploys, or customer data writes. |
-| `operator_live_demo` | Temporary live demo or capture owned by the operator/developer. | Explicit opt-in, local secret source, temporary outputs, no production/customer authority. |
-| `customer_or_production` | Customer-owned, production, or deployment-facing infrastructure and auth paths. | Requires owner/project, auth, IAM, secrets, data store, rollback, smoke/canary, and approval before mutation. |
+| `local_dev` | Local work with fixtures, fake providers, local services, browser checks. | No live external calls, secret reads, remote mutations, deploys, or customer data writes. |
+| `operator_live_demo` | A temporary live demo or capture owned by the operator. | Explicit opt-in, local secret source, temporary outputs, no production authority. |
+| `customer_or_production` | Customer-owned or production infrastructure and auth. | Needs the deployment readiness gate before any mutation. |
 
-State the selected lane, allowed external systems, forbidden actions, and the
-upgrade gate when external systems, credentials, customer data, deploys, or
-demos are actually in scope. Otherwise preserve the local boundary under
-`scope_and_constraints` without narrating a default execution lane.
+State the lane, the allowed external systems, the forbidden actions, and the
+upgrade gate when they are in scope. Otherwise keep the local boundary without
+narrating a lane.
 
 ## Stage Classifier
 
-Choose the first matching lifecycle stage. If multiple match, choose the
-earliest stage that changes the decision.
+Choose the first matching stage; if several match, choose the earliest that
+changes the decision. Optional skills for each stage are in the skill map.
 
-| Stage | Signals | Route |
+| Stage | Signals | Gate |
 | --- | --- | --- |
-| Research | Unknown repo, stale handoff, unclear source ownership, missing context. | Read durable sources, run recovery/env probes, then classify again. |
-| Requirements | Goal, audience, success criteria, constraints, scope, domain terms, or acceptance criteria are unclear. | Route through `grilling` first unless the user already provided complete acceptance criteria; then use planner or `req-to-dev` to structure the artifact, read `CONTEXT.md`, `CONTEXT-MAP.md`, and relevant `docs/adr` files when present, use domain vocabulary and flag conflicts, and validate artifacts with `scripts/harness_requirements.py validate PATH` when used. |
-| Backlog/spec authoring | The user wants to turn a fuzzy request into a backlog-ready issue, ticket, or executable spec before implementation starts. | Route to `to-spec`, then `to-tickets` when the spec must be split; preserve DHF source-of-truth reads, execution-lane classification, and validation gates so the resulting issue or spec inherits the right boundaries. |
-| Product boundary | What to build, who it is for, positioning, pricing, demo scope, or product tradeoff. | Route to `grilling` when product judgment is the core work and the problem statement, demand signal, or wedge is still fluid; record the decision in a durable artifact before planning. |
-| Architecture alignment checkpoint | Durable sources disagree or appear stale; competing product surfaces or architecture branches exist; execution lane, deployment topology, or parallel slice boundaries conflict; current slices are blocked by unresolved business/application architecture decisions; or the user explicitly asks to establish a unified decision surface before implementation or subagent dispatch. Do not use this route for ordinary architecture planning when there is no durable-source conflict, stale state, branch conflict, lane ambiguity, blocked slice boundary, or explicit alignment-checkpoint request. | Read durable sources in source-of-truth order, preserve conflicts, capture a decision-focused ADR/checkpoint, create a stakeholder-readable architecture view when useful, recut vertical slices around business outcomes, run product/engineering/security review as needed, append checkpoint state, then validate any agent-team plan before dispatch. Keep repo-specific file names and commands in the repo harness or checkpoint artifact. |
-| Engineering plan | Architecture, data model, API contract, migration, runtime, cross-module workflow, exception taxonomy, or deep module shape. | Route to `planner`, `codebase-design`, or a repo engineering planning skill; for multi-step work, decompose into vertical slice units and mark each slice `AFK` or `HITL`. When the change introduces new artifacts or infrastructure, ensure the plan includes distribution/publish paths rather than code-only scope. The harness still owns durable repo state and execution-lane boundaries. |
-| Prototype | A data model, state machine, module interface, or UI direction needs fast learning before production work. | Build only a clearly marked throwaway prototype that answers one named question; delete it or capture the durable decision in an ADR, issue, checkpoint, or notes before handoff. |
-| Design plan | UX direction, information architecture, visual system, responsive behavior, or design acceptance. | Route to `critique`, `frontend-design`, or a repo design skill. When visual UI is in scope and a mockup workflow exists, prefer mockup-first review over prose-only design critique. |
-| Committee loop | User explicitly asks for a committee, expert panel, subagent reviewer/worker split, rating loop, or to keep improving until a score such as `9.5/10`. | Route to `committee-review-loop`; preserve DHF agent-team validation and verification gates. Ordinary design, code, QA, or read-only reviews keep their specialized routes. |
-| Implementation | Clear acceptance criteria and bounded files/modules. | Use repo workflow, TDD skill, or scoped worker agents after source context is read. |
-| Debug/investigation | Failing tests, wrong output, 401/500, broken UI flow, data mismatch, unclear root cause. | Establish a runnable feedback loop before hypotheses or fixes, then use investigation/debugging workflow. |
-| QA/browser/device | User-facing page, browser smoke, console/network errors, screenshots, accessibility, responsive checks, or read-only page data extraction. | Route to `chrome-devtools-browser` or `playwright`, and to `verification-loop` when a full pre-release gate is required. |
-| Security/privacy | Auth, tokens, credentials, public/private boundary, PII, approvals, audit trail, data leak risk. | Route to `security-reviewer` before implementation. |
-| Review | Diff exists and work is near handoff, PR, or landing. | Route to `code-review`, or `review-swarm` for a parallel read-only review. Prefer fix-first review flows when the review surface is narrow enough to auto-fix mechanical issues without changing product intent. |
-| Ship/deploy | Commit, push, PR, merge, release, deploy, production verification, or version-slot queue visibility. | Use the repo's own release workflow and rollback docs; route PR text to `pr`. Release actions run only when requested. |
-| Documentation/release notes | Public docs, release notes, shipped behavior summary, missing docs for a module/feature, polished PDF artifacts, or post-ship documentation. | Route to `doc-updater`. Treat discoverability gaps, stale architecture diagrams, missing how-to/tutorial coverage, and publication-quality artifacts as first-class documentation debt. |
-| Handoff/learning | Save state, restore state, summarize, update docs, capture operational learning, or prepare next session. | Use `scripts/harness_checkpoint.py append` for repo-local harness state; use `handoff` for user-facing session continuity; route to `codex-retrospective` for time-windowed retrospective analysis. |
+| Research | Unknown repo, stale handoff, unclear ownership, missing context. | Read durable sources and recover state, then classify again. |
+| Requirements | Goal, audience, success criteria, scope, terms, or acceptance unclear. | Interrogate until each acceptance criterion is observable; use the glossary and ADRs; validate any requirements artifact. |
+| Backlog and spec | A fuzzy request must become a spec or tickets before work starts. | The spec and each ticket inherit source-of-truth reads, lane, acceptance scenarios, and validation gates. |
+| Product boundary | What to build, for whom, positioning, pricing, demo scope. | Record the decision in a durable artifact before planning. |
+| Architecture alignment | Durable sources conflict or are stale; competing branches; lane or slice boundaries conflict; explicit request. | See gates and escalation. |
+| Engineering plan | Architecture, data model, API, migration, runtime, cross-module workflow. | Vertical slices marked `AFK` or `HITL`, each with a slice contract; include distribution paths for new artifacts. |
+| Prototype | A model, state machine, interface, or UI direction needs fast learning. | A marked throwaway that answers one named question; delete it or record the decision before handoff. |
+| Design | UX direction, information architecture, visual system, responsive behavior. | Design acceptance written down; prefer reviewing a mockup over prose. |
+| Committee loop | An explicit request for a committee, expert panel, or a rating loop to a target score. | Record the target score; validate the agent team; ordinary reviews keep their own route. |
+| Implementation | Clear acceptance criteria and bounded files. | Test first where the repository supports it; scoped workers only after source context is read. |
+| Debug | Failing tests, wrong output, errors, broken flows, unclear root cause. | Debug feedback gate. |
+| QA, browser, device | Pages, browser smoke, console and network errors, screenshots, accessibility. | Browser-visible checks; the full verification gate before release. |
+| Security and privacy | Auth, tokens, credentials, public or private boundary, PII, audit trail. | Security review before implementation. |
+| Review | A diff exists near handoff, PR, or landing. | Review gate. |
+| Ship and deploy | Commit, push, PR, merge, release, deploy, production verification. | The repository's release workflow and rollback docs; act only when asked. |
+| Documentation | Public docs, release notes, missing docs for shipped behavior. | Update the documents a change affects in the same change. |
+| Handoff and learning | Save or restore state, summarize, capture lessons. | Checkpoint gate for repository state; a session handoff for the user. |
 
 ## Requirements Gate
 
 For complex, ambiguous, cross-session, data-sensitive, or release-facing work,
-capture success criteria before planning or development. A requirements artifact
-is source of truth only after it validates:
+capture success criteria before planning. Write acceptance criteria as
+observable scenarios (given, when, then) so that each one maps to a test or a
+check. A requirements artifact is source of truth only after it validates:
 
 ```bash
 python3 scripts/harness_requirements.py validate PATH
 ```
 
-If no artifact exists, the plan or state log must still capture definition of
-done, scope, constraints, verification commands, user-visible behavior, and
-known blockers.
-
-If success is defined as a subjective committee score and the user explicitly
-requests subagents or a committee, record the score as the loop target and route
-to `committee-review-loop` before development.
+This skill's `templates/harness-requirements.md` is a starting artifact. If no
+artifact exists, the plan or state log still records definition of done, scope,
+constraints, verification commands, user-visible behavior, and known blockers.
+If success is a committee score that the user asked for, record it as the loop
+target before development.
 
 ## Engineering Planning Gate
 
-For multi-step work, prefer vertical slice decomposition over layer-by-layer
-tasks. Each slice should be independently demoable or verifiable, list blocking
-dependencies, and be marked `AFK` when an agent can implement it from durable
-context or `HITL` when human judgment, credentials, design approval, or external
-access is required.
+For multi-step work, cut vertical slices, not layers. Each slice is
+independently verifiable, lists its blocking dependencies, and is marked `AFK`
+when an agent can do it from durable context or `HITL` when it needs human
+judgment, credentials, design approval, or external access. Each slice
+contract records:
 
-Each slice contract should capture:
+- `task_demand`: `low | medium | high`, justified by `L` (minimum reasoning and
+  action steps), `H_tool` (tool-selection ambiguity), `S_state` (cross-module
+  state tracking), and `N_obs` (observation or external noise)
+- execution lane, scope, allowed surfaces, and out-of-scope actions
+- the acceptance scenarios it satisfies
+- first failing test or observable check, focused green gate, full gate
+- docs, state, or checkpoint update; handoff and next safe task
 
-- `task_demand`: `low | medium | high`, justified by:
-  - `L` - estimated minimum reasoning/action steps
-  - `H_tool` - tool-selection ambiguity
-  - `S_state` - cross-module state-tracking demand
-  - `N_obs` - observation or external-noise demand
-- execution lane
-- scope and allowed files, modules, or surfaces
-- out-of-scope actions
-- first failing test, feedback loop, or observable check
-- focused green gate
-- full or release gate
-- docs, state, or checkpoint update
-- handoff expectations and next safe task
-
-The minimum gate and chosen next-safe-task should scale with `task_demand`: low
-demand must not be forced through an unnecessary full regression, while high
-demand requires more than the default gate.
-
-When planning module changes, prefer deep module opportunities: keep the public
-interface small, put meaningful behavior behind that interface, and treat the
-interface as the test surface. Use the repo's domain vocabulary when naming
-modules and seams.
-
-## Architecture Alignment Checkpoint Gate
-
-Use this gate before implementation or parallel dispatch when durable sources no
-longer provide one coherent decision surface. Common triggers include competing
-product surfaces, stale handoffs, architecture branches, unclear local/live lane
-boundaries, slices that mix technical layers instead of business outcomes, or a
-user asking to align business architecture and application architecture before
-cutting work.
-
-The checkpoint should be decision-focused, not a second long-form requirements
-document. Keep project-specific paths, file names, commands, customer names, and
-domain fixtures in the repo-specific harness or in the resulting checkpoint
-artifact, not in this generic skill.
-
-Minimum workflow:
-
-1. Read durable sources in the source-of-truth order: repo instructions, repo
-   index, state/handoff surfaces, requirements/contracts/ADRs, architecture and
-   slice plans, then source/tests only as needed.
-2. Run a conflict scan across product surface, business process, application
-   components, data ownership, execution lanes, deployment readiness, security
-   boundary, current slices, and latest handoff state.
-3. Capture the decision in an ADR or checkpoint: chosen path, rejected options,
-   open decisions, lane boundary, blockers, validation gate, and owner for the
-   next decision.
-4. Create a stakeholder-readable architecture view when the decision affects
-   product, business, engineering, security, or rollout coordination. This can be
-   a diagram, HTML explainer, slide, or concise document, depending on the repo.
-5. Recut work into vertical slices that begin with a user/business event and end
-   in an independently observable result. Avoid layer-only slices unless the
-   layer itself is the product of the checkpoint.
-6. Review the checkpoint from the necessary perspectives, typically product
-   boundary, engineering architecture, and security/privacy. Use a committee loop
-   only when the user explicitly asks for committee/subagent review or a target
-   score.
-7. Append or update the repo-approved state surface with the decision, fresh
-   verification or review evidence, dirty-state classification, next safe task,
-   blockers, and any agent-team dispatch rules.
-
-Do not treat the checkpoint as approval to mutate remote systems, read secrets,
-deploy, promote external captures, or write customer data. Those still require
-their own lane and readiness gates.
-
-Before subagent dispatch after an alignment checkpoint, validate that each worker
-has a durable task contract, disjoint write set, first feedback loop, green gate,
-and handoff expectations. The integrator should own the final state append.
+Scale the gate with `task_demand`: low demand does not need a full regression;
+high demand needs more than the default gate. Prefer deep modules: a small
+public interface over meaningful behavior, with the interface as the test
+surface, named in the repository's vocabulary.
 
 ## Debug Feedback Gate
 
-Do not patch a hard bug from inspection alone. First build or identify a
-feedback loop such as a failing test, CLI fixture, curl script, browser check,
-trace replay, throwaway harness, fuzz loop, or differential run. If no loop can
-be built, report the missing artifact or access needed before hypothesizing.
+Do not patch a hard bug from inspection alone. First build or find a feedback
+loop: a failing test, CLI fixture, curl script, browser check, trace replay,
+throwaway harness, or differential run. If no loop can be built, report the
+missing artifact or access before forming hypotheses.
 
-## Tool Router Defaults
+## Review Gate
 
-If a repo provides `codex/runtime/tool-policy.json`, use it as the runtime policy
-source. If no runtime policy exists, use these conservative defaults:
+Review a diff for correctness against the acceptance criteria and the
+repository's rules. For a large or risky change, also cover security,
+performance, and compatibility, and use a reviewer with fresh context. Fix
+mechanical findings directly when the review surface is narrow and the fix does
+not change product intent.
+
+## Tool Defaults
+
+If the repository provides a runtime tool policy, use it. Otherwise:
 
 - research, requirements, planning, review: read-only.
-- development: scoped repo writes allowed after source context is read.
-- validation: tests, static checks, and browser smoke allowed; repo edits only
-  when fixing a discovered issue.
-- ship: commit, push, PR, merge, remote, or deploy actions only when explicitly
-  requested and verified.
-- handoff: docs/state updates only.
+- development: scoped writes after source context is read.
+- validation: tests, static checks, browser smoke; edits only to fix a found
+  issue.
+- ship: commit, push, PR, merge, remote, or deploy actions only when asked.
+- handoff: docs and state only.
 
-Secret paths, destructive commands, remote operations, and dynamic download
-execution require an explicit safety check regardless of phase.
-
-## External Capture Promotion Gate
-
-For live provider output, browser exports, API captures, model responses,
-customer files, or other external data, keep raw capture temporary until
-promoted. Promotion requires: local-only raw storage, contract/schema/count
-validation, secret and private-data leak scan, policy or human review, sanitized
-fixture/artifact promotion only, and fresh evidence of the decision. If any step
-fails, preserve useful local state, do not commit raw capture, and report the
-blocker.
-
-## Deployment Readiness Gate
-
-Before remote mutation, customer-owned infrastructure, production auth, OAuth
-install, database migration, deploy, or live cutover, require readiness for
-owner/project/environment, auth actor, minimum IAM, secret handling, data store
-and rollback, public/private and audit boundaries, smoke/canary check, and
-explicit approval or blocker. Missing readiness keeps the task in planning or
-local validation; never convert a local demo into a live deployment by
-implication.
-
-## Subagent Role Routing
-
-Main 先决定是否委派；关键词本身不触发 spawn，显式 skill role 优先，Product/Handoff 标签本身不路由。小型、串行、紧耦合任务由 main 完成。
-
-- Read-only：Browser QA → `browser_qa`；Security/privacy → `security_privacy`；Release/runtime readback → `operations_release`；Architecture → `architect`；Exploration → `explorer`；Review/review-swarm → `reviewer`；Non-browser QA 无匹配 specialist → main。
-- 授权 implementation：Python/data/API → `python_data`；Web/Cloudflare → `web_cloudflare`；Apple → `apple_platform`；Elixir/OTP → `elixir_orchestrator`；Product/content → `product_content`；无匹配 specialist 的授权 implementation → `worker`。
-- 原始用户请求已授权 implementation，且 main 分配互不重叠的 exact repo-relative write_set 后，workspace-write agent 才可编辑该范围并运行 assigned focused gate。read-only agent 永不写入；writer 不得 commit、push、deploy、操作 remote/shared runtime 或写未分配路径。
-- Debug explorer 只读定位后返回 main；main 保留授权判断、任务拆分、集成、remote/shared runtime mutation 与 fresh final verification。
+Secret paths, destructive commands, remote operations, and running downloaded
+code need an explicit safety check in every phase.
 
 ## Agent Team Gate
 
-Before dispatching multiple agents or parallel workers, create a small plan with
+Before dispatching several agents or parallel workers, write a small plan with
 `agents[]` and validate it:
 
 ```bash
@@ -399,94 +305,66 @@ python3 scripts/harness_agent_team.py validate PLAN.json
 ```
 
 Each agent needs role, scope, write set, verification command, and report
-expectations. Planner, reviewer, security, and QA roles are read-only by
-default. Worker write sets must be non-empty, repo-relative, and disjoint.
-Overlapping worker write sets block dispatch until the task is split again.
-Delegated workers must not include the repo's global harness state file
-(`docs/harness-state.md`) or a parent path such as `docs/` in their write set.
-Worker handoff should be reported or written to slice-local artifacts; the
-integrating main agent appends the consolidated harness checkpoint after merge
-or integration and fresh verification. Single-line tasks executed directly by
-the main agent are not worker plans and may still use
-`scripts/harness_checkpoint.py append` after validation.
-If the requested agent team is a review committee plus a revision worker with a
-numeric rating target, route to `committee-review-loop` after validating the
-team shape and write-set boundaries.
-Every agent must include `context_policy`; the three allowlists default to `[]`.
-Read-only roles use `fork_turns=none`; workers may use `none` or a reasoned integer up to `3`, never `all`.
-Render dispatch text with `python3 scripts/harness_agent_team.py brief PLAN.json --agent ID`.
-See [the context-policy reference](references/agent-team-context-policy.md) for fields and complete examples.
-When a worker needs a durable task contract, use
-`docs/templates/harness-agent-brief.md`. The optional `brief` object in an agent
-team plan should capture category, summary, current behavior, desired behavior,
-key interfaces, acceptance criteria, and out of scope. Do not use line numbers
-or file-path-only instructions as the task contract.
-If the planned workers depend on an unresolved product surface, runtime topology,
-execution lane, or shared state file, run the Architecture Alignment Checkpoint
-Gate before validating the agent team. Do not use parallel workers to resolve an
-architecture conflict implicitly through competing implementations.
+expectations. Planner, reviewer, security, and QA roles are read-only. Worker
+write sets are non-empty, repository-relative, and disjoint; overlapping write
+sets block dispatch until the task is split again. A read-only agent never
+writes. A writer does not commit, push, deploy, change remote or shared
+runtime, or write outside its assigned paths.
+
+Workers do not write the global state file (`docs/harness-state.md`) or a parent
+path such as `docs/`. They report to the integrating agent, which appends the
+consolidated checkpoint after integration and fresh verification.
+
+Every agent includes `context_policy` (see
+[the context-policy reference](references/agent-team-context-policy.md)).
+Render dispatch text with
+`python3 scripts/harness_agent_team.py brief PLAN.json --agent ID`. For a
+durable task contract, use this skill's `templates/harness-agent-brief.md`:
+behavior, interfaces, and acceptance criteria, not line numbers. To record the
+validation as evidence, add `--emit-evidence --evidence-dir DIR`.
+
+If workers depend on an unresolved product surface, runtime topology, lane, or
+shared state file, run the architecture alignment gate first. Do not let
+parallel workers settle an architecture conflict through competing
+implementations.
 
 ## Evidence And Report Gate
 
-For an implemented/fixed or documented/configured completion claim, identify
-the narrowest fresh gate and include `command`, `exit_code`, `key_output`, and
-`timestamp`. A diagnosed blocker requires concrete inspected evidence and the
+For an implemented, fixed, documented, or configured completion claim, give the
+narrowest fresh gate with `command`, `exit_code`, `key_output`, and
+`timestamp`. A diagnosed blocker needs concrete inspected evidence and the
 exact blocker. A pure explanation uses `verification_not_applicable` and must
 not invent a command. Do not reuse stale verification as fresh evidence.
 
-For governed work with a feedback-stall or long-trajectory signal, the feedback
-loops spent on the task should be classifiable as informative, valid,
-non-redundant, and retained. Flag low-conversion segments in a handoff only when
-that governed signal exists; this is not light-output boilerplate.
-
-Use this stable shape:
-
-```text
-effective_feedback_check:
-- informative:
-- valid:
-- non_redundant:
-- retained:
-- low_conversion_segments:
-```
-
-Use the report helper when the governed escalation contract requires it and
-local evidence can inform validation or handoff:
+When governed recovery or report evidence is required:
 
 ```bash
-python3 scripts/harness_report.py --limit 20
-python3 scripts/harness_report.py --phase validation --json
+python3 scripts/harness_report.py --host <host> --limit 20
+python3 scripts/harness_report.py --evidence-dir DIR --phase validation --json
 ```
 
-When governed recovery/report evidence is required, surface
-`conversion_health.status` and its reason if those helpers provide it. Treat
-`stalled` as a planning/recovery warning, not an automatic failure. Do not add
-conversion-health boilerplate to light or standard output merely because a
-local evidence file exists.
-
-Common gates:
+Surface `conversion_health.status` and its reason when the helpers give it.
+Treat `stalled` as a planning warning, not a failure. For governed work with a
+feedback-stall signal, classify the feedback loops spent as informative, valid,
+non-redundant, and retained, and name low-conversion segments.
 
 | Work type | Minimum gate |
 | --- | --- |
-| Any repo change | `git diff --check` plus repo status. |
-| Code behavior | Existing unit/integration tests for touched modules. |
-| CLI/script/harness | Success case, missing input, malformed input, forbidden input, and no partial write. |
-| API boundary | Auth success, auth failure, bad request, server error path if practical. |
-| Browser/UI | Local server, network/console checks, key interactions, visible error state. |
-| Data/public artifact | Allowlist, denylist, count parity, source hash or provenance metadata. |
-| Docs/config only | Link/path/command consistency plus `git diff --check`. |
+| Any repository change | `git diff --check` and repository status. |
+| Code behavior | Existing tests for the touched modules. |
+| CLI, script, harness | Success, missing input, malformed input, forbidden input, no partial write. |
+| API boundary | Auth success, auth failure, bad request, server error where practical. |
+| Browser or UI | Local server, network and console checks, key interactions, visible error state. |
+| Data or public artifact | Allowlist, denylist, count parity, source hash or provenance. |
+| Docs or config only | Link, path, and command consistency plus `git diff --check`. |
 
 ## Checkpoint Gate
 
-Create or update a checkpoint only when a matching governed escalation signal
-calls for one: resume/handoff, ownership conflict, external capture/private data,
-destructive/remote/deployment/release action, multi-agent execution,
-architecture source conflict, or an unreadable profile record. A validated
-light or standard slice does not require a checkpoint by default. A light or
-standard task does not checkpoint merely because the work is complex, starts,
-ends, or completes a validated slice.
-
-Preferred route:
+Write a checkpoint only when a governed escalation signal calls for one:
+resume or handoff, ownership conflict, external capture or private data,
+destructive, remote, deployment, or release action, multi-agent execution,
+architecture source conflict, or an unreadable profile record. Light and
+standard work do not checkpoint by default.
 
 ```bash
 python3 scripts/harness_checkpoint.py append \
@@ -499,91 +377,56 @@ python3 scripts/harness_checkpoint.py append \
   --next-safe-task "NEXT_TASK"
 ```
 
-The checkpoint helper appends state; it does not commit or push.
+The helper appends state; it does not commit or push.
 
-## Exception Handling Principles
+## Exception Handling
 
-For every planned codepath or harness command, name the expected failure mode and
-the required behavior.
+For every planned code path or command, name the failure mode and the required
+behavior:
 
-Prefer these defaults:
+- Missing source artifact: fail non-zero, print the path, write nothing.
+- Malformed input: fail non-zero, print the field error, do not guess.
+- Forbidden field or string: fail non-zero, print the offender and location.
+- Empty dataset where data is required: fail non-zero with the count.
+- Auth-required endpoint without a token: expect `401`; never fall back to a
+  privileged mode.
+- Public or private boundary breach: block the output and name the field.
+- External service unavailable: report a retryable status, keep local state, no
+  destructive cleanup.
+- Partial write risk: write to a temporary path, validate, then promote.
 
-- Missing source artifact: fail non-zero, print the missing path, do not write
-  partial output.
-- Malformed input: fail non-zero, print the parser/field error, do not guess.
-- Forbidden field/string: fail non-zero, print the exact offender and location.
-- Empty dataset where data is required: fail non-zero with a clear count.
-- Auth-required endpoint without token: return or expect `401`, never silently
-  fall back to privileged mode.
-- Public/private boundary breach: block the output and report the leaking field.
-- External service unavailable: surface retryable status, preserve local state,
-  and avoid destructive cleanup.
-- Partial write risk: write to a temp path first, validate, then promote only
-  after success.
-
-If an error can affect users, define what the user sees: clear recovery message,
-retry path, fallback, or explicit unavailable state. Silent failure is a critical
-gap.
+If an error can affect users, define what they see. Silent failure is a
+critical gap.
 
 ## Output Contract
 
-Every completed task preserves exactly these four result invariants. They are
-semantic fields, so concise prose is acceptable when the mapping stays clear.
+Every completed task keeps these four result fields; concise prose is fine
+when the mapping is clear:
 
-1. `result`: provide the usable artifact, answer, or explicit blocker requested.
-2. `scope_and_constraints`: obey material boundaries and forbidden actions;
-   omit narration of irrelevant defaults.
-3. `verification_receipt`: use the completion claim taxonomy below; never
-   present stale or invented evidence as fresh.
-4. `remaining_risk_or_next_action`: state unresolved risk, a required decision,
-   or the next safe action when one exists; do not emit an empty ritual field.
+1. `result`: the artifact, answer, or explicit blocker.
+2. `scope_and_constraints`: material boundaries and forbidden actions.
+3. `verification_receipt`: per the claim classes below; never stale or invented.
+4. `remaining_risk_or_next_action`: an open risk, a needed decision, or the
+   next safe action, when one exists.
 
-### Profile Output And Helper Contract
+| Profile | Required output | Helpers required before the first action |
+| --- | --- | --- |
+| `light` | The four result fields | None |
+| `standard` | The four result fields | None; use the repository's focused checks |
+| `governed` | The four fields plus the fields of the matching escalation row | The matching row in gates and escalation |
 
-| Profile | Required outcome fields | Mandatory helpers before first task action | Helpers not mandatory unless the profile escalates |
-| --- | --- | --- | --- |
-| `light` | The four result invariants | None | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` |
-| `standard` | The four result invariants | None; use the repo's focused feedback and verification commands | `harness_checkpoint.py`, `harness_agent_team.py` |
-| `governed` | The four result invariants plus only the matching conditional fields below | The exact matching escalation row below | None |
+Without a matching escalation signal, light and standard output does not
+narrate phase, lane, dirty status, recovery output, conversion health, or
+checkpoints. Safety, permission, recovery, ownership, and fresh-verification
+gates are never waived by concise output.
 
-Absent a matching escalation signal, light and standard output must not require
-lifecycle phase, default execution lane, dirty status, recovery output,
-environment probe output, conversion-health boilerplate, effective-feedback
-boilerplate, checkpoint narration, or empty committee fields. Standard work
-still checks dirty-worktree ownership before scoped edits, but only reports it
-when it materially affects the result or constraints.
-
-### Governed Escalation Contract
-
-Apply only the row matching the active escalation signal. The named gate
-sections remain authoritative; this table controls which details become visible
-and which helpers are mandatory.
-
-| Escalation signal | Mandatory helpers | Additional required output fields | Authoritative gates |
-| --- | --- | --- | --- |
-| `resume_or_handoff` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `phase`, `ownership`, `freshness_state` | Startup Sequence, State Snapshot Gate, Checkpoint Gate |
-| `unknown_or_overlapping_worktree_ownership` | `harness_recover.py`, `harness_checkpoint.py` | `ownership` | Dirty Worktree Gate, Checkpoint Gate |
-| `external_capture_or_private_data` | `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `data_boundary` | External Capture Promotion Gate, Evidence And Report Gate, Checkpoint Gate |
-| `remote_or_deployment_action` | `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `authorization_state`, `rollback` | Execution Lane Gate, Deployment Readiness Gate, Checkpoint Gate |
-| `multiple_agents_or_overlapping_write_sets` | `harness_agent_team.py`, `harness_checkpoint.py` | `agent_write_sets` | Agent Team Gate, Checkpoint Gate |
-| `durable_architecture_source_conflict` | `harness_recover.py`, `harness_requirements.py`, `harness_checkpoint.py` | `source_conflict`, `decision_state` | Source Of Truth Order, Architecture Alignment Checkpoint Gate, Checkpoint Gate |
-| `destructive_or_irreversible_action` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `authorization_state`, `rollback` | Execution Lane Gate, Deployment Readiness Gate, Checkpoint Gate |
-| `profile_record_unreadable` | `harness_recover.py`, `harness_env_probe.py`, `harness_report.py`, `harness_checkpoint.py` | `profile_state`, `freshness_state` | Startup Sequence, State Snapshot Gate, Checkpoint Gate |
-
-Safety, permission, recovery, ownership, and fresh-verification gates are never
-waived by concise output. If multiple signals exist, union their helpers,
-conditional fields, and authoritative gates before the risky action.
-
-### Completion Claim Taxonomy
-
-| Claim class | Required `verification_receipt` value |
+| Claim class | Required `verification_receipt` |
 | --- | --- |
-| `implemented_or_fixed` | Fresh `command`, `exit_code`, `key_output`, and `timestamp` evidence proportionate to the claimed behavior. |
-| `documented_or_configured` | Fresh structural or contract validation with `command`, `exit_code`, `key_output`, and `timestamp`. |
-| `diagnosed_or_blocked` | Concrete inspected evidence and the exact blocker; when a command ran, report its `command`, `exit_code`, `key_output`, and `timestamp`. |
-| `verification_not_applicable` | Only for pure explanation or advice with no artifact, state, runtime, or behavior completion claim; state why verification is not applicable. |
+| `implemented_or_fixed` | Fresh `command`, `exit_code`, `key_output`, `timestamp`. |
+| `documented_or_configured` | Fresh structural or contract validation with the same four fields. |
+| `diagnosed_or_blocked` | Concrete inspected evidence and the exact blocker; the four fields when a command ran. |
+| `verification_not_applicable` | Pure explanation only; say why verification does not apply. |
 
-The response must not invent a command or receipt. Any generated or edited
-artifact requires fresh validation and cannot use `verification_not_applicable`.
-For a governed route, include only the matching escalation details above rather
-than replaying every lifecycle gate.
+Any generated or edited artifact needs fresh validation and cannot use
+`verification_not_applicable`. `evals/validate_completion_output.py` checks a
+structured sample against these rules.

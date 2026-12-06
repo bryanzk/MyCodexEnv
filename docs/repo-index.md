@@ -117,7 +117,11 @@ neither.
 - `docs/dhf-context-engineering-cn.html`: Chinese guide to the governed DHF context supply chain.
 - `docs/dhf-context-engineering-en.html`: English guide to the governed DHF context supply chain.
 - `codex/skills/delivery-harness-framework/`: lifecycle router skill.
-- `codex/skills/committee-review-loop/`: explicit expert-committee review and revision loop skill.
+- `codex/skills/committee-review-loop/`: explicit expert-committee review and revision loop skill, pinned from DHF; `evals/plan-governor.json` is this repository's addendum.
+- `codex/skills/committee-review-loop/references/plan-governor.md`: Plan Governor addendum to the pinned committee skill, owned by this repository.
+- `codex/skills/owner-skill-routing/`: the owner's plan-review and sub-agent role routing on this machine.
+- `codex/skills/principle-prove-it-works/`, `create-verification-skill/`, `maintain-verification-skill/`, `create-formal-verification-skill/`, `maintain-formal-verification-skill/`: pstack verification skills, vendored with their MIT license.
+- `docs/skill-link-exceptions.json`: relative links of vendored skills that `scripts/check_skill_compatibility.py` skips.
 - `codex/skills/codex-fluent/scripts/report_active_sessions.py`: read-only active Codex session ranking and handoff audit.
 - `codex/runtime/tool-policy.json`: stage-aware tool and permission policy with low/medium/high annotations for every guard category, unknown-phase read-only fallback, configured agent-dispatch patterns, and Plan Governor Shadow status.
 - `codex/runtime/harness-scope.json`: canonical governed roots, protected/persistence screening patterns, and the 32-file/1-MiB/4-MiB integrity-watch limits; these new controls do not modify `tool-policy.json`.
@@ -159,9 +163,9 @@ neither.
 - `scripts/harness_transition.py`: append-only first-record-wins transition idempotency store.
 - `scripts/harness_ledger.py`: tamper-evident acceptance ledger init/pass/verify helper.
 - `scripts/harness_eval.py`: fixture-driven tiered recovery, handoff, transition, and probe behavior evaluator.
-- `docs/templates/harness-requirements.md`: task requirements artifact template.
+- `codex/skills/delivery-harness-framework/templates/harness-requirements.md`: task requirements artifact template.
 - `docs/evals`: versioned Harness behavior-evaluation scenarios and handoff fixtures.
-- `docs/templates/harness-agent-brief.md`: worker durable brief template with optional Task Demand and Green Gate companion fields.
+- `codex/skills/delivery-harness-framework/templates/harness-agent-brief.md`: worker durable brief template with optional Task Demand and Green Gate companion fields.
 - `scripts/harness_requirements.py`: requirements artifact validator.
 - `scripts/harness_recover.py`: fresh-session recovery smoke check with evidence-kind counts, compact latest decision evidence, freshness-aware boundary verdicts, and pipe-only validated task demand.
 - `scripts/codex_subconscious.py`: local memory build/brief/publish helper with fail-closed routine/derived reflection.

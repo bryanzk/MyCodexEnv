@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.6.2",
-    "source_revision": "693dee585f627a19b6ae28b1cdf1e0b788d5bf3c",
+    "release": "v0.7.0",
+    "source_revision": "bb6d08941f068320b4cc25b02129e977211faea4",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -218,7 +218,7 @@
     {
       "source": "docs/adapters/claude-code.md",
       "consumer": "docs/dhf-claude-code-adapter.md",
-      "sha256": "d33b1d41feee32ed6b3a5ccb199fcc510bc6aa80ee15145ba9d01e74080f412c"
+      "sha256": "a8936634d0f8dc857aef943fcf048cfad3e80d5db028515c3cc962cd81ef6c95"
     },
     {
       "source": "dhf/core/thread_notes.py",
@@ -239,6 +239,116 @@
       "source": "scripts/codex_host_probes.py",
       "consumer": "scripts/codex_host_probes.py",
       "sha256": "885f9e5ad4b8e565a22fa4c9315977301ef9940a56f479f3212c920f00f9e91a"
+    },
+    {
+      "source": "skills/delivery-harness-framework/SKILL.md",
+      "consumer": "codex/skills/delivery-harness-framework/SKILL.md",
+      "sha256": "2f6c280146c0c37f74d7a4096a5d5088db0503772e3c4d6d8027b9933c7a7cc8"
+    },
+    {
+      "source": "skills/delivery-harness-framework/agents/openai.yaml",
+      "consumer": "codex/skills/delivery-harness-framework/agents/openai.yaml",
+      "sha256": "e060c7936ecfe93b81d64b3b41c7403c3f15f935c394381ad5af3266567d6930"
+    },
+    {
+      "source": "skills/delivery-harness-framework/evals/evals.json",
+      "consumer": "codex/skills/delivery-harness-framework/evals/evals.json",
+      "sha256": "981573bd13cded9cfd9dba753a113ac8e7326a798da90283dccd79673d6f03b2"
+    },
+    {
+      "source": "skills/delivery-harness-framework/evals/validate_completion_output.py",
+      "consumer": "codex/skills/delivery-harness-framework/evals/validate_completion_output.py",
+      "sha256": "03f61a72894f80c50f6fbe4b14bc7217e37229dd99f4b2640f3602d3e3be59ea"
+    },
+    {
+      "source": "skills/delivery-harness-framework/references/agent-team-context-policy.md",
+      "consumer": "codex/skills/delivery-harness-framework/references/agent-team-context-policy.md",
+      "sha256": "c4289d3440fd1d041d1d94292251a0316d5ffb84a374b910bf965c1b0deb3c33"
+    },
+    {
+      "source": "skills/delivery-harness-framework/references/gates-and-escalation.md",
+      "consumer": "codex/skills/delivery-harness-framework/references/gates-and-escalation.md",
+      "sha256": "91b7fdbf25305f214953704f7424c38601a74c25bbe9f8c1127fb168e60cd35a"
+    },
+    {
+      "source": "skills/delivery-harness-framework/references/routed-skills.json",
+      "consumer": "codex/skills/delivery-harness-framework/references/routed-skills.json",
+      "sha256": "ff647d549be4549e73a8c0b6194f969f8b02d02a1cd9f0df5dea3ce47fb7dffd"
+    },
+    {
+      "source": "skills/delivery-harness-framework/references/skill-map.md",
+      "consumer": "codex/skills/delivery-harness-framework/references/skill-map.md",
+      "sha256": "a2e7572740ab2dd676344d9a76751890d5f1826d106dadcd2c3b700523802a09"
+    },
+    {
+      "source": "skills/delivery-harness-framework/templates/harness-agent-brief.md",
+      "consumer": "codex/skills/delivery-harness-framework/templates/harness-agent-brief.md",
+      "sha256": "3c07e8a49a7a3befded13d0085c01b50becf7e48f8991a95d4b77808238982d9"
+    },
+    {
+      "source": "skills/delivery-harness-framework/templates/harness-requirements.md",
+      "consumer": "codex/skills/delivery-harness-framework/templates/harness-requirements.md",
+      "sha256": "208749fc2279161921a63446afb530a8140f8c77a5f1a2c22d8ecd1c58c6091d"
+    },
+    {
+      "source": "skills/delivery-harness-framework/templates/harness-state.md",
+      "consumer": "codex/skills/delivery-harness-framework/templates/harness-state.md",
+      "sha256": "f175eb5bacc3bdaa60359864c06cf1bd213945b74b9c35b1dbdd8a35f3b7eb13"
+    },
+    {
+      "source": "skills/committee-review-loop/SKILL.md",
+      "consumer": "codex/skills/committee-review-loop/SKILL.md",
+      "sha256": "c8ba6372c1b024a25e5d02a313ab736b2b7a155a69b9ee68a29ed6d0f9867da9"
+    },
+    {
+      "source": "skills/committee-review-loop/agents/openai.yaml",
+      "consumer": "codex/skills/committee-review-loop/agents/openai.yaml",
+      "sha256": "07fcba738ae9c575b330290e9fba83d45cc146722c1c5783fb261ce6c6edf899"
+    },
+    {
+      "source": "skills/committee-review-loop/evals/evals.json",
+      "consumer": "codex/skills/committee-review-loop/evals/evals.json",
+      "sha256": "8eae01baf5af1b7b41c7a04f7aa2d47337ef23c03ac4a29c573a110f0ecd8226"
+    },
+    {
+      "source": "skills/committee-review-loop/scripts/validate_scoring_contract.py",
+      "consumer": "codex/skills/committee-review-loop/scripts/validate_scoring_contract.py",
+      "sha256": "a683e383061b271d3872dba6a4aa9002c732e57af877971a804513c3531fbc59"
+    },
+    {
+      "source": "scripts/harness_agent_team.py",
+      "consumer": "scripts/harness_agent_team.py",
+      "sha256": "6459f31dda1bc31d44ca369aa09cd149ac2d18843888222f386ea46aa23a34e9"
+    },
+    {
+      "source": "scripts/harness_checkpoint.py",
+      "consumer": "scripts/harness_checkpoint.py",
+      "sha256": "9cc86c1f3724377b7212ac9a1f364c8866546bee70fde451dc765aaab480e81a"
+    },
+    {
+      "source": "scripts/harness_checkpoint_contract.py",
+      "consumer": "scripts/harness_checkpoint_contract.py",
+      "sha256": "43514cb7d3770db19a4f79c2b173c8b17ae33c0fcdb206fb0df8d2f69fd3e2d9"
+    },
+    {
+      "source": "scripts/harness_feedback.py",
+      "consumer": "scripts/harness_feedback.py",
+      "sha256": "9cb54fa6cf71df63f50cf2a6b9aa3a3891dc9695fab2053d0f3943c4c676df65"
+    },
+    {
+      "source": "scripts/harness_recover.py",
+      "consumer": "scripts/harness_recover.py",
+      "sha256": "a9091ad35edd3aea001f1dac86025d48e636b8b456e46fce73341a21a3898a43"
+    },
+    {
+      "source": "scripts/harness_report.py",
+      "consumer": "scripts/harness_report.py",
+      "sha256": "36ef54d733d01ce7bc672a5a501420ead2c91120d2bb4f4b10c88f0400c7c906"
+    },
+    {
+      "source": "scripts/harness_requirements.py",
+      "consumer": "scripts/harness_requirements.py",
+      "sha256": "e90bdfc9dc8dbf7f8f8a74ec37a89f323270597f3cd7405273c43283a3551648"
     }
   ]
 }

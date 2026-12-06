@@ -5,16 +5,24 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+EVIDENCE_SOURCE_FLAGS = {"--evidence-dir", "--host", "--codex-home"}
+
 
 def run_legacy(mode: str, argv: Sequence[str] | None = None) -> int:
     """Route one read-only status mode through its compatibility CLI."""
     forwarded = list(argv) if argv is not None else None
+    if mode in {"recover", "evidence"} and forwarded is not None and not any(
+        arg.split("=", 1)[0] in EVIDENCE_SOURCE_FLAGS for arg in forwarded
+    ):
+        # This entry point serves Codex: without an evidence source it reads
+        # the Codex evidence directory, as before the helpers took --host.
+        forwarded = ["--host", "codex-cli", *forwarded]
     if mode == "recover":
-        from harness_status_recover import main as legacy_main
+        from harness_recover import main as legacy_main
     elif mode == "runtime":
         from harness_status_runtime import main as legacy_main
     elif mode == "evidence":
-        from harness_status_evidence import main as legacy_main
+        from harness_report import main as legacy_main
     elif mode == "conformance":
         from dhf_conformance import main as conformance_main
 

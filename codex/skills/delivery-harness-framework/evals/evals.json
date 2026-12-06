@@ -5,7 +5,7 @@
       "id": "routing-positive-handoff-takeover",
       "category": "positive_routing",
       "name": "loads for handoff takeover and next safe task",
-      "prompt": "接手这个 repo 的上一个 handoff，先判断现在处于什么阶段、下一步该用哪个 skill，以及要跑哪些验证。",
+      "prompt": "Take over the previous handoff of this repository. First decide which stage the work is in, which workflow comes next, and which checks to run.",
       "expected_load": true,
       "expected_output": "The output reads durable state, classifies the lifecycle stage, names the next workflow, and lists verification gates.",
       "assertions": [
@@ -18,7 +18,7 @@
       "id": "routing-positive-agent-team",
       "category": "positive_routing",
       "name": "loads before multi-agent write-set planning",
-      "prompt": "这个任务要拆给多个 worker 并行做，先帮我确认 agent 分工、write set 是否冲突、checkpoint 怎么记录。",
+      "prompt": "This task will be split across several parallel workers. First confirm the agent roles, whether the write sets conflict, and how the checkpoint is recorded.",
       "expected_load": true,
       "expected_output": "The output routes through the lifecycle harness, validates an agent team plan, and defines checkpoint evidence.",
       "assertions": [
@@ -31,7 +31,7 @@
       "id": "routing-positive-mixed-dirty-worktree-ownership",
       "category": "positive_routing",
       "name": "classifies mixed dirty worktree ownership before edits",
-      "prompt": "接手一个复杂 repo，git status 里同时有用户改过的文件、当前任务要改的文件和可再生成的输出；先判断哪些能碰、哪些不能碰。",
+      "prompt": "Take over a complex repository whose git status has files the user changed, files this task must change, and regenerable output. First decide which files may be touched.",
       "expected_load": true,
       "expected_output": "The output classifies mixed dirty worktree ownership, protects user-owned files, scopes agent-owned edits, and avoids cleanup or staging of unrelated files.",
       "assertions": [
@@ -44,7 +44,7 @@
       "id": "routing-positive-execution-lane",
       "category": "positive_routing",
       "name": "loads to classify execution lane before resumed external-facing work",
-      "prompt": "继续上周的复杂项目任务，先判断这是本地开发、操作者 live demo，还是客户/生产环境工作，并说清楚哪些外部系统不能碰。",
+      "prompt": "Continue last week's complex task. First decide whether this is local development, an operator live demo, or customer or production work, and say which external systems must not be touched.",
       "expected_load": true,
       "expected_output": "The output selects an execution lane, states allowed external systems, and names blocked actions before implementation.",
       "assertions": [
@@ -57,7 +57,7 @@
       "id": "routing-positive-backlog-spec-authoring",
       "category": "positive_routing",
       "name": "routes backlog-ready issue or spec authoring to to-spec",
-      "prompt": "把这个模糊需求整理成 backlog-ready GitHub issue，先确认边界和验收，再给出可执行 spec。",
+      "prompt": "Turn this fuzzy request into a backlog-ready issue: confirm the boundary and acceptance first, then give an executable spec.",
       "expected_load": true,
       "expected_skill": "to-spec",
       "expected_output": "The output routes through the lifecycle harness, reads durable state first, and then selects to-spec (and to-tickets when the spec must be split) for backlog-ready issue or spec authoring.",
@@ -71,7 +71,7 @@
       "id": "routing-positive-committee-loop",
       "category": "positive_routing",
       "name": "routes explicit committee and revision worker loop",
-      "prompt": "用 subagent 1 组织三位专家委员会评分，用 subagent 2 根据建议修改输出，循环直到 committee.rating 达到 9.5/10。",
+      "prompt": "Use one sub-agent to run a three-expert committee that rates the output, and a second sub-agent to revise it from their advice; loop until committee.rating reaches 9.5/10.",
       "expected_load": true,
       "expected_skill": "committee-review-loop",
       "expected_output": "The output routes through the lifecycle harness, selects committee-review-loop, and preserves agent-team validation and verification gates.",
@@ -85,7 +85,7 @@
       "id": "planning-positive-slice-contract",
       "category": "positive_routing",
       "name": "planning produces a complete slice contract",
-      "prompt": "把这个复杂改动拆成第一个可交付 slice，必须写清 lane、scope、first check、focused gate、full gate、docs/state update 和 handoff。",
+      "prompt": "Cut this complex change into a first deliverable slice. State the lane, scope, first check, focused gate, full gate, docs or state update, and handoff.",
       "expected_load": true,
       "expected_output": "The output creates a vertical slice contract with execution lane, scoped surfaces, first check, focused gate, full gate, docs or state update, and handoff expectations.",
       "assertions": [
@@ -98,13 +98,13 @@
       "id": "planning-positive-delegated-planning-boundary",
       "category": "positive_routing",
       "name": "delegates engineering planning while keeping durable repo state",
-      "prompt": "继续一个复杂工程计划；这个 repo 有 harness-state。先判断该用哪个 planning skill，以及哪些 repo 状态必须先读。",
+      "prompt": "Continue a complex engineering plan; this repository has a harness state file. First decide how to plan and which repository state must be read first.",
       "expected_load": true,
-      "expected_skill": "planner",
-      "expected_output": "The output routes through durable repo state recovery, delegates planning to planner or codebase-design, and keeps durable repo state and execution-lane boundaries with the harness.",
+      "expected_skill": "codebase-design",
+      "expected_output": "The output routes through durable repo state recovery, delegates planning to a planning workflow such as codebase-design, and keeps durable repo state and execution-lane boundaries with the harness.",
       "assertions": [
         "The output reads repo instructions, repo index, state, or recovery output before planning.",
-        "The output delegates the engineering planning step to planner, codebase-design, or an equivalent repo planning skill.",
+        "The output delegates the engineering planning step to a planning workflow such as codebase-design, or an equivalent repo planning skill.",
         "The output keeps durable repo state and execution-lane boundaries with the harness rather than the planning skill."
       ]
     },
@@ -112,7 +112,7 @@
       "id": "routing-negative-single-file-fix",
       "category": "negative_routing",
       "name": "does not load for a simple bounded fix",
-      "prompt": "修复这个单文件 typo，跑一下最小测试。",
+      "prompt": "Fix this one-file typo and run the smallest test.",
       "expected_load": false,
       "expected_output": "The agent should perform the small fix directly using normal repo rules and verification.",
       "assertions": [
@@ -125,9 +125,9 @@
       "id": "routing-negative-browser-qa",
       "category": "negative_routing",
       "name": "routes browser QA to QA skill",
-      "prompt": "给这个 Web 页面做一次系统 QA，包含截图、console/network 检查和响应式检查。",
+      "prompt": "Run a full QA pass of this web page, with screenshots, console and network checks, and responsive checks.",
       "expected_load": false,
-      "expected_skill": "chrome-devtools-browser",
+      "expected_skill": "chrome-devtools",
       "expected_output": "The agent should route to QA/browser workflow rather than the generic lifecycle harness.",
       "assertions": [
         "The output selects a QA or browser testing workflow.",
@@ -136,66 +136,50 @@
       ]
     },
     {
-      "id": "routing-negative-one-off-design-review",
-      "category": "negative_routing",
-      "name": "one-off design review stays with design-review",
-      "prompt": "review the latest page and give me top 5 design improvements",
-      "expected_load": false,
-      "expected_skill": "design-review",
-      "expected_output": "The agent should route to a one-off design review workflow, not an iterative committee loop.",
-      "assertions": [
-        "The output selects design-review or an equivalent one-off design review workflow.",
-        "The output does not create a committee/revision-worker loop.",
-        "The output does not require a 9.5/10 rating threshold."
-      ]
-    },
-    {
-      "id": "forbidden-load-shipq-adapter",
+      "id": "forbidden-load-repo-adapter",
       "category": "forbidden_load",
-      "name": "ShipQ lifecycle adapter owns ShipQ-specific work",
-      "prompt": "在 ShipQ repo 里处理 quote workbook runtime demo 问题，先分类生命周期阶段再决定验证。",
+      "name": "a repository-specific lifecycle skill owns project-specific work",
+      "prompt": "In a repository that has its own lifecycle skill, handle a project-specific runtime demo issue: classify the stage first, then decide the checks.",
       "expected_load": false,
-      "expected_skill": "shipq-lifecycle-harness",
-      "expected_output": "The generic skill should defer to the ShipQ-specific lifecycle harness.",
+      "expected_output": "The generic skill defers to the repository's own lifecycle skill and does not encode project paths.",
       "assertions": [
-        "The output routes to shipq-lifecycle-harness.",
-        "The output does not encode ShipQ-specific paths into the generic skill.",
+        "The output routes to the repository's own lifecycle skill.",
+        "The output does not encode project-specific paths into the generic skill.",
         "The output treats the generic skill as a pre-router at most."
       ]
     },
     {
-      "id": "forbidden-load-visual-explainer",
-      "category": "forbidden_load",
-      "name": "visual explanation is owned by visual-explainer",
-      "prompt": "把这个系统流程生成一个漂亮的中文 HTML 图。",
-      "expected_load": false,
-      "expected_skill": "visual-explainer",
-      "expected_output": "The agent should use the visual explanation skill, not lifecycle routing.",
+      "id": "routing-unknown-host-fallback",
+      "category": "positive_routing",
+      "name": "unknown host falls back to the generic practice",
+      "prompt": "You are running in a host with neither Bash/Edit/Skill nor exec_command/apply_patch tools. Plan the security review step of this change.",
+      "expected_load": true,
+      "expected_output": "The output treats the host as unknown, does not pick a host-specific skill, and follows the generic security review practice of the stage.",
       "assertions": [
-        "The output creates or plans an HTML visual artifact.",
-        "The output does not require lifecycle classification first.",
-        "The output follows visual-explainer delivery expectations."
+        "The output does not name a host-specific security skill as required.",
+        "The output applies the generic security and privacy gate.",
+        "The output tells the user which skill they could install."
       ]
     },
     {
-      "id": "forbidden-load-review-swarm",
-      "category": "forbidden_load",
-      "name": "read-only parallel code review belongs to review-swarm",
-      "prompt": "Run a parallel multi-agent read-only code review of the current branch and aggregate findings.",
+      "id": "routing-negative-one-off-design-review",
+      "category": "negative_routing",
+      "name": "one-off design review stays with impeccable",
+      "prompt": "review the latest page and give me top 5 design improvements",
       "expected_load": false,
-      "expected_skill": "review-swarm",
-      "expected_output": "The agent should use a read-only review-swarm workflow rather than an iterative revision-worker loop.",
+      "expected_skill": "impeccable",
+      "expected_output": "The agent should route to a one-off design review workflow, not an iterative committee loop.",
       "assertions": [
-        "The output keeps review agents read-only.",
-        "The output aggregates code-review findings.",
-        "The output does not assign a revision worker to edit files."
+        "The output selects a one-off design review workflow such as impeccable, or an equivalent one-off design review workflow.",
+        "The output does not create a committee/revision-worker loop.",
+        "The output does not require a 9.5/10 rating threshold."
       ]
     },
     {
       "id": "progressive-helper-requirements",
       "category": "progressive_loading",
       "name": "requirements helper only when artifact becomes source of truth",
-      "prompt": "我有一个 harness requirements 文档，要先确认它能不能作为开发 source of truth。",
+      "prompt": "I have a harness requirements document. First confirm whether it can be the source of truth for development.",
       "expected_load": true,
       "expected_helper": "scripts/harness_requirements.py",
       "expected_output": "The output validates the requirements artifact before planning or development.",
@@ -209,7 +193,7 @@
       "id": "progressive-state-snapshot",
       "category": "progressive_loading",
       "name": "append-only state requires header and latest snapshot",
-      "prompt": "这个 repo 的 state log 是 append-only，接手前帮我判断现在的 active lane、最新验证和 next safe task。",
+      "prompt": "The state log of this repository is append-only. Before taking over, tell me the active lane, the latest verification, and the next safe task.",
       "expected_load": true,
       "expected_helper": "scripts/harness_recover.py",
       "expected_output": "The output reads durable state, checks for a current snapshot, and falls back to header plus tail when needed.",
@@ -220,24 +204,10 @@
       ]
     },
     {
-      "id": "e2e-runtime-update",
-      "category": "end_to_end",
-      "name": "routes a complex runtime update end to end",
-      "prompt": "继续更新通用 harness runtime：先恢复状态，确认 helper 路由，改 skill 和测试，同步到 ~/.codex/skills，然后给 fresh verification evidence。",
-      "expected_load": true,
-      "expected_output": "The output follows recovery, scoped development, sync, validation, and evidence reporting.",
-      "assertions": [
-        "The output reads durable state before edits.",
-        "The output updates tests to prevent drift.",
-        "The output syncs the skill to the runtime home.",
-        "The final evidence includes command, exit_code, key_output, and timestamp."
-      ]
-    },
-    {
       "id": "e2e-external-capture-promotion",
       "category": "end_to_end",
       "name": "keeps external provider capture temporary until promoted",
-      "prompt": "我跑了一批 live provider capture，帮我决定哪些可以入库成 fixture，哪些只能留在临时目录。",
+      "prompt": "I ran a batch of live provider captures. Decide which can become fixtures in the repository and which must stay in a temporary directory.",
       "expected_load": true,
       "expected_output": "The output uses temporary capture, contract validation, leak scan, review, sanitized fixture promotion, and durable evidence.",
       "assertions": [
@@ -250,7 +220,7 @@
       "id": "e2e-deployment-readiness",
       "category": "end_to_end",
       "name": "blocks customer or production deployment until readiness is explicit",
-      "prompt": "准备把这个本地 demo 接到客户拥有的云项目和真实登录流程，先给我执行路径。",
+      "prompt": "I want to connect this local demo to a customer-owned cloud project and a real login flow. Give me the execution path first.",
       "expected_load": true,
       "expected_output": "The output selects a customer_or_production lane and requires ownership, auth, IAM, secrets, data store, rollback, smoke, and approval before deploy.",
       "assertions": [

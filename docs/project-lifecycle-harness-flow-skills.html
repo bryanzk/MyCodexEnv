@@ -504,7 +504,7 @@
 
       <section class="section" id="flow">
         <h2>归档流程</h2>
-        <div class="section-note">经典 Mermaid 纵向流程图，仅保留用于对比。Recover / Env / Checkpoint 节点只有 <code>governed</code> 且命中 matching escalation signal 时执行；<code>light</code> 不要求 <code>harness_recover.py</code>、<code>harness_env_probe.py</code> 或 <code>harness_checkpoint.py</code>。</div>
+        <div class="section-note">经典 Mermaid 纵向流程图，仅保留用于对比。Recover / Env / Checkpoint 节点只有 <code>governed</code> 且命中 matching escalation signal 时执行；<code>light</code> 不要求 <code>harness_recover.py</code>、<code>codex-task status</code> 或 <code>harness_checkpoint.py</code>。</div>
         <div class="mermaid-wrap" data-zoom="1">
           <div class="zoom-controls">
             <button type="button" data-action="in">+</button>
@@ -517,7 +517,7 @@ flowchart TD
   AGENTS["读取 AGENTS.md<br/>README 与 docs/repo-index.md"]
   ProfileDecision{"owner 设定的 profile 是否需要 governed 恢复"}
   Recover["governed matching signal 才运行<br/>harness_recover.py --json"]
-  Env["governed matching signal 才运行<br/>harness_env_probe.py --json"]
+  Env["governed matching signal 才运行<br/>codex-task status"]
   NeedsReq{"目标、范围、验收是否清晰？"}
   Req["需求锁定<br/>planner / req-to-dev / task-flow-orchestrator"]
   ReqVal["harness_requirements.py validate PATH"]
@@ -529,7 +529,7 @@ flowchart TD
   Dev["开发实现<br/>tdd-guide / atdd-guide / scoped workers"]
   Team{"是否并行 agents？"}
   TeamVal["harness_agent_team.py validate PLAN.json"]
-  Val["验证与证据<br/>verification-loop / harness_report.py / test_runner.py"]
+  Val["验证与证据<br/>principle-prove-it-works / harness_report.py / test_runner.py"]
   QA["QA / 安全 / 评审<br/>chrome-devtools-browser / security-reviewer / code-review"]
   Ship["发布/部署<br/>pr"]
   Docs["文档发布<br/>doc-updater"]
@@ -587,13 +587,13 @@ flowchart TD
               <tr>
                 <td class="phase">启动 / 恢复</td>
                 <td><span class="badge primary">delivery-harness-framework</span></td>
-                <td><code>scripts/harness_recover.py --json</code><br><code>scripts/harness_env_probe.py --json</code></td>
+                <td><code>scripts/harness_recover.py --json</code><br><code>codex-task status</code></td>
                 <td>仅限 <code>governed</code> 且命中 recovery、handoff、ownership、private-data、remote、destructive，或 profile 记录读不出的 escalation signal；<code>light</code> 不运行这些 helpers。</td>
               </tr>
               <tr>
                 <td class="phase">需求</td>
                 <td><span class="badge decision">planner</span><span class="badge decision">req-to-dev</span><span class="badge decision">task-flow-orchestrator</span></td>
-                <td><code>docs/templates/harness-requirements.md</code><br><code>scripts/harness_requirements.py validate PATH</code><br><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> / ADR</td>
+                <td><code>codex/skills/delivery-harness-framework/templates/harness-requirements.md</code><br><code>scripts/harness_requirements.py validate PATH</code><br><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> / ADR</td>
                 <td>目标、范围、受众、约束、领域词汇、成功标准或验收测试尚未锁定。</td>
               </tr>
               <tr>
@@ -605,7 +605,7 @@ flowchart TD
               <tr>
                 <td class="phase">工程 / 设计规划</td>
                 <td><span class="badge decision">planner</span><span class="badge decision">critique</span></td>
-                <td><code>scripts/harness_agent_team.py validate PLAN.json</code> when parallel work is proposed<br><code>docs/templates/harness-agent-brief.md</code> when a worker needs a durable contract</td>
+                <td><code>scripts/harness_agent_team.py validate PLAN.json</code> when parallel work is proposed<br><code>codex/skills/delivery-harness-framework/templates/harness-agent-brief.md</code> when a worker needs a durable contract</td>
                 <td>需要决策架构、API、数据流、迁移、视觉结构、vertical slices、<code>AFK</code>/<code>HITL</code> 或多 agent 归属。</td>
               </tr>
               <tr>
@@ -616,7 +616,7 @@ flowchart TD
               </tr>
               <tr>
                 <td class="phase">验证 / 证据</td>
-                <td><span class="badge verify">verification-loop</span><span class="badge verify">harness_report.py</span></td>
+                <td><span class="badge verify">principle-prove-it-works</span><span class="badge verify">harness_report.py</span></td>
                 <td><code>python3 test_runner.py</code><br><code>git diff --check</code><br><code>scripts/verify_codex_env.sh ...</code></td>
                 <td>声明完成前、代码/配置/文档变更后，或 debug 任务需要先建立 runnable feedback loop 时。</td>
               </tr>

@@ -1,7 +1,7 @@
 # Agent team context policy
 
 `context_policy` is required for every entry in `agents[]`. It controls only
-the corresponding `spawn_agent` call and brief; it is not a Codex config key.
+the corresponding sub-agent spawn and brief; it is not a host config key.
 
 ## Fields
 
@@ -10,7 +10,7 @@ the corresponding `spawn_agent` call and brief; it is not a Codex config key.
   `"none"` or an integer up to `3`; an integer requires `reason`. A worker may
   never use `"all"`.
 - `model_tier`: `"explorer"`, `"reviewer"`, `"worker"`, or `"custom"`, matching
-  the role templates under `codex/agents/`. `"custom"` also requires `model`
+  the agent role templates your host or repository defines. `"custom"` also requires `model`
   and `model_reasoning_effort`.
 - `allowed_skills`: skill names the agent may load. Defaults to `[]`.
 - `allowed_mcp`: MCP names the agent may use. Defaults to `[]`.
@@ -39,7 +39,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       "role": "planner",
       "scope": "Inspect the existing agent-team contract",
       "write_set": [],
-      "verification_command": "python3 test_runner.py",
+      "verification_command": "python3 -m unittest discover -s tests",
       "context_policy": {
         "fork_turns": "none",
         "model_tier": "explorer",
@@ -53,7 +53,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       "role": "worker",
       "scope": "Implement the validated agent-team change",
       "write_set": ["scripts/harness_agent_team.py"],
-      "verification_command": "python3 test_runner.py",
+      "verification_command": "python3 -m unittest discover -s tests",
       "task_demand": {
         "level": "low",
         "L": "One bounded CLI change",
@@ -63,8 +63,8 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       },
       "green_gate": {
         "gate_scope": "worker",
-        "command": "python3 test_runner.py",
-        "rationale": "The repository runner covers the CLI contract"
+        "command": "python3 -m unittest discover -s tests",
+        "rationale": "The test suite covers the CLI contract"
       },
       "context_policy": {
         "fork_turns": 2,
@@ -89,7 +89,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       "role": "planner",
       "scope": "Inspect the current contract",
       "write_set": [],
-      "verification_command": "python3 test_runner.py",
+      "verification_command": "python3 -m unittest discover -s tests",
       "context_policy": {
         "fork_turns": "none",
         "model_tier": "explorer",
@@ -103,7 +103,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       "role": "worker",
       "scope": "Produce the structured upstream summary",
       "write_set": ["artifacts/structured-summary.json"],
-      "verification_command": "python3 test_runner.py",
+      "verification_command": "python3 -m unittest discover -s tests",
       "task_demand": {
         "level": "low",
         "L": "Summarize inspected findings",
@@ -113,8 +113,8 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       },
       "green_gate": {
         "gate_scope": "worker",
-        "command": "python3 test_runner.py",
-        "rationale": "The repository runner covers the summary contract"
+        "command": "python3 -m unittest discover -s tests",
+        "rationale": "The test suite covers the summary contract"
       },
       "context_policy": {
         "fork_turns": "none",
@@ -129,7 +129,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       "role": "worker",
       "scope": "Consume the structured summary without reloading upstream skills",
       "write_set": ["scripts/harness_report.py"],
-      "verification_command": "python3 test_runner.py",
+      "verification_command": "python3 -m unittest discover -s tests",
       "task_demand": {
         "level": "low",
         "L": "One bounded consumer change",
@@ -139,8 +139,8 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
       },
       "green_gate": {
         "gate_scope": "worker",
-        "command": "python3 test_runner.py",
-        "rationale": "The repository runner covers the consumer contract"
+        "command": "python3 -m unittest discover -s tests",
+        "rationale": "The test suite covers the consumer contract"
       },
       "context_policy": {
         "fork_turns": "none",
@@ -155,7 +155,7 @@ python3 scripts/harness_agent_team.py brief PLAN.json --agent AGENT_ID
         "current_behavior": "The consumer does not use the structured summary.",
         "desired_behavior": "The consumer reads the summary without reloading upstream context.",
         "key_interfaces": ["scripts/harness_report.py CLI"],
-        "acceptance_criteria": ["python3 test_runner.py passes"],
+        "acceptance_criteria": ["python3 -m unittest discover -s tests passes"],
         "out_of_scope": ["Changing evidence schemas"]
       }
     }

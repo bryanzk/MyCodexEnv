@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
+import os
 import subprocess
 import sys
+import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -408,53 +412,63 @@ def plan_sha256(plan: dict[str, Any]) -> str:
     return hashlib.sha256(canonical).hexdigest()
 
 
-def emit_validation_evidence(repo_root: Path, plan_hash: str, summary: list[dict[str, Any]]) -> tuple[int, str, str]:
-    helper = Path(__file__).with_name("harness_evidence.py")
-    worker_count = sum(1 for agent in summary if agent.get("role") == "worker")
-    metadata = {
-        "plan_sha256": plan_hash,
-        "agent_count": len(summary),
-        "worker_count": worker_count,
-        "repo_root": str(repo_root),
+def emit_validation_evidence(
+    directory: Path, repo_root: Path, plan_hash: str, summary: list[dict[str, Any]],
+) -> Path:
+    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
+    event = {
+        "schema_version": 1,
+        "timestamp": timestamp,
+        "event_type": "agent_team_validated",
+        "cwd": str(repo_root),
+        "phase": "handoff",
+        "evidence_kind": "decision",
+        "tool_name": "harness_agent_team.py",
+        "command": "harness_agent_team.py validate",
+        "exit_code": 0,
+        "key_output": "agent team valid",
+        "message": "agent team validation receipt",
+        "metadata": {
+            "plan_sha256": plan_hash,
+            "agent_count": len(summary),
+            "worker_count": sum(agent["role"] == "worker" for agent in summary),
+            "repo_root": str(repo_root),
+        },
     }
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(helper),
-            "append",
-            "--event-type",
-            "agent_team_validated",
-            "--phase",
-            "handoff",
-            "--cwd",
-            str(repo_root),
-            "--tool-name",
-            "harness_agent_team.py",
-            "--command",
-            "harness_agent_team.py validate",
-            "--exit-code",
-            "0",
-            "--key-output",
-            "agent team valid",
-            "--evidence-kind",
-            "decision",
-            "--message",
-            "agent team validation receipt",
-            "--metadata",
-            json.dumps(metadata, ensure_ascii=False, sort_keys=True),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    line = (json.dumps(event, sort_keys=True) + "\n").encode("utf-8")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory.chmod(0o700)
+    target = directory / f"{timestamp[:10]}-agent-team.jsonl"
+    # Lock the directory so concurrent appends survive replacement of the data file.
+    lock = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            previous = target.read_bytes()
+        except FileNotFoundError:
+            previous = b""
+        if previous and not previous.endswith(b"\n"):
+            raise ValueError("existing evidence ends with an incomplete line")
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as handle:
+            temporary = Path(handle.name)
+            try:
+                os.fchmod(handle.fileno(), 0o600)
+                handle.write(previous)
+                handle.write(line)
+                handle.close()
+                os.replace(temporary, target)
+            finally:
+                temporary.unlink(missing_ok=True)
+    finally:
+        os.close(lock)
+    return target
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
     repo_root = Path(args.repo_root).expanduser().resolve() if args.repo_root else git_root()
     try:
         plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"ERROR[plan_read]: {exc}", file=sys.stderr)
         return 1
     if not isinstance(plan, dict):
@@ -469,11 +483,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
     plan_hash = plan_sha256(plan)
     evidence_path = ""
     if args.emit_evidence:
-        code, out, err = emit_validation_evidence(repo_root, plan_hash, summary)
-        if code != 0:
-            print(f"ERROR[evidence_append]: {err or out}", file=sys.stderr)
-            return code or 1
-        evidence_path = out
+        try:
+            evidence_path = emit_validation_evidence(args.evidence_dir.expanduser(), repo_root, plan_hash, summary)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR[evidence_append]: {exc}", file=sys.stderr)
+            return 1
 
     print("Agent team valid")
     print(f"repo_root: {repo_root}")
@@ -519,24 +533,24 @@ def render_brief(agent: dict[str, Any]) -> str:
         output_shape.append(f"- structured_summary: {agent['scope']}")
 
     policy = agent["context_policy"]
-    skills = ", ".join(policy["allowed_skills"]) or "（无）"
-    mcp = ", ".join(policy["allowed_mcp"]) or "（无）"
-    upstream = ", ".join(policy["upstream_inputs"]) or "（无）"
+    skills = ", ".join(policy["allowed_skills"]) or "none"
+    mcp = ", ".join(policy["allowed_mcp"]) or "none"
+    upstream = ", ".join(policy["upstream_inputs"]) or "none"
     policy_lines = [
-        f"spawn 时传 fork_turns={policy['fork_turns']}",
-        f"使用 model_tier={policy['model_tier']}",
-        f"只允许 skill：{skills}",
-        f"只允许 MCP：{mcp}",
-        f"先读上游摘要：{upstream}，不要重新加载这些 skill",
+        f"Pass fork_turns={policy['fork_turns']}",
+        f"Use model_tier={policy['model_tier']}",
+        f"Allowed skills: {skills}",
+        f"Allowed MCP servers: {mcp}",
+        f"Read upstream summaries first: {upstream}. Do not reload their skills.",
     ]
     if policy.get("model"):
         policy_lines.insert(2, f"custom model={policy['model']} reasoning={policy['model_reasoning_effort']}")
 
     sections = [
-        "目标\n" + "\n".join(objective),
-        "精确文件\n" + "\n".join(bullet_lines(exact_files)),
-        "输出结构\n" + "\n".join(output_shape),
-        f"验证命令\n{agent['verification_command']}",
+        "Objective\n" + "\n".join(objective),
+        "Exact files\n" + "\n".join(bullet_lines(exact_files)),
+        "Output format\n" + "\n".join(output_shape),
+        f"Verification command\n{agent['verification_command']}",
         "Context policy\n" + "\n".join(policy_lines),
     ]
     return "\n\n".join(sections)
@@ -546,7 +560,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
     repo_root = Path(args.repo_root).expanduser().resolve() if args.repo_root else git_root()
     try:
         plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"ERROR[plan_read]: {exc}", file=sys.stderr)
         return 1
     if not isinstance(plan, dict):
@@ -574,6 +588,7 @@ def main() -> int:
     validate_parser.add_argument("plan")
     validate_parser.add_argument("--repo-root", help="Repository root for write_set normalization")
     validate_parser.add_argument("--emit-evidence", action="store_true", help="Append a decision receipt on success")
+    validate_parser.add_argument("--evidence-dir", type=Path, help="Directory for decision evidence")
     validate_parser.set_defaults(func=cmd_validate)
 
     brief_parser = subparsers.add_parser("brief", help="Render one validated agent spawn brief")
@@ -583,6 +598,8 @@ def main() -> int:
     brief_parser.set_defaults(func=cmd_brief)
 
     args = parser.parse_args()
+    if args.cmd == "validate" and args.emit_evidence and args.evidence_dir is None:
+        validate_parser.error("--emit-evidence requires --evidence-dir")
     return args.func(args)
 
 

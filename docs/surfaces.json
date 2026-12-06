@@ -152,6 +152,26 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "codex/skills/committee-review-loop/references/plan-governor.md",
+      "role": "Plan Governor addendum to the pinned committee skill, owned by this repository",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "codex/skills/owner-skill-routing",
+      "role": "owner's plan-review and sub-agent role routing on this machine",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "codex/skills/principle-prove-it-works",
+      "role": "pstack verification skills (vendored, MIT): principle-prove-it-works, create/maintain-verification-skill, create/maintain-formal-verification-skill",
+      "audience": ["codex", "human"]
+    },
+    {
+      "path": "docs/skill-link-exceptions.json",
+      "role": "listed relative links of vendored skills that the compatibility check skips",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "codex/skills/delivery-harness-framework/evals/evals.json",
       "role": "routing and boundary evals for the delivery harness skill",
       "audience": ["codex", "human"]
@@ -477,12 +497,12 @@
       "audience": ["human"]
     },
     {
-      "path": "docs/templates/harness-requirements.md",
+      "path": "codex/skills/delivery-harness-framework/templates/harness-requirements.md",
       "role": "task requirements artifact template",
       "audience": ["codex", "human"]
     },
     {
-      "path": "docs/templates/harness-agent-brief.md",
+      "path": "codex/skills/delivery-harness-framework/templates/harness-agent-brief.md",
       "role": "durable worker brief template",
       "audience": ["codex", "human"]
     },

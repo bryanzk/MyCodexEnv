@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HARNESS_STATE = ROOT / "docs" / "harness-state.md"
 HARNESS_STATE_ARCHIVE = ROOT / "docs" / "harness-state-archive"
 SKILL = ROOT / "codex" / "skills" / "delivery-harness-framework" / "SKILL.md"
+GATES = ROOT / "codex" / "skills" / "delivery-harness-framework" / "references" / "gates-and-escalation.md"
 EVALS = ROOT / "codex" / "skills" / "delivery-harness-framework" / "evals" / "evals.json"
 COMPLETION_ORACLE = (
     ROOT
@@ -41,7 +42,6 @@ RESULT_INVARIANTS = [
 ]
 HELPER_CLIS = [
     ROOT / "scripts" / "harness_recover.py",
-    ROOT / "scripts" / "harness_env_probe.py",
     ROOT / "scripts" / "harness_requirements.py",
     ROOT / "scripts" / "harness_report.py",
     ROOT / "scripts" / "harness_agent_team.py",
@@ -53,20 +53,21 @@ PUBLIC_ROUTING_PREFIXES = (
     "docs/delivery-harness-beginner-guide-",
     "docs/project-lifecycle-harness-flow-",
 )
-# The Governed Escalation Contract of SKILL.md: signal -> (mandatory helpers, additional output fields).
+# The governed escalation table of references/gates-and-escalation.md: signal -> (helpers, additional output
+# fields). "status" is the task command's status subcommand (codex-task status on Codex).
 # The table and this record change together. A row that loses a helper or a field fails here.
 GOVERNED_ESCALATION = {
     "resume_or_handoff": (
-        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"harness_recover.py", "status", "harness_report.py", "harness_checkpoint.py"},
         {"phase", "ownership", "freshness_state"},
     ),
     "unknown_or_overlapping_worktree_ownership": ({"harness_recover.py", "harness_checkpoint.py"}, {"ownership"}),
     "external_capture_or_private_data": (
-        {"harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"status", "harness_report.py", "harness_checkpoint.py"},
         {"data_boundary"},
     ),
     "remote_or_deployment_action": (
-        {"harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"status", "harness_report.py", "harness_checkpoint.py"},
         {"authorization_state", "rollback"},
     ),
     "multiple_agents_or_overlapping_write_sets": ({"harness_agent_team.py", "harness_checkpoint.py"}, {"agent_write_sets"}),
@@ -75,11 +76,11 @@ GOVERNED_ESCALATION = {
         {"source_conflict", "decision_state"},
     ),
     "destructive_or_irreversible_action": (
-        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"harness_recover.py", "status", "harness_report.py", "harness_checkpoint.py"},
         {"authorization_state", "rollback"},
     ),
     "profile_record_unreadable": (
-        {"harness_recover.py", "harness_env_probe.py", "harness_report.py", "harness_checkpoint.py"},
+        {"harness_recover.py", "status", "harness_report.py", "harness_checkpoint.py"},
         {"profile_state", "freshness_state"},
     ),
 }
@@ -146,7 +147,7 @@ class DhfSkillContractTests(unittest.TestCase):
     def test_output_contract_is_reduced_to_exact_result_invariants(self):
         skill_text = SKILL.read_text(encoding="utf-8")
         output_contract = skill_text.split("## Output Contract", 1)[1]
-        invariant_block = output_contract.split("### Profile Output And Helper Contract", 1)[0]
+        invariant_block = output_contract.split("| Profile |", 1)[0]
         self.assertEqual(
             re.findall(r"^\d+\. `([^`]+)`:", invariant_block, flags=re.MULTILINE),
             RESULT_INVARIANTS,
@@ -164,50 +165,25 @@ class DhfSkillContractTests(unittest.TestCase):
 
     def test_profile_contract_does_not_mandate_lightweight_ceremony(self):
         skill_text = SKILL.read_text(encoding="utf-8")
-        profile_contract = skill_text.split("### Profile Output And Helper Contract", 1)[1]
-        profile_contract = profile_contract.split("### Governed Escalation Contract", 1)[0]
-        expected_not_mandatory = {
-            "light": {
-                "harness_recover.py",
-                "harness_env_probe.py",
-                "harness_report.py",
-                "harness_checkpoint.py",
-            },
-            "standard": {"harness_checkpoint.py", "harness_agent_team.py"},
-            "governed": set(),
-        }
+        profile_contract = skill_text.split("## Output Contract", 1)[1].split("| Claim class |", 1)[0]
         rows = {}
         for line in profile_contract.splitlines():
-            if not line.startswith("| `"):
-                continue
             cells = [cell.strip() for cell in line.split("|")[1:-1]]
-            if cells and cells[0].strip("`") in expected_not_mandatory:
-                rows[cells[0].strip("`")] = {
-                    "mandatory": set(re.findall(r"`([^`]+\.py)`", cells[2])),
-                    "not_mandatory": set(re.findall(r"`([^`]+\.py)`", cells[3])),
-                }
-        self.assertEqual(set(rows), set(expected_not_mandatory))
-        self.assertEqual(rows["light"]["mandatory"], set())
-        self.assertEqual(rows["standard"]["mandatory"], set())
-        for profile, helpers in expected_not_mandatory.items():
-            self.assertEqual(rows[profile]["not_mandatory"], helpers)
+            if len(cells) == 3 and cells[0].strip("`") in {"light", "standard", "governed"}:
+                rows[cells[0].strip("`")] = cells
+        self.assertEqual(set(rows), {"light", "standard", "governed"})
+        for profile in ("light", "standard"):
+            self.assertTrue(rows[profile][2].startswith("None"), f"{profile} must require no helper")
+            self.assertEqual(re.findall(r"`([^`]+\.py)`", rows[profile][2]), [])
+        self.assertIn("escalation", rows["governed"][2].lower())
         normalized_contract = " ".join(profile_contract.split())
-        for ceremony in (
-            "lifecycle phase",
-            "default execution lane",
-            "dirty status",
-            "recovery output",
-            "environment probe output",
-            "conversion-health boilerplate",
-            "effective-feedback boilerplate",
-            "checkpoint",
-            "empty committee fields",
-        ):
+        self.assertIn("Without a matching escalation signal, light and standard output does not narrate", normalized_contract)
+        for ceremony in ("phase", "lane", "dirty status", "recovery output", "conversion health", "checkpoints"):
             self.assertIn(ceremony, normalized_contract)
 
     def test_completion_taxonomy_and_evals_cover_all_claim_classes(self):
         skill_text = SKILL.read_text(encoding="utf-8")
-        taxonomy = skill_text.split("### Completion Claim Taxonomy", 1)[1]
+        taxonomy = skill_text.split("| Claim class |", 1)[1]
         claim_classes = {
             "implemented_or_fixed",
             "documented_or_configured",
@@ -215,11 +191,9 @@ class DhfSkillContractTests(unittest.TestCase):
             "verification_not_applicable",
         }
         self.assertEqual(set(re.findall(r"^\| `([^`]+)` \|", taxonomy, flags=re.MULTILINE)), claim_classes)
-        self.assertIn("command", taxonomy)
-        self.assertIn("exit_code", taxonomy)
-        self.assertIn("key_output", taxonomy)
-        self.assertIn("timestamp", taxonomy)
-        self.assertIn("must not invent a command or receipt", taxonomy)
+        for field in ("command", "exit_code", "key_output", "timestamp"):
+            self.assertIn(field, taxonomy)
+        self.assertIn("must not invent a command", " ".join(skill_text.split()))
 
         eval_data = json.loads(EVALS.read_text(encoding="utf-8"))
         claim_evals = {
@@ -242,18 +216,16 @@ class DhfSkillContractTests(unittest.TestCase):
         skill_text = SKILL.read_text(encoding="utf-8")
         helper_router = skill_text.split("## Helper Router", 1)[1].split("## Startup Sequence", 1)[0]
         startup = skill_text.split("## Startup Sequence", 1)[1].split("## Dirty Worktree Gate", 1)[0]
-        checkpoint = skill_text.split("## Checkpoint Gate", 1)[1].split("## Exception Handling Principles", 1)[0]
+        checkpoint = skill_text.split("## Checkpoint Gate", 1)[1].split("## Exception Handling", 1)[0]
         self.assertIn("Matching profile and signal", helper_router)
-        self.assertIn("Light", helper_router)
-        self.assertIn("requires no lifecycle helper", helper_router)
+        self.assertIn("Light requires no helper", helper_router)
+        self.assertIn("a helper being present does not make it", " ".join(helper_router.split()))
         self.assertNotIn("Prefer runtime helper CLIs when present", helper_router)
-        self.assertNotIn("after a meaningful validated implementation slice", helper_router)
         for section in (startup, checkpoint):
             normalized = " ".join(section.split()).lower()
-            self.assertIn("matching", normalized)
-            self.assertIn("light", normalized)
-            self.assertIn("does not", normalized)
-            self.assertIn("complex", normalized)
+            self.assertIn("governed", normalized)
+            self.assertIn("light and standard work", normalized)
+            self.assertIn("do not", normalized)
         self.assertNotIn("Run recovery and environment probes when the helper files exist", startup)
 
     def test_completion_output_oracle_accepts_canonical_samples_and_rejects_bad_samples(self):
@@ -299,23 +271,29 @@ class DhfSkillContractTests(unittest.TestCase):
         self.assertIn("must not include command receipt fields", proc.stderr)
 
     def test_governed_escalation_table_names_existing_helpers_and_fields(self):
-        skill_text = SKILL.read_text(encoding="utf-8")
-        governed_contract = skill_text.split("### Governed Escalation Contract", 1)[1]
-        governed_contract = governed_contract.split("### Completion Claim Taxonomy", 1)[0]
+        gates_text = GATES.read_text(encoding="utf-8")
+        governed_contract = gates_text.split("## Governed escalation table", 1)[1]
         rows = [
             [cell.strip() for cell in line.split("|")[1:-1]]
             for line in governed_contract.splitlines()
             if line.startswith("| `")
         ]
-        self.assertTrue(rows, "the Governed Escalation Contract table has no signal rows")
+        self.assertTrue(rows, "the governed escalation table has no signal rows")
         signals = [cells[0].strip("`") for cells in rows]
         self.assertEqual(len(signals), len(set(signals)), "an escalation signal has two rows")
         self.assertEqual(set(signals), set(GOVERNED_ESCALATION))
-        helper_names = {path.name for path in HELPER_CLIS}
+        helper_names = {path.name for path in HELPER_CLIS} | {"status"}
+        headings = [
+            line.lstrip("#").strip().lower()
+            for line in (SKILL.read_text(encoding="utf-8") + "\n" + gates_text).splitlines()
+            if line.startswith("## ")
+        ]
         for cells in rows:
             with self.subTest(signal=cells[0]):
                 self.assertEqual(len(cells), 4, "a row needs signal, helpers, fields, and gates")
                 helpers = set(re.findall(r"`([^`]+\.py)`", cells[1]))
+                if re.search(r"(^|, )status(,|$)", cells[1]):
+                    helpers.add("status")
                 self.assertTrue(helpers, "a governed signal must name a helper")
                 self.assertLessEqual(helpers, helper_names, "the row names a helper that scripts/ does not have")
                 self.assertIn("harness_checkpoint.py", helpers)
@@ -327,11 +305,12 @@ class DhfSkillContractTests(unittest.TestCase):
                     (helpers, fields), GOVERNED_ESCALATION.get(signal),
                     "the row and GOVERNED_ESCALATION in this file must change together",
                 )
-                self.assertIn("Checkpoint Gate", cells[3])
-                for gate in (gate.strip() for gate in cells[3].split(",")):
+                gates = [gate.strip().lower() for gate in cells[3].split(",")]
+                self.assertIn("checkpoint", gates)
+                for gate in gates:
                     self.assertTrue(
-                        f"## {gate}" in skill_text or f"### {gate}" in skill_text,
-                        f"the row names a gate section that SKILL.md does not have: {gate}",
+                        any(heading.startswith(gate) for heading in headings),
+                        f"the row names a gate that neither SKILL.md nor gates-and-escalation.md has: {gate}",
                     )
 
     def test_normative_mirrors_name_the_skill_and_the_four_result_invariants(self):
@@ -385,7 +364,7 @@ class DhfSkillContractTests(unittest.TestCase):
         self.assertTrue(pages, "surfaces.json registers no beginner-guide or lifecycle-flow page")
         required = (
             "<code>governed</code>", "matching escalation signal", "<code>light</code>",
-            "harness_recover.py", "harness_env_probe.py", "harness_checkpoint.py",
+            "harness_recover.py", "status", "harness_checkpoint.py",
         )
         stale = (
             "任何复杂任务、恢复会话、dirty 工作树、跨阶段交接或含糊请求",

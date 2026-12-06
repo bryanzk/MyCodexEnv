@@ -189,7 +189,7 @@ Specialist layer 包括：
 
 - `planner`：需求、架构、任务拆解、风险。
 - `tdd-guide` / `atdd-guide`：行为变化和验收测试。
-- `verification-loop`：交付前验证。
+- `principle-prove-it-works`：宣布完成前检查真实产物（pstack）；`create-verification-skill` / `maintain-verification-skill`：生成并维护项目自己的验证 skill。
 - `chrome-devtools-browser` / `playwright`：浏览器和用户体验验证。
 - `security-reviewer`：安全、权限、隐私。
 - `pr` 和仓库自己的发布流程：发布、PR、部署。

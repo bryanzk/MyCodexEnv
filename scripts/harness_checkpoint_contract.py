@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-from typing import Any
-
-
 PHASES = {"research", "requirements", "planning", "development", "validation", "review", "ship", "handoff"}
 
 
@@ -13,7 +10,7 @@ def validate_checkpoint_artifact(value: object) -> list[str]:
         return ["checkpoint artifact must be an object"]
     if value.get("schema") != "dhf_checkpoint_v1":
         errors.append("checkpoint schema must be dhf_checkpoint_v1")
-    if value.get("phase") not in PHASES:
+    if not isinstance(value.get("phase"), str) or value["phase"] not in PHASES:
         errors.append("checkpoint phase is invalid")
     constraints = value.get("constraints")
     if not isinstance(constraints, list) or any(
@@ -55,12 +52,13 @@ def validate_checkpoint_artifact(value: object) -> list[str]:
     else:
         if not isinstance(verification.get("command"), str) or not verification["command"].strip():
             errors.append("verification_evidence.command must be non-empty")
-        if not isinstance(verification.get("exit_code"), int):
+        exit_code = verification.get("exit_code")
+        if not isinstance(exit_code, int) or isinstance(exit_code, bool):
             errors.append("verification_evidence.exit_code must be an integer")
         if not isinstance(verification.get("key_output"), str) or not verification["key_output"].strip():
             errors.append("verification_evidence.key_output must be non-empty")
         if not isinstance(verification.get("timestamp"), str) or not verification["timestamp"].strip():
             errors.append("verification_evidence.timestamp must be non-empty")
-        if verification.get("freshness") not in {"fresh", "stale", "unknown"}:
+        if verification.get("freshness") not in ("fresh", "stale", "unknown"):
             errors.append("verification_evidence.freshness is invalid")
     return errors

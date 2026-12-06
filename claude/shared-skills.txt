@@ -4,3 +4,11 @@
 to-spec
 to-tickets
 socratic-tutor
+principle-prove-it-works
+create-verification-skill
+maintain-verification-skill
+create-formal-verification-skill
+maintain-formal-verification-skill
+delivery-harness-framework
+committee-review-loop
+owner-skill-routing
