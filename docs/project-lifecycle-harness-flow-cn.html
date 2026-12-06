@@ -596,7 +596,7 @@
       <section class="section animate" id="flow" style="--i:2">
         <div class="sec-head"><span class="sec-no">01</span><h2>纵向主流程</h2></div>
         <p class="section-note">
-          Recover / Env / Checkpoint 是条件节点：只有 <code>governed</code> 且命中 matching escalation signal 时运行 <code>harness_recover.py</code>、<code>harness_env_probe.py</code> 或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 helpers。
+          Recover / Env / Checkpoint 是条件节点：只有 <code>governed</code> 且命中 matching escalation signal 时运行 <code>harness_recover.py</code>、<code>codex-task status</code> 或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 helpers。
         </p>
         <div class="mermaid-wrap" data-zoom="1">
           <div class="zoom-controls" aria-label="图表缩放">
@@ -610,7 +610,7 @@ flowchart TD
   B["读取本地规则<br/>AGENTS.md 和 repo-index"]:::router
   ProfileDecision{"治理 profile 是否需要完整恢复"}:::decision
   C["governed matching signal 才恢复<br/>harness_recover.py"]:::helper
-  D["governed matching signal 才探测<br/>harness_env_probe.py"]:::helper
+  D["governed matching signal 才探测<br/>codex-task status"]:::helper
   E{"请求是否明确"}:::decision
   F["Requirements<br/>捕获 DoD、范围、约束<br/>读取 CONTEXT / ADR"]:::stage
   G["验证需求 artifact<br/>harness_requirements.py validate PATH"]:::helper
@@ -674,7 +674,7 @@ flowchart TD
           <article class="stage-card" style="--card-accent: var(--blue)">
             <h3>启动与恢复</h3>
             <p>仅用于 governed 的 recovery、handoff、ownership、private-data、remote、destructive，或 profile 记录读不出的 escalation signal；light 不运行这些 helpers。</p>
-            <div class="badges"><span class="badge">delivery-harness-framework</span><span class="badge">harness_recover.py</span><span class="badge">harness_env_probe.py</span></div>
+            <div class="badges"><span class="badge">delivery-harness-framework</span><span class="badge">harness_recover.py</span><span class="badge">codex-task status</span></div>
           </article>
           <article class="stage-card" style="--card-accent: var(--green)">
             <h3>需求锁定</h3>
@@ -709,7 +709,7 @@ flowchart TD
           <article class="stage-card" style="--card-accent: var(--blue)">
             <h3>验证与评审</h3>
             <p>用于 fresh evidence、diff review、缺陷风险和测试缺口；debug 任务必须先建立 runnable feedback loop。</p>
-            <div class="badges"><span class="badge">verification-loop</span><span class="badge">code-review</span></div>
+            <div class="badges"><span class="badge">principle-prove-it-works</span><span class="badge">code-review</span></div>
           </article>
           <article class="stage-card" style="--card-accent: var(--amber)">
             <h3>发布与交接</h3>

@@ -52,7 +52,7 @@ description: Acceptance Test Driven Development (ATDD) workflow for writing exec
 
 - 需要任务拆解时，先用 `planner`。
 - 需要严格实现循环时，配合 `tdd-guide`。
-- 需要交付门禁时，配合 `verification-loop`。
+- 需要交付门禁时，配合 `principle-prove-it-works`。
 - 需要需求到文档落地时，配合 `req-to-dev`。
 
 ## 参考资料

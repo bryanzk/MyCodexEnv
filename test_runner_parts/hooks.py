@@ -2968,10 +2968,15 @@ def test_plan_governor_decision_receipt_and_shipai_replay():
 
 def test_plan_governor_skill_and_capability_branch_contract():
     planner = (ROOT / "codex" / "skills" / "planner" / "SKILL.md").read_text(encoding="utf-8")
-    committee = (ROOT / "codex" / "skills" / "committee-review-loop" / "SKILL.md").read_text(encoding="utf-8")
-    evals = json.loads(
-        (ROOT / "codex" / "skills" / "committee-review-loop" / "evals" / "evals.json").read_text(encoding="utf-8")
-    )
+    # The committee skill is pinned from DHF; the Plan Governor addendum and its evals are MyCodexEnv's own.
+    committee_root = ROOT / "codex" / "skills" / "committee-review-loop"
+    committee = (committee_root / "SKILL.md").read_text(encoding="utf-8") + "\n" + (
+        committee_root / "references" / "plan-governor.md").read_text(encoding="utf-8")
+    evals = {"evals": [
+        item
+        for name in ("evals.json", "plan-governor.json")
+        for item in json.loads((committee_root / "evals" / name).read_text(encoding="utf-8"))["evals"]
+    ]}
     required_planner = [
         "supported scenario", "non-goals", "product stage", "risk policy",
         "manual controls", "complexity budget", "SCOPE_DECISION_REQUIRED",
@@ -3610,7 +3615,7 @@ def test_session_bearing_large_evidence_store():
     evidence store is large. The full recovery read every record of every day and took
     seconds on the owner host, so the hook timed out and printed nothing (SHI-640)."""
     sys.path.insert(0, str(ROOT / "scripts"))
-    import harness_status_recover as recover_module
+    import harness_recover as recover_module
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -3642,11 +3647,11 @@ def test_session_bearing_large_evidence_store():
             ]
             write(evidence / f"{date}.jsonl", "\n".join(lines) + "\n")
 
-        bounded, complete = recover_module.latest_verification_bounded(home, repo, 5.0)
+        bounded, complete = recover_module.latest_verification_bounded(evidence, repo, 5.0)
         require(bounded is None and complete is True,
                 f"a store without a verification record must scan to the end when the budget allows: {bounded} {complete}")
         started = time.perf_counter()
-        bounded, complete = recover_module.latest_verification_bounded(home, repo, 0.0)
+        bounded, complete = recover_module.latest_verification_bounded(evidence, repo, 0.0)
         require(bounded is None and complete is False and time.perf_counter() - started < 0.5,
                 "an exhausted scan budget must stop the scan and say that it is incomplete")
 
@@ -3657,11 +3662,11 @@ def test_session_bearing_large_evidence_store():
                               "timestamp": f"{today.isoformat()}T09:00:00+00:00", "exit_code": 0, "pad": padding})
         write(big_evidence / f"{today.isoformat()}.jsonl", "\n".join([foreign] * 150000) + "\n")
         started = time.perf_counter()
-        bounded, complete = recover_module.latest_verification_bounded(big_home, repo, 0.05)
+        bounded, complete = recover_module.latest_verification_bounded(big_evidence, repo, 0.05)
         spent = time.perf_counter() - started
         require(bounded is None and complete is False and spent < 0.3,
                 f"one very large day must not overrun the scan budget: complete={complete} seconds={spent:.3f}")
-        bounded, complete = recover_module.latest_verification_bounded(big_home, repo, 30.0)
+        bounded, complete = recover_module.latest_verification_bounded(big_evidence, repo, 30.0)
         require(bounded is None and complete is True, "with enough budget the large day must be scanned to its end")
 
         older = (today - dt.timedelta(days=5)).isoformat()
@@ -3672,8 +3677,8 @@ def test_session_bearing_large_evidence_store():
                                          "timestamp": f"{date}T12:00:00+00:00", "exit_code": 0, "command": command}) + "\n")
                 handle.write(json.dumps({"event_type": "verification_result", "evidence_kind": "decision", "cwd": "/tmp/elsewhere",
                                          "timestamp": f"{date}T13:00:00+00:00", "exit_code": 1, "command": "foreign"}) + "\n")
-        bounded, complete = recover_module.latest_verification_bounded(home, repo)
-        _, full_latest, _, _ = recover_module.latest_evidence(home, repo)
+        bounded, complete = recover_module.latest_verification_bounded(evidence, repo)
+        _, full_latest, _, _ = recover_module.latest_evidence(evidence, repo)
         require(complete is True and bounded == full_latest and bounded["command"] == "new gate",
                 f"the bounded scan must return the same newest verification as the full scan: {bounded} vs {full_latest}")
 

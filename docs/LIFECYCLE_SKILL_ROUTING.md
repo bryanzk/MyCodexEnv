@@ -126,7 +126,7 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 | Requirements and planning | Capture success criteria, scope, constraints, domain docs, ADR conflicts, vertical slices, risks, and validation gates before implementation. | `planner`, `req-to-dev`, `task-flow-orchestrator`, `scripts/harness_requirements.py` |
 | Backlog-ready issue/spec authoring | Turn vague implementation intent into a bounded issue or executable spec before coding starts. | `to-spec`, `to-tickets`, `delivery-harness-framework` |
 | Development execution | Make scoped repo changes, use tests first when behavior changes, preserve unrelated user work. | `tdd-guide`, `atdd-guide`, repo-local workflow |
-| Validation and evidence | Run fresh tests/checks and record `command`, `exit_code`, `key_output`, `timestamp`. | `verification-loop`, `scripts/harness_evidence.py`, `scripts/harness_report.py` |
+| Validation and evidence | Run fresh tests/checks and record `command`, `exit_code`, `key_output`, `timestamp`. | `principle-prove-it-works`, `scripts/harness_evidence.py`, `scripts/harness_report.py` |
 | Review and QA | Inspect diffs, browser behavior, security/privacy boundaries, and user-visible regressions. | `code-review`, `review-swarm`, `chrome-devtools-browser`, `playwright`, `security-reviewer` |
 | Committee review loop | Run an explicit expert-committee scoring loop with a separate revision worker until a target rating is met. | `committee-review-loop` |
 | Ship and deployment | Commit/PR/release/deploy only when explicitly requested and verified. | repo release workflow, `pr` |
@@ -137,12 +137,12 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 
 | Stage | Signals | Default Permission | Skill Or Helper | Purpose |
 | --- | --- | --- | --- | --- |
-| `research` | Unknown repo, stale handoff, unclear source ownership, missing context. | Read-only. | `delivery-harness-framework`, `scripts/harness_recover.py`, `scripts/harness_env_probe.py` | Read durable sources and recover the next safe task before acting. |
+| `research` | Unknown repo, stale handoff, unclear source ownership, missing context. | Read-only. | `delivery-harness-framework`, `scripts/harness_recover.py`, `codex-task status` | Read durable sources and recover the next safe task before acting. |
 | `requirements` | Goal, audience, acceptance criteria, scope, constraints, or domain language are unclear. | Read-only. | `planner`, `req-to-dev`, `scripts/harness_requirements.py` | Turn ambiguity into success criteria, read `CONTEXT.md` / `CONTEXT-MAP.md` and relevant ADRs when present, then validate requirements artifacts before treating them as source of truth. |
 | `planning` | The user wants a backlog-ready GitHub issue, ticket, or executable spec before implementation begins. | Read-only by default. | `to-spec`, `to-tickets`, `delivery-harness-framework` | Preserve runtime state, lane boundaries, and validation gates while turning vague intent into a bounded spec or issue. |
 | `planning` | Architecture, API shape, migration, runtime, data flow, cross-module decisions, or multi-step work breakdown. | Read-only by default. | `planner`, `codebase-design`, `task-flow-orchestrator` | Produce an implementation plan, vertical slice breakdown, risk list, and validation gate before edits. |
 | `development` | Acceptance criteria are clear and touched files/modules are bounded. | Scoped writes. | `tdd-guide`, `atdd-guide`, repo workflow, scoped worker agents | Implement the change with tests appropriate to the risk. |
-| `validation` | Work is implemented or docs/config changed and needs fresh evidence. | Tests/checks by default. | `verification-loop`, `scripts/harness_report.py`, `scripts/verify_codex_env.sh` | Prove the result with fresh command output and required evidence fields. |
+| `validation` | Work is implemented or docs/config changed and needs fresh evidence. | Tests/checks by default. | `principle-prove-it-works`, `scripts/harness_report.py`, `scripts/verify_codex_env.sh` | Prove the result with fresh command output and required evidence fields. |
 | `review` | Diff exists, work is near handoff/PR/landing, or user asks for review. | Read-only by default. | `code-review`, `review-swarm`, `security-reviewer` | Find bugs, regressions, security risks, and missing tests before shipping. |
 | `review` | User explicitly asks for a committee, expert panel, subagent reviewer/worker split, rating loop, or improvement until a score such as `9.5/10`. | Committee read-only; revision worker scoped writes. | `committee-review-loop`, `scripts/harness_agent_team.py` | Keep ordinary review routes separate while iterating committee findings into bounded, verified revisions. |
 | `ship` | User requests commit, push, PR, merge, release, deploy, or production verification. | Requested release actions only. | repo release workflow, `pr` | Complete release steps, verify deployment, and preserve rollback context. |
@@ -167,7 +167,9 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 | `review-swarm` | Parallel read-only review across behavioral/security/performance/test risks. | Use when the user asks for multi-agent review. |
 | `committee-review-loop` | Explicit expert-committee/subagent loops with scoring, revision briefs, and a target rating such as `9.5/10`. | Do not use for one-off design/code/QA review; preserve read-only committee roles and bounded revision-worker write sets. |
 | `doc-updater` | Targeted docs/codemap/README updates for feature, API, or structure changes. | Use for repo-local documentation maintenance. |
-| `verification-loop` | Build/static/test/coverage/security verification before completion. | Use when a full validation loop is required. |
+| `principle-prove-it-works` | Before declaring done, check the real artifact, not a proxy (pstack, MIT). | The user runs it (`disable-model-invocation`). |
+| `create-verification-skill`, `maintain-verification-skill` | Generate, then keep current, a project skill that drives the app and captures evidence (pstack, MIT). | The user runs them; the project skill goes to `.claude/skills/` or the Codex project skill directory. |
+| `create-formal-verification-skill`, `maintain-formal-verification-skill` | Formally verify one property that tests cannot reach, then keep it in step with the code (pstack, MIT). | The user runs them; read TLA+ results from the model checker directly. |
 | `tdd-guide` | Test-first implementation for behavior changes and bug fixes. | Use before writing production code. |
 | `atdd-guide` | Acceptance-test-first workflow for business-facing criteria. | Use when external behavior and acceptance scenarios matter. |
 | `planner` | Requirement analysis, architecture sorting, task decomposition, risk detection. | Use for complex features and refactors. |
@@ -183,7 +185,7 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 | Vertical slices | `planning`, `development` | Break multi-step work into independently verifiable vertical slice units; mark each unit `AFK` when a worker can proceed from durable context or `HITL` when human judgment is required. |
 | Feedback loop first | `debug/investigation` | Establish a runnable feedback loop before hypotheses or fixes: failing test, CLI fixture, curl script, browser check, trace replay, throwaway harness, fuzz loop, or differential run. |
 | Prototype learning | `planning` | Use a throwaway prototype only to answer one named logic, state, interface, or UI question; delete it or capture the durable decision before handoff. |
-| Durable agent brief | `planning`, `development`, `handoff` | Use `docs/templates/harness-agent-brief.md` for a durable agent brief when worker contracts need current behavior, desired behavior, key interfaces, acceptance criteria, and out of scope. |
+| Durable agent brief | `planning`, `development`, `handoff` | Use `codex/skills/delivery-harness-framework/templates/harness-agent-brief.md` for a durable agent brief when worker contracts need current behavior, desired behavior, key interfaces, acceptance criteria, and out of scope. |
 | Expert committee rating loop | `review`, `development` | Route only explicit committee/subagent rating loops to `committee-review-loop`; capture expert domains, target rating, revision worker scope, verification gate, and stopping condition. |
 | Deep module review | `planning`, `review` | Prefer a deep module shape with small public interfaces and meaningful behavior behind them; use the interface as the test surface and preserve locality/leverage. |
 
@@ -232,7 +234,7 @@ User-invoked writing routes use the explicit `$skill-name` form. Automatic route
   2026-11-27 (SHI-637); do not route to it.
 - Prefer deterministic helper scripts when the runtime already provides one;
   do not reimplement their parsing or validation manually.
-- Use `verification-loop` or repo-native commands before any completion claim.
+- Use `principle-prove-it-works` or repo-native commands before any completion claim.
 - Keep `docs/harness-state.md` as an integrator-owned checkpoint surface for
   delegated worker plans; workers should report or write slice-local handoff
   artifacts instead. Single-line main-agent tasks may still append verified

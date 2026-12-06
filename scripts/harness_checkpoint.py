@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
+import os
+import stat
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
 from harness_checkpoint_contract import PHASES, validate_checkpoint_artifact
 
 GATE_DECISIONS = {"continue-to-boundary", "immediate-successor", "none"}
-# Field size caps keep each State Log entry near one screen (same caps as ShipQ).
+# Field size caps keep each State Log entry near one screen.
 # Detail beyond the caps belongs in the delivery report, not in the state file.
 FIELD_LIMITS: dict[str, int] = {
     "summary": 120,
@@ -248,7 +252,7 @@ def append_checkpoint(args: argparse.Namespace) -> int:
         return 1
 
     repo_root = git_root(args.repo_root)
-    state_file = Path(args.state_file).expanduser() if args.state_file else repo_root / "docs" / "harness-state.md"
+    state_file = Path(args.state_file).expanduser() if args.state_file else repo_root / "docs/harness-state.md"
     if not state_file.exists():
         print(f"ERROR: state file does not exist: {state_file}", file=sys.stderr)
         return 1
@@ -256,15 +260,30 @@ def append_checkpoint(args: argparse.Namespace) -> int:
     timestamp = now_iso()
     git = git_snapshot(repo_root)
     try:
-        content = state_file.read_text(encoding="utf-8")
-        updated = update_current_snapshot(content, args, timestamp)
-        if "\n## State Log\n" not in updated:
-            updated += "\n## State Log\n"
-        updated = updated.rstrip() + "\n\n" + render_checkpoint(args, timestamp, git)
-        temp_file = state_file.with_suffix(state_file.suffix + ".tmp")
-        temp_file.write_text(updated, encoding="utf-8")
-        temp_file.replace(state_file)
-    except OSError as exc:
+        # Keep concurrent read-modify-write operations on the state file serialized.
+        lock = os.open(state_file.parent, os.O_RDONLY)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            content = state_file.read_text(encoding="utf-8")
+            updated = update_current_snapshot(content, args, timestamp)
+            if "\n## State Log\n" not in updated:
+                updated += "\n## State Log\n"
+            updated = updated.rstrip() + "\n\n" + render_checkpoint(args, timestamp, git)
+            mode = stat.S_IMODE(state_file.stat().st_mode)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=state_file.parent, delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                try:
+                    handle.write(updated)
+                    handle.close()
+                    temporary.chmod(mode)
+                    os.replace(temporary, state_file)
+                finally:
+                    temporary.unlink(missing_ok=True)
+        finally:
+            os.close(lock)
+    except (OSError, UnicodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
@@ -278,7 +297,7 @@ def main() -> int:
 
     append_parser = subparsers.add_parser("append", help="Append one checkpoint entry")
     append_parser.add_argument("--repo-root")
-    append_parser.add_argument("--state-file")
+    append_parser.add_argument("--state-file", help="State file (default: docs/harness-state.md under the repository root)")
     append_parser.add_argument("--phase", required=True)
     append_parser.add_argument("--summary", required=True)
     append_parser.add_argument("--changed-surface", action="append", default=[])

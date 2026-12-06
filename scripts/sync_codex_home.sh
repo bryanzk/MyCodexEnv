@@ -1099,6 +1099,99 @@ retire_hooks() {
 
 retire_hooks check
 
+# Skill directories that this repository no longer has. Each entry is
+# "name|file|sha256", one per file the directory held when it was retired.
+# Sync moves an installed directory to the backup directory only when its
+# files and their digests match the entries exactly; any other directory
+# (changed locally, or not installed by this repository) is kept and reported.
+# To retire a skill, add its files here and add the paired source_absent and
+# runtime_absent checks to scripts/verify_codex_env.sh.
+RETIRED_SKILLS=(
+  "verification-loop|SKILL.md|52c31014baf84ab11db18a9b4204a0ee85227891e249ea620e33cb620db28a1b"
+)
+
+# Prints "match" when the installed directory holds exactly the recorded files
+# with the recorded digests, "differs" otherwise.
+retired_skill_state() {
+  local name="$1" entry entry_name file digest expected actual
+  expected=""
+  for entry in "${RETIRED_SKILLS[@]}"; do
+    IFS='|' read -r entry_name file digest <<<"${entry}"
+    if [[ "${entry_name}" == "${name}" ]]; then
+      expected+="${file} ${digest}"$'\n'
+    fi
+  done
+  actual=""
+  while IFS= read -r -d '' file; do
+    file="${file#./}"
+    if [[ -L "${CODEX_HOME}/skills/${name}/${file}" || ! -f "${CODEX_HOME}/skills/${name}/${file}" ]]; then
+      echo "differs"
+      return
+    fi
+    digest="$(shasum -a 256 "${CODEX_HOME}/skills/${name}/${file}" | awk '{print $1}')"
+    actual+="${file} ${digest}"$'\n'
+  done < <(cd "${CODEX_HOME}/skills/${name}" && find . -mindepth 1 ! -type d -print0)
+  if [[ "$(printf '%s' "${actual}" | sort)" == "$(printf '%s' "${expected}" | sort)" ]]; then
+    echo "match"
+  else
+    echo "differs"
+  fi
+}
+
+# Fail before any write when a retired skill cannot be moved safely. With
+# "move" as the first argument, also move each matching installed directory to
+# the backup directory. The same link and backup rules as retire_hooks apply.
+retire_skills() {
+  local action="${1:-check}" entry name file digest target backup ancestor seen=""
+  if [[ "${action}" == "move" ]]; then
+    retire_skills check
+  fi
+  for entry in "${RETIRED_SKILLS[@]}"; do
+    IFS='|' read -r name file digest <<<"${entry}"
+    if [[ " ${seen} " == *" ${name} "* ]]; then
+      continue
+    fi
+    seen+=" ${name}"
+    target="${CODEX_HOME}/skills/${name}"
+    backup="${RUNTIME_BACKUP_DIR%/}/retired/skills/${name}"
+    if [[ ! -e "${target}" && ! -L "${target}" ]]; then
+      continue
+    fi
+    if [[ -L "${target}" || ! -d "${target}" ]]; then
+      echo "Retired skill target is not a directory: ${target}" >&2
+      exit 1
+    fi
+    if [[ -L "${CODEX_HOME}/skills" ]]; then
+      echo "Retired skill directory is a link: ${CODEX_HOME}/skills" >&2
+      exit 1
+    fi
+    for ancestor in "${CODEX_HOME}/runtime-backups" "${RUNTIME_BACKUP_DIR%/}" \
+      "${RUNTIME_BACKUP_DIR%/}/retired" "${RUNTIME_BACKUP_DIR%/}/retired/skills"; do
+      if [[ -L "${ancestor}" || ( -e "${ancestor}" && ! -d "${ancestor}" ) ]]; then
+        echo "Retired skill backup path is not a directory: ${ancestor}" >&2
+        exit 1
+      fi
+    done
+    if [[ -e "${backup}" || -L "${backup}" ]]; then
+      echo "Retired skill backup already exists: ${backup}" >&2
+      exit 1
+    fi
+    if [[ "$(retired_skill_state "${name}")" != "match" ]]; then
+      if [[ "${action}" == "move" ]]; then
+        echo "Retired skill kept: its files differ from the retired copy: ${target}" >&2
+      fi
+      continue
+    fi
+    if [[ "${action}" == "move" ]]; then
+      mkdir -p "$(dirname "${backup}")"
+      mv "${target}" "${backup}"
+      echo "Retired skill backed up to ${backup}"
+    fi
+  done
+}
+
+retire_skills check
+
 rsync_runtime_dir() {
   local source="$1"
   local target="$2"
@@ -1841,6 +1934,7 @@ mkdir -p "${CODEX_HOME}/skills"
 # skills/.system belongs to the host: each Codex version ships and rewrites its
 # own set. The repository snapshot is a record, not a source to deploy.
 rsync -a --exclude '/.system/' "${REPO_ROOT}/codex/skills/" "${CODEX_HOME}/skills/"
+retire_skills move
 
 # codex/workflow (claude-code-workflow) was retired on 2026-11-27 (SHI-637).
 # An existing ~/.codex/workflow is left in place; sync no longer writes it.

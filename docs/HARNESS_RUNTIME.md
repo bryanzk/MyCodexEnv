@@ -175,7 +175,7 @@ observation, automation unpause, pilot start, or owner GO. Receipt evidence is
 drift and operator-error control, not isolation from an actor who can write the
 runtime directory.
 
-Requirements artifacts use `docs/templates/harness-requirements.md`. Validate
+Requirements artifacts use `codex/skills/delivery-harness-framework/templates/harness-requirements.md`. Validate
 them with `scripts/harness_requirements.py validate PATH` before treating them
 as source of truth.
 
@@ -1077,7 +1077,7 @@ Each delegated agent must receive:
 - report schema: changes, evidence, blockers, and risks.
 
 Worker agents may also receive a durable brief using
-`docs/templates/harness-agent-brief.md`. A brief records category, summary,
+`codex/skills/delivery-harness-framework/templates/harness-agent-brief.md`. A brief records category, summary,
 current behavior, desired behavior, key interfaces, acceptance criteria, and out
 of scope. Use behavior and interfaces as the task contract; line numbers and
 file-path-only instructions are not durable enough.

@@ -20,7 +20,6 @@
   },
   "helpers": [
     "harness_recover.py",
-    "harness_env_probe.py",
     "harness_checkpoint.py",
     "harness_requirements.py",
     "harness_agent_team.py",
@@ -39,7 +38,7 @@
       "helper_policy": "same",
       "status": "same",
       "adapter_fields": [],
-      "notes": "Baseline consumer. The DHF core is a byte copy of the release in docs/dhf-core-pin.json; the helpers listed here are still owned by this repository."
+      "notes": "Baseline consumer. The DHF core is a byte copy of the release in docs/dhf-core-pin.json; since v0.7.0 the helpers listed here are byte copies of that release too."
     },
     {
       "name": "ShipQ",

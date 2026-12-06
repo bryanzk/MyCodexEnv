@@ -44,13 +44,13 @@ error states.
 - Adjacent behavior the worker must not change.
 
 ## Context Policy
-- spawn 时传 fork_turns=<none|all|N>
+- fork_turns at spawn: <none|all|N>
 - model_tier: explorer / reviewer / worker / custom
 - custom model / model_reasoning_effort:
-- 只允许 skill：<allowed_skills 或（无）>
-- 只允许 MCP：<allowed_mcp 或（无）>
-- 先读上游摘要：<upstream_inputs 或（无）>，不要重新加载这些 skill
-- reason: fork_turns != none 时必填
+- allowed skills: <allowed_skills, or none>
+- allowed MCP servers: <allowed_mcp, or none>
+- read these upstream summaries first: <upstream_inputs, or none>; do not reload their skills
+- reason: required when fork_turns is not none
 
 ## Writing Rules
 - Do not use line numbers as the task contract.

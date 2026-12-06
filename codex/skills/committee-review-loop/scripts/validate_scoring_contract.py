@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Validate calibrated score-convergence contracts for committee review skills."""
+"""Validate the calibrated scoring contract of the committee-review-loop skill.
+
+Maintenance check only: run it when SKILL.md or evals/evals.json of this skill
+changes. It reads nothing outside the skill directory.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 
-COMMITTEE_REQUIRED_TERMS = (
+REQUIRED_TERMS = (
     "review_rubric",
     "acceptance_ledger",
     "rating caps",
@@ -19,141 +24,85 @@ COMMITTEE_REQUIRED_TERMS = (
     "residual_risks",
 )
 
-DUAL_REQUIRED_TERMS = (
-    "review_rubric",
-    "acceptance_ledger",
-    "blind final review",
-    "Do not average",
-    "prior rating",
-    "new_material_findings",
-    "rubric_challenges",
-    "residual_risks",
-)
-
-PROTOCOL_REQUIRED_TERMS = (
-    "Blind final review",
-    "prior score",
-    "review_rubric_coverage",
-    "acceptance_ledger_updates",
-    "new_material_findings",
-    "rubric_challenges",
-    "rating_rationale",
-    "residual_risks",
-)
-
-COMMITTEE_FORBIDDEN_TERMS = (
+FORBIDDEN_TERMS = (
     "`committee.rating >= target` and fresh verification passes",
 )
 
-DUAL_FORBIDDEN_TERMS = (
-    "Codex says no further changes are needed and verification passes",
-    "Claude says no further changes are needed and Codex accepts that result",
-    "Stop because Codex or Claude explicitly says no further modification is needed",
-)
-
-PROTOCOL_FORBIDDEN_TERMS = (
-    "Current Codex result:",
-    "<Codex committee findings, revisions, and verification evidence>",
-)
-
-COMMITTEE_REQUIRED_EVALS = {
+REQUIRED_EVALS = {
     "end-to-end-committee-generates-rubric-ledger",
     "rating-contract-severity-caps",
     "blind-final-review-no-score-anchoring",
     "loop-control-max-rounds",
 }
 
-DUAL_REQUIRED_EVALS = {
-    "end-to-end-dual-ledger-score-convergence",
-    "blind-final-review-hides-prior-scores",
-    "disagreement-no-score-averaging",
+REQUIRED_EVAL_KEYS = {
+    "id",
+    "category",
+    "name",
+    "prompt",
+    "expected_load",
+    "expected_output",
+    "assertions",
 }
+
+
+class ContractError(Exception):
+    pass
 
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit(f"FAIL: {message}")
+        raise ContractError(message)
+
+
+def check_skill(path: Path) -> None:
+    require(path.is_file(), f"missing {path}")
+    text = path.read_text(encoding="utf-8")
+    for term in REQUIRED_TERMS:
+        require(term in text, f"{path} missing scoring-contract term: {term}")
+    for term in FORBIDDEN_TERMS:
+        require(term not in text, f"{path} retains obsolete score shortcut: {term}")
 
 
 def load_eval_ids(path: Path) -> set[str]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    evals = data.get("evals")
-    require(isinstance(evals, list) and evals, f"{path} must contain evals")
-    required_keys = {
-        "id",
-        "category",
-        "name",
-        "prompt",
-        "expected_load",
-        "expected_output",
-        "assertions",
-    }
+    require(path.is_file(), f"missing {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ContractError(f"{path} is not valid JSON: {exc.msg}") from exc
+    evals = data.get("evals") if isinstance(data, dict) else None
+    require(isinstance(evals, list) and bool(evals), f"{path} must contain evals")
+    ids: list[str] = []
     for case in evals:
-        missing = required_keys - case.keys()
-        require(not missing, f"{path}: eval missing {sorted(missing)}")
-        require(isinstance(case.get("assertions"), list), f"{path}: {case.get('id')} assertions must be a list")
-        require(case.get("assertions"), f"{path}: {case.get('id')} needs assertions")
-    ids = [case["id"] for case in evals]
+        require(isinstance(case, dict), f"{path}: every eval must be an object")
+        missing = REQUIRED_EVAL_KEYS - case.keys()
+        require(not missing, f"{path}: eval {case.get('id')} missing {sorted(missing)}")
+        assertions = case.get("assertions")
+        require(isinstance(assertions, list) and bool(assertions), f"{path}: {case['id']} needs assertions")
+        ids.append(case["id"])
     require(len(ids) == len(set(ids)), f"{path}: eval IDs must be unique")
     return set(ids)
 
 
-def require_terms(path: Path, terms: tuple[str, ...]) -> None:
-    text = path.read_text(encoding="utf-8")
-    for term in terms:
-        require(term in text, f"{path} missing scoring-contract term: {term}")
-
-
-def forbid_terms(path: Path, terms: tuple[str, ...]) -> None:
-    text = path.read_text(encoding="utf-8")
-    for term in terms:
-        require(term not in text, f"{path} retains obsolete score shortcut: {term}")
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--committee-root",
         type=Path,
         default=Path(__file__).resolve().parents[1],
+        help="the committee-review-loop skill directory (default: this script's skill)",
     )
-    parser.add_argument(
-        "--dual-root",
-        type=Path,
-        default=Path(__file__).resolve().parents[2] / "dual-committee-review-loop",
-    )
-    args = parser.parse_args()
-
-    committee_root = args.committee_root.resolve()
-    dual_root = args.dual_root.resolve()
-    require_terms(committee_root / "SKILL.md", COMMITTEE_REQUIRED_TERMS)
-    require_terms(dual_root / "SKILL.md", DUAL_REQUIRED_TERMS)
-    require_terms(
-        dual_root / "references" / "claude-cli-protocol.md",
-        PROTOCOL_REQUIRED_TERMS,
-    )
-    forbid_terms(committee_root / "SKILL.md", COMMITTEE_FORBIDDEN_TERMS)
-    forbid_terms(dual_root / "SKILL.md", DUAL_FORBIDDEN_TERMS)
-    forbid_terms(
-        dual_root / "references" / "claude-cli-protocol.md",
-        PROTOCOL_FORBIDDEN_TERMS,
-    )
-
-    committee_eval_ids = load_eval_ids(committee_root / "evals" / "evals.json")
-    dual_eval_ids = load_eval_ids(dual_root / "evals" / "evals.json")
-    require(
-        COMMITTEE_REQUIRED_EVALS <= committee_eval_ids,
-        f"committee evals missing {sorted(COMMITTEE_REQUIRED_EVALS - committee_eval_ids)}",
-    )
-    require(
-        DUAL_REQUIRED_EVALS <= dual_eval_ids,
-        f"dual evals missing {sorted(DUAL_REQUIRED_EVALS - dual_eval_ids)}",
-    )
-
-    print(
-        "PASS: calibrated scoring contract; "
-        f"committee_evals={len(committee_eval_ids)} dual_evals={len(dual_eval_ids)}"
-    )
+    args = parser.parse_args(argv)
+    root = args.committee_root.resolve()
+    try:
+        check_skill(root / "SKILL.md")
+        ids = load_eval_ids(root / "evals" / "evals.json")
+        missing = REQUIRED_EVALS - ids
+        require(not missing, f"committee evals missing {sorted(missing)}")
+    except ContractError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+    print(f"PASS: calibrated scoring contract; committee_evals={len(ids)}")
     return 0
 
 

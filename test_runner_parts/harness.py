@@ -30,85 +30,44 @@ def test_delivery_harness_framework_stays_generic():
 
 
 def test_delivery_harness_framework_routes_runtime_helpers():
-    skill_text = (ROOT / "codex" / "skills" / "delivery-harness-framework" / "SKILL.md").read_text(encoding="utf-8")
-
-    required_runtime_helpers = [
-        "scripts/harness_requirements.py",
-        "scripts/harness_recover.py",
-        "scripts/harness_env_probe.py",
-        "scripts/harness_report.py",
-        "scripts/harness_agent_team.py",
-        "scripts/harness_checkpoint.py",
-    ]
-    for helper in required_runtime_helpers:
-        require(helper in skill_text, f"delivery harness framework should route through {helper}")
+    """The pinned DHF skill routes to the helpers this repository ships; owner routing lives in owner-skill-routing."""
+    skill_root = ROOT / "codex" / "skills" / "delivery-harness-framework"
+    skill_text = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+    gates_text = (skill_root / "references" / "gates-and-escalation.md").read_text(encoding="utf-8")
 
     required_commands = [
         "scripts/harness_requirements.py validate PATH",
         "scripts/harness_recover.py --repo-root",
-        "scripts/harness_env_probe.py --codex-home",
-        "scripts/harness_report.py",
+        "scripts/harness_report.py --host",
         "scripts/harness_agent_team.py validate PLAN.json",
         "scripts/harness_checkpoint.py append",
     ]
     for command in required_commands:
         require(command in skill_text, f"delivery harness framework missing command route: {command}")
-
-    specialist_routes = [
-        "`to-spec`",
-        "`to-tickets`",
-        "`grilling`",
-        "`planner`",
-        "`codebase-design`",
-        "`critique`",
-        "`chrome-devtools-browser`",
-        "`security-reviewer`",
-        "`code-review`",
-        "`pr`",
-        "`doc-updater`",
-        "`handoff`",
-        "`codex-retrospective`",
-    ]
-    for route in specialist_routes:
-        require(route in skill_text, f"delivery harness framework missing specialist lifecycle route: {route}")
-    # gstack was retired on 2026-11-27 (SHI-637).
+        require((ROOT / command.split()[0]).is_file(), f"routed helper missing from this repository: {command.split()[0]}")
+    require("harness_env_probe" not in skill_text + gates_text,
+            "the pinned DHF skill must not route to harness_env_probe.py; it stays a MyCodexEnv script")
     require("gstack" not in skill_text.lower(), "delivery harness framework still routes to the retired gstack")
-    for route in specialist_routes:
-        name = route.strip("`")
-        require((ROOT / "codex" / "skills" / name / "SKILL.md").is_file(), f"routed skill missing from codex/skills: {name}")
 
-    boundary_terms = [
-        "generic lifecycle router",
-        "repo-specific lifecycle harness",
-        "Specialist skills own",
-    ]
-    for term in boundary_terms:
-        require(term in skill_text, f"delivery harness framework missing lifecycle boundary term: {term}")
+    for term in [
+        "Execution Lane Gate", "local_dev", "operator_live_demo", "customer_or_production",
+        "State Snapshot Gate", "Dirty Worktree Gate", "AFK", "HITL", "slice contract",
+        "feedback loop", "templates/harness-agent-brief.md", "deep modules", "GLOSSARY.md",
+        "references/skill-map.md",
+    ]:
+        require(term in skill_text, f"delivery harness framework missing gate term: {term}")
+    for term in ["External capture promotion gate", "Deployment readiness gate", "Governed escalation table"]:
+        require(term in gates_text, f"gates-and-escalation.md missing gate: {term}")
 
-    gap_route_terms = [
-        "CONTEXT.md",
-        "CONTEXT-MAP.md",
-        "docs/adr",
-        "domain vocabulary",
-        "vertical slice",
-        "AFK",
-        "HITL",
-        "Execution Lane Gate",
-        "local_dev",
-        "operator_live_demo",
-        "customer_or_production",
-        "State Snapshot Gate",
-        "Dirty Worktree Gate",
-        "External Capture Promotion Gate",
-        "Deployment Readiness Gate",
-        "slice contract",
-        "feedback loop",
-        "throwaway prototype",
-        "harness-agent-brief.md",
-        "deep module",
-    ]
-    for term in gap_route_terms:
-        require(term in skill_text, f"delivery harness framework missing skillset gap route term: {term}")
+    owner = ROOT / "codex" / "skills" / "owner-skill-routing"
+    owner_text = (owner / "SKILL.md").read_text(encoding="utf-8")
+    require("../committee-review-loop/references/plan-governor.md" in owner_text,
+            "owner-skill-routing must point committee plan reviews at plan-governor.md")
+    require((owner.parent / "committee-review-loop" / "references" / "plan-governor.md").is_file(),
+            "plan-governor.md must exist next to the pinned committee-review-loop")
+    shared = (ROOT / "claude" / "shared-skills.txt").read_text(encoding="utf-8").split()
+    for name in ["delivery-harness-framework", "committee-review-loop", "owner-skill-routing"]:
+        require(name in shared, f"claude/shared-skills.txt must share {name} with Claude")
 
     print("[PASS] delivery harness framework runtime helper routes")
 
@@ -121,7 +80,8 @@ def test_delivery_harness_framework_eval_matrix():
     evals = data.get("evals")
     require(isinstance(evals, list) and evals, "eval matrix should contain evals")
 
-    required_categories = {"positive_routing", "negative_routing", "forbidden_load", "progressive_loading", "end_to_end"}
+    required_categories = {"positive_routing", "negative_routing", "forbidden_load", "progressive_loading",
+                           "end_to_end", "output_contract"}
     categories = {case.get("category") for case in evals}
     missing_categories = required_categories - categories
     require(not missing_categories, f"eval matrix missing categories: {sorted(missing_categories)}")
@@ -131,55 +91,19 @@ def test_delivery_harness_framework_eval_matrix():
             require(key in case, f"eval case missing {key}: {case}")
         require(isinstance(case["assertions"], list) and case["assertions"], f"eval case should have assertions: {case['id']}")
 
-    forbidden_skills = {case.get("expected_skill") for case in evals if case.get("category") == "forbidden_load"}
-    require("shipq-lifecycle-harness" in forbidden_skills, "eval matrix should guard ShipQ adapter ownership")
-    require("visual-explainer" in forbidden_skills, "eval matrix should guard visual-explainer ownership")
-
-    negative_skills = {case.get("expected_skill") for case in evals if case.get("category") == "negative_routing"}
-    require("chrome-devtools-browser" in negative_skills, "eval matrix should route browser QA away from the generic harness")
+    ids = {case.get("id") for case in evals}
+    for case_id in [
+        "forbidden-load-repo-adapter", "routing-negative-browser-qa", "routing-unknown-host-fallback",
+        "routing-positive-mixed-dirty-worktree-ownership", "routing-positive-execution-lane",
+        "routing-positive-backlog-spec-authoring", "planning-positive-slice-contract",
+        "planning-positive-delegated-planning-boundary", "e2e-external-capture-promotion", "e2e-deployment-readiness",
+    ]:
+        require(case_id in ids, f"eval matrix missing case: {case_id}")
     require("gstack" not in eval_path.read_text(encoding="utf-8").lower(), "eval matrix still names the retired gstack")
 
     progressive_helpers = {case.get("expected_helper") for case in evals if case.get("category") == "progressive_loading"}
-    require(
-        "scripts/harness_requirements.py" in progressive_helpers,
-        "eval matrix should cover requirements helper progressive loading",
-    )
-    require(
-        "scripts/harness_recover.py" in progressive_helpers,
-        "eval matrix should cover append-only state snapshot recovery",
-    )
-
-    positive_ids = {case.get("id") for case in evals if case.get("category") == "positive_routing"}
-    require(
-        "routing-positive-mixed-dirty-worktree-ownership" in positive_ids,
-        "eval matrix should cover mixed dirty worktree ownership",
-    )
-    require(
-        "routing-positive-execution-lane" in positive_ids,
-        "eval matrix should cover execution lane routing",
-    )
-    require(
-        "routing-positive-backlog-spec-authoring" in positive_ids,
-        "eval matrix should cover backlog/spec authoring routing",
-    )
-    require(
-        "planning-positive-slice-contract" in positive_ids,
-        "eval matrix should cover slice-contract planning",
-    )
-    require(
-        "planning-positive-delegated-planning-boundary" in positive_ids,
-        "eval matrix should cover planning delegation boundaries",
-    )
-
-    end_to_end_ids = {case.get("id") for case in evals if case.get("category") == "end_to_end"}
-    require(
-        "e2e-external-capture-promotion" in end_to_end_ids,
-        "eval matrix should cover external capture promotion",
-    )
-    require(
-        "e2e-deployment-readiness" in end_to_end_ids,
-        "eval matrix should cover deployment readiness",
-    )
+    for helper in ["scripts/harness_requirements.py", "scripts/harness_recover.py"]:
+        require(helper in progressive_helpers, f"eval matrix should cover progressive loading of {helper}")
 
     print("[PASS] delivery harness framework eval matrix")
 
@@ -202,13 +126,14 @@ def test_dhf_incubation_artifacts_exist_and_parse():
     require(isinstance(helpers, list) and helpers, "DHF consumer matrix should list helpers")
     for helper in [
         "harness_recover.py",
-        "harness_env_probe.py",
         "harness_checkpoint.py",
         "harness_requirements.py",
         "harness_agent_team.py",
         "harness_report.py",
     ]:
         require(helper in helpers, f"DHF consumer matrix missing helper: {helper}")
+    # harness_env_probe.py is this repository's own Codex probe, not a DHF helper.
+    require("harness_env_probe.py" not in helpers, "harness_env_probe.py is not a DHF helper")
 
     consumers = {item["name"]: item for item in matrix.get("consumers", [])}
     require({"MyCodexEnv", "ShipQ"}.issubset(consumers), "matrix should cover MyCodexEnv and ShipQ")
@@ -386,10 +311,10 @@ def test_harness_agent_brief_template():
         "Acceptance Criteria",
         "Out Of Scope",
         "Context Policy",
-        "spawn 时传 fork_turns",
-        "只允许 skill",
-        "只允许 MCP",
-        "先读上游摘要",
+        "fork_turns at spawn",
+        "allowed skills",
+        "allowed MCP servers",
+        "read these upstream summaries first",
         "Do not use line numbers",
         "file-path-only",
     ]
@@ -1192,11 +1117,12 @@ def test_harness_agent_team_validator():
             str(ROOT),
         ])
         require(code == 0, f"valid plan brief should render: {err or out}")
-        require_in_order(out, ["目标", "精确文件", "输出结构", "验证命令", "Context policy"], "brief sections out of order")
-        require("spawn 时传 fork_turns=none" in out, "brief should render fork_turns")
-        require("只允许 skill：tdd" in out and "只允许 MCP：filesystem" in out, "brief should render allowlists")
+        require_in_order(out, ["Objective", "Exact files", "Output format", "Verification command", "Context policy"],
+                         "brief sections out of order")
+        require("Pass fork_turns=none" in out, "brief should render fork_turns")
+        require("Allowed skills: tdd" in out and "Allowed MCP servers: filesystem" in out, "brief should render allowlists")
         require(
-            "先读上游摘要：artifacts/planner-summary.json，不要重新加载这些 skill" in out,
+            "Read upstream summaries first: artifacts/planner-summary.json. Do not reload their skills." in out,
             "brief should render upstream summary instruction",
         )
         require("security-reviewer" not in out, "brief must not name an unlisted skill")
@@ -1550,7 +1476,7 @@ def test_harness_agent_team_validator():
             "--repo-root",
             str(ROOT),
         ])
-        require(code == 0 and "只允许 skill：tdd" in out, f"valid upstream brief should render: {err or out}")
+        require(code == 0 and "Allowed skills: tdd" in out, f"valid upstream brief should render: {err or out}")
         require("research" not in out and "analysis" not in out, "brief must not leak upstream skill names")
 
     print("[PASS] harness agent team validator")
@@ -1566,17 +1492,18 @@ def test_agent_dispatch_gate():
         repo.mkdir()
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
 
+        evidence_dir = codex_home / "harness" / "evidence"
         invalid_plan = tmp_path / "invalid-plan.json"
         write(invalid_plan, json.dumps({"agents": []}))
         proc = subprocess.run(
-            [sys.executable, str(HARNESS_AGENT_TEAM), "validate", str(invalid_plan), "--repo-root", str(repo), "--emit-evidence"],
+            [sys.executable, str(HARNESS_AGENT_TEAM), "validate", str(invalid_plan), "--repo-root", str(repo), "--emit-evidence",
+             "--evidence-dir", str(evidence_dir)],
             capture_output=True,
             text=True,
             check=False,
             env=env,
         )
         require(proc.returncode != 0, "invalid plans must fail before evidence append")
-        evidence_dir = codex_home / "harness" / "evidence"
         require(not evidence_dir.exists(), "failed validation must not emit evidence")
 
         plan = tmp_path / "plan.json"
@@ -1616,6 +1543,16 @@ def test_agent_dispatch_gate():
             check=False,
             env=env,
         )
+        require(proc.returncode != 0 and "--evidence-dir" in proc.stderr and not codex_home.exists(),
+                f"--emit-evidence without --evidence-dir must fail and write nothing: {proc.stderr or proc.stdout}")
+        proc = subprocess.run(
+            [sys.executable, str(HARNESS_AGENT_TEAM), "validate", str(plan), "--repo-root", str(repo), "--emit-evidence",
+             "--evidence-dir", str(evidence_dir)],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=env,
+        )
         require(proc.returncode == 0, f"validate --emit-evidence failed: {proc.stderr or proc.stdout}")
         events = [
             json.loads(line)
@@ -1646,7 +1583,8 @@ def test_agent_dispatch_gate():
         blocked_home.write_text("not a directory", encoding="utf-8")
         blocked_env = dict(env, CODEX_HOME=str(blocked_home))
         proc = subprocess.run(
-            [sys.executable, str(HARNESS_AGENT_TEAM), "validate", str(plan), "--repo-root", str(repo), "--emit-evidence"],
+            [sys.executable, str(HARNESS_AGENT_TEAM), "validate", str(plan), "--repo-root", str(repo), "--emit-evidence",
+             "--evidence-dir", str(blocked_home / "harness" / "evidence")],
             capture_output=True,
             text=True,
             check=False,
@@ -2079,7 +2017,7 @@ def test_harness_requirements_validator():
         invalid_empty_acceptance = tmp_path / "empty-acceptance.md"
         invalid_empty_acceptance.write_text(
             HARNESS_REQUIREMENTS_TEMPLATE.read_text(encoding="utf-8").replace(
-                "- [ ] Define at least one concrete acceptance criterion.",
+                "- [ ] Define at least one concrete, observable acceptance criterion.",
                 "",
             ),
             encoding="utf-8",
@@ -2090,9 +2028,8 @@ def test_harness_requirements_validator():
         invalid_missing_verification = tmp_path / "missing-verification.md"
         template_without_verification = HARNESS_REQUIREMENTS_TEMPLATE.read_text(encoding="utf-8")
         for command in [
-            "- `python3 test_runner.py`",
+            "- `<the repository's full test command>`",
             "- `git diff --check`",
-            '- `./scripts/verify_codex_env.sh --repo-root "$(pwd)" --codex-home "$HOME/.codex" --claude-home "$HOME/.claude"`',
         ]:
             template_without_verification = template_without_verification.replace(command, "")
         invalid_missing_verification.write_text(template_without_verification, encoding="utf-8")

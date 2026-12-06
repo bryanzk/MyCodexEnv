@@ -356,7 +356,7 @@ def test_lifecycle_skill_routing_doc_is_discoverable():
         "to-spec",
         "chrome-devtools-browser",
         "doc-updater",
-        "verification-loop",
+        "principle-prove-it-works",
         "scripts/harness_checkpoint.py",
         "scripts/verify_codex_env.sh",
     ]
@@ -966,7 +966,11 @@ def test_codex_fluent_markdown_metadata_is_inert():
 def test_subagent_role_routing_contract():
     require("AGENTS.md" in SHIPQ_LIFECYCLE_SKILL.read_text(encoding="utf-8"),
             "ShipQ lifecycle must delegate shared routing to AGENTS.md")
-    paths = [GLOBAL_CODEX_AGENTS, DELIVERY_HARNESS_SKILL]
+    # The owner's role names live in owner-skill-routing; the pinned DHF skill keeps only the generic rule.
+    generic = " ".join(DELIVERY_HARNESS_SKILL.read_text(encoding="utf-8").split())
+    for term in ("A read-only agent never writes", "disjoint", "does not commit, push, deploy"):
+        require(term in generic, f"DHF skill missing generic agent-team rule: {term}")
+    paths = [GLOBAL_CODEX_AGENTS, OWNER_SKILL_ROUTING]
     texts = {path.name + ":" + path.parent.name: " ".join(path.read_text(encoding="utf-8").split()) for path in paths}
     shared_terms = [
         "exact repo-relative write_set",

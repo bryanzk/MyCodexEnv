@@ -1,6 +1,6 @@
 ---
 name: committee-review-loop
-description: Use when a user explicitly asks for a committee or subagents to iteratively review, score, and revise an output until a calibrated target such as 10/10 is reached with evidence.
+description: Use when a user explicitly asks for a committee, expert panel, or subagents to iteratively review, score, and revise an output until a calibrated target such as 10/10 is reached with evidence. Do not use for one-off reviews or ordinary polish passes.
 ---
 
 # Committee Review Loop
@@ -50,14 +50,14 @@ Before asking a worker to revise anything, the first committee round must produc
 
 Freeze `review_rubric` after round 1. Later reviewers may append a new finding with a stable ID, but must not silently change the scoring criteria or remove unresolved ledger items. A blind reviewer may return `rubric_challenges` when a material domain or criterion is missing; the main agent must record a versioned rubric amendment with evidence and reopen the affected ledger instead of mutating the rubric invisibly.
 
-## Plan Governor Contract
+## Hosts Without Sub-agents
 
-- Admit each structured finding before it can drive a revision. Finding admission may result in `MITIGATE_IN_V1`, `MANUAL_CONTROL`, `ACCEPTED_RISK`, `DEFERRED`, `UNSUPPORTED`, `NEEDS_EVIDENCE`, `SCOPE_DECISION_REQUIRED`, or `SCOPE_REBASE_REQUIRED`.
-- Treat `MANUAL_CONTROL`, `ACCEPTED_RISK`, `DEFERRED`, and `UNSUPPORTED` as legitimate outcomes; do not convert them into mandatory architecture merely to improve a score.
-- Product-plan committees must include product or operations representation alongside the relevant engineering and risk perspectives.
-- After the same unresolved category repeats for two rounds, run a simplification review before any further revision.
-- The blind final reviewer must not receive prior history or scores, but must receive the current scope envelope so the review remains scoped.
-- Structured admission checks declared-contract consistency only. Internally consistent but semantically wrong scope, evidence, or manual-control labels remain reviewer/user challenges.
+If the host has no independent sub-agents, run the roles one after another in
+the same session with strict separation: during a committee pass, only review
+and score, and edit nothing; during a revision pass, act only on the
+`revision_brief`. Say in the final report that the reviewers were not
+independent. Where the host can start fresh-context sub-agents, use them for
+the committee and for the blind final review.
 
 ## Roles
 
@@ -145,4 +145,4 @@ Report:
 
 ## Maintenance Verification
 
-When this scoring contract or `dual-committee-review-loop` changes, run `scripts/validate_scoring_contract.py`. This maintenance-only validator is not part of an ordinary artifact review.
+When this scoring contract changes, run `scripts/validate_scoring_contract.py`. This maintenance-only validator is not part of an ordinary artifact review.

@@ -181,7 +181,7 @@ neither.</p>
 <tr>
 <td>Validation and evidence</td>
 <td>Run fresh tests/checks and record <code>check</code>, <code>how it exited</code>, <code>what it showed</code>, <code>when it ran</code>.</td>
-<td><code>verification-loop</code>, <code>scripts/harness_evidence.py</code>, <code>scripts/harness_report.py</code></td>
+<td><code>principle-prove-it-works</code>, <code>scripts/harness_evidence.py</code>, <code>scripts/harness_report.py</code></td>
 </tr>
 <tr>
 <td>Review and QA</td>
@@ -224,7 +224,7 @@ neither.</p>
 <td><code>research</code></td>
 <td>Unknown repo, stale handoff, unclear source ownership, missing context.</td>
 <td>Read-only.</td>
-<td><code>delivery-harness-framework</code>, <code>scripts/harness_recover.py</code>, <code>scripts/harness_env_probe.py</code></td>
+<td><code>delivery-harness-framework</code>, <code>scripts/harness_recover.py</code>, <code>codex-task status</code></td>
 <td>Read durable sources and recover the next safe task before acting.</td>
 </tr>
 <tr>
@@ -259,7 +259,7 @@ neither.</p>
 <td><code>validation</code></td>
 <td>Work is implemented or docs/config changed and needs fresh evidence.</td>
 <td>Tests/checks by default.</td>
-<td><code>verification-loop</code>, <code>scripts/harness_report.py</code>, <code>scripts/verify_codex_env.sh</code></td>
+<td><code>principle-prove-it-works</code>, <code>scripts/harness_report.py</code>, <code>scripts/verify_codex_env.sh</code></td>
 <td>Prove the result with fresh check output and required evidence fields.</td>
 </tr>
 <tr>
@@ -376,9 +376,19 @@ neither.</p>
 <td>Use for repo-local documentation maintenance.</td>
 </tr>
 <tr>
-<td><code>verification-loop</code></td>
-<td>Build/static/test/coverage/security verification before completion.</td>
-<td>Use when a full validation loop is required.</td>
+<td><code>principle-prove-it-works</code></td>
+<td>Before declaring done, check the real artifact, not a proxy (pstack, MIT).</td>
+<td>The user runs it (<code>disable-model-invocation</code>).</td>
+</tr>
+<tr>
+<td><code>create-verification-skill</code>, <code>maintain-verification-skill</code></td>
+<td>Generate, then keep current, a project skill that drives the app and captures evidence (pstack, MIT).</td>
+<td>The user runs them; the project skill goes to <code>.claude/skills/</code> or the Codex project skill directory.</td>
+</tr>
+<tr>
+<td><code>create-formal-verification-skill</code>, <code>maintain-formal-verification-skill</code></td>
+<td>Formally verify one property that tests cannot reach, then keep it in step with the code (pstack, MIT).</td>
+<td>The user runs them; read TLA+ results from the model checker directly.</td>
 </tr>
 <tr>
 <td><code>tdd-guide</code></td>
@@ -443,7 +453,7 @@ neither.</p>
 <tr>
 <td>Durable agent brief</td>
 <td><code>planning</code>, <code>development</code>, <code>handoff</code></td>
-<td>Use <code>docs/templates/harness-agent-brief.md</code> for a durable agent brief when worker contracts need current behavior, desired behavior, key interfaces, acceptance criteria, and out of scope.</td>
+<td>Use <code>codex/skills/delivery-harness-framework/templates/harness-agent-brief.md</code> for a durable agent brief when worker contracts need current behavior, desired behavior, key interfaces, acceptance criteria, and out of scope.</td>
 </tr>
 <tr>
 <td>Expert committee rating loop</td>
@@ -524,7 +534,7 @@ state, lane, checkpoint, and validation boundaries. gstack was retired on
 2026-11-27; do not route to it.</li>
 <li>Prefer deterministic helper scripts when the runtime already provides one;
 do not reimplement their parsing or validation manually.</li>
-<li>Use <code>verification-loop</code> or repo-native checks before any completion claim.</li>
+<li>Use <code>principle-prove-it-works</code> or repo-native checks before any completion claim.</li>
 <li>Keep <code>docs/harness-state.md</code> as an integrator-owned checkpoint surface for
 delegated worker plans; workers should report or write slice-local handoff
 artifacts instead. Single-line main-agent tasks may still append verified

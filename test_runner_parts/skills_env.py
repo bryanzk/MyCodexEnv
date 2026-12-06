@@ -315,6 +315,43 @@ def test_skill_compatibility_checker_contract():
     print("[PASS] skill compatibility checker contract")
 
 
+def test_skill_link_exceptions_cover_only_listed_links():
+    """A listed broken link of a vendored skill is skipped; an unlisted one still fails; a bad list exits."""
+    spec = importlib.util.spec_from_file_location("check_skill_compatibility_links", CHECK_SKILL_COMPATIBILITY)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module  # dataclasses look the module up by name
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(spec.name, None)
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        skills = repo / "codex" / "skills"
+        skill_file = skills / "vendored" / "SKILL.md"
+        write(skill_file, "---\nname: vendored\ndescription: fixture\n---\n"
+                          "See [host](../../docs/host.md) and [other](../../docs/other.md).\n")
+        exceptions = repo / module.LINK_EXCEPTIONS_PATH
+        write(exceptions, json.dumps({"exceptions": [
+            {"skill": "vendored/SKILL.md", "target": "../../docs/host.md", "reason": "fixture", "upstream": "fixture"}]}))
+        listed = module.load_link_exceptions(repo)
+        missing = {item.detail.split(": ", 1)[1]
+                   for item in module.check_frontmatter_and_references(skill_file, skills, repo, listed)
+                   if item.code == "missing_relative_reference" and item.severity == "error"}
+        require(missing == {"../../docs/other.md"},
+                f"only the listed link may be skipped; the unlisted one must still fail: {missing}")
+        write(exceptions, json.dumps({"exceptions": [{"skill": "vendored/SKILL.md"}]}))
+        try:
+            module.load_link_exceptions(repo)
+        except SystemExit as exc:
+            require("cannot read" in str(exc), f"a malformed exception list must say so: {exc}")
+        else:
+            require(False, "a malformed exception list must stop the check")
+        exceptions.unlink()
+        require(module.load_link_exceptions(repo) == set(), "no exception file means no exceptions")
+    print("[PASS] skill link exceptions cover only listed links")
+
+
 def test_codex_skill_loader_system_snapshot_rule():
     """The host owns skills/.system; its bundled set changes between host versions.
 

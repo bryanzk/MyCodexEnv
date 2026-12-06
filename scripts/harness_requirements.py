@@ -30,6 +30,7 @@ TASK_DEMAND_FIELDS = {
 }
 TASK_DEMAND_REQUIRED = ["estimated_level", "L", "H_tool", "S_state", "N_obs"]
 TASK_DEMAND_LEVELS = {"low", "medium", "high"}
+UNKNOWN_TASK_DEMAND = {"estimated_level": "unknown", "S_state": "unknown"}
 
 
 def parse_sections(text: str) -> dict[str, list[str]]:
@@ -83,7 +84,7 @@ def validate_task_demand(lines: list[str]) -> list[str]:
 def validate_requirements(path: Path) -> list[str]:
     try:
         sections = parse_sections(path.read_text(encoding="utf-8"))
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         return [f"read failed: {exc}"]
 
     errors: list[str] = []
@@ -116,6 +117,39 @@ def validate_requirements(path: Path) -> list[str]:
         errors.append("at least one verification command is required")
 
     return errors
+
+
+def latest_validated_task_demand(repo_root: Path) -> dict[str, str]:
+    plans_dir = repo_root / "docs" / "plans"
+    if not plans_dir.is_dir():
+        return dict(UNKNOWN_TASK_DEMAND)
+
+    candidates: list[tuple[int, str, Path]] = []
+    for path in plans_dir.rglob("*.md"):
+        try:
+            candidates.append((path.stat().st_mtime_ns, str(path), path))
+        except (OSError, UnicodeError):
+            continue
+
+    for _, _, path in sorted(candidates, reverse=True):
+        if validate_requirements(path):
+            continue
+        try:
+            sections = parse_sections(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            continue
+        values: dict[str, str] = {}
+        for raw_line in meaningful_lines(sections.get("Task Demand (D_task)", [])):
+            line = raw_line.removeprefix("- ").strip()
+            if ":" not in line:
+                continue
+            label, value = line.split(":", 1)
+            field = TASK_DEMAND_FIELDS.get(label.strip())
+            if field in {"estimated_level", "S_state"}:
+                values[field] = value.strip()
+        if values.get("estimated_level") and values.get("S_state"):
+            return {"estimated_level": values["estimated_level"], "S_state": values["S_state"]}
+    return dict(UNKNOWN_TASK_DEMAND)
 
 
 def cmd_validate(args: argparse.Namespace) -> int:

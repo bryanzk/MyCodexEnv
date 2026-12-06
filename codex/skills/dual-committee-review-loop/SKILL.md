@@ -158,3 +158,7 @@ Return:
 - Sending broad repo context when a small artifact or excerpt is enough.
 - Hiding a failed Claude CLI call behind a summary.
 - Using a fake Claude review result instead of real command output.
+
+## Maintenance Verification
+
+When this scoring contract, `references/claude-cli-protocol.md`, or the evals change, run `scripts/validate_dual_scoring_contract.py`. This maintenance-only validator is not part of an ordinary artifact review.

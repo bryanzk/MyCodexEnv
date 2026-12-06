@@ -33,18 +33,28 @@ def _is_productive(event: dict[str, Any]) -> bool:
 def _max_repeated_command_count(events: list[dict[str, Any]]) -> int:
     sorted_events = sorted(events, key=lambda event: _text(event.get("timestamp")))
     max_count = 0
-    current_command = ""
+    current_command = None
     current_count = 0
 
     for event in sorted_events:
         if _is_productive(event):
-            current_command = ""
+            current_command = None
             current_count = 0
             continue
 
         command = _text(event.get("command"))
-        if not command:
-            current_command = ""
+        if command:
+            command = ("text", command)
+        else:
+            fingerprint = ""
+            if event.get("command_present") is True:
+                fingerprint = _text(event.get("command_sha256_prefix"))
+            metadata = event.get("metadata")
+            if not fingerprint and isinstance(metadata, dict) and metadata.get("command_present") is True:
+                fingerprint = _text(metadata.get("command_sha256_prefix"))
+            command = ("hash", fingerprint) if fingerprint else None
+        if command is None:
+            current_command = None
             current_count = 0
             continue
         if command == current_command:

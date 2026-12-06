@@ -500,7 +500,7 @@
 
       <section class="section" id="flow">
         <h2>Archive Flow</h2>
-        <div class="section-note">Classic Mermaid flow retained for comparison. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>harness_env_probe.py</code>, or <code>harness_checkpoint.py</code>; <code>light</code> does not require those helpers.</div>
+        <div class="section-note">Classic Mermaid flow retained for comparison. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code>, or <code>harness_checkpoint.py</code>; <code>light</code> does not require those helpers.</div>
         <div class="mermaid-wrap" data-zoom="1">
           <div class="zoom-controls">
             <button type="button" data-action="in">+</button>
@@ -513,7 +513,7 @@ flowchart TD
   AGENTS["Read AGENTS.md<br/>README and docs/repo-index.md"]
   ProfileDecision{"Does the owner's profile require governed recovery?"}
   Recover["Governed matching signal only<br/>harness_recover.py --json"]
-  Env["Governed matching signal only<br/>harness_env_probe.py --json"]
+  Env["Governed matching signal only<br/>codex-task status"]
   NeedsReq{"Are goal, scope,<br/>and acceptance clear?"}
   Req["Requirements lock<br/>planner / req-to-dev / task-flow-orchestrator"]
   ReqVal["harness_requirements.py validate PATH"]
@@ -525,7 +525,7 @@ flowchart TD
   Dev["Implementation<br/>tdd-guide / atdd-guide / scoped workers"]
   Team{"Parallel agents?"}
   TeamVal["harness_agent_team.py validate PLAN.json"]
-  Val["Verification and evidence<br/>verification-loop / harness_report.py / test_runner.py"]
+  Val["Verification and evidence<br/>principle-prove-it-works / harness_report.py / test_runner.py"]
   QA["QA / security / review<br/>chrome-devtools-browser / security-reviewer / code-review"]
   Ship["Ship / deploy<br/>pr"]
   Docs["Documentation release<br/>doc-updater"]
@@ -583,13 +583,13 @@ flowchart TD
               <tr>
                 <td class="phase">Start / recover</td>
                 <td><span class="badge primary">delivery-harness-framework</span></td>
-                <td><code>scripts/harness_recover.py --json</code><br><code>scripts/harness_env_probe.py --json</code></td>
+                <td><code>scripts/harness_recover.py --json</code><br><code>codex-task status</code></td>
                 <td>Only governed recovery, handoff, ownership, private-data, remote, destructive, or unreadable-profile-record escalation signals; light runs none of these helpers.</td>
               </tr>
               <tr>
                 <td class="phase">Requirements</td>
                 <td><span class="badge decision">planner</span><span class="badge decision">req-to-dev</span><span class="badge decision">task-flow-orchestrator</span></td>
-                <td><code>docs/templates/harness-requirements.md</code><br><code>scripts/harness_requirements.py validate PATH</code><br><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> / ADR</td>
+                <td><code>codex/skills/delivery-harness-framework/templates/harness-requirements.md</code><br><code>scripts/harness_requirements.py validate PATH</code><br><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> / ADR</td>
                 <td>The goal, scope, audience, constraints, domain vocabulary, success criteria, or acceptance tests are not locked.</td>
               </tr>
               <tr>
@@ -601,7 +601,7 @@ flowchart TD
               <tr>
                 <td class="phase">Engineering / design planning</td>
                 <td><span class="badge decision">planner</span><span class="badge decision">critique</span></td>
-                <td><code>scripts/harness_agent_team.py validate PLAN.json</code> when parallel work is proposed<br><code>docs/templates/harness-agent-brief.md</code> when a worker needs a durable contract</td>
+                <td><code>scripts/harness_agent_team.py validate PLAN.json</code> when parallel work is proposed<br><code>codex/skills/delivery-harness-framework/templates/harness-agent-brief.md</code> when a worker needs a durable contract</td>
                 <td>Architecture, API, data flow, migration, visual structure, vertical slices, <code>AFK</code>/<code>HITL</code>, or multi-agent ownership must be decided.</td>
               </tr>
               <tr>
@@ -612,7 +612,7 @@ flowchart TD
               </tr>
               <tr>
                 <td class="phase">Verification / evidence</td>
-                <td><span class="badge verify">verification-loop</span><span class="badge verify">harness_report.py</span></td>
+                <td><span class="badge verify">principle-prove-it-works</span><span class="badge verify">harness_report.py</span></td>
                 <td><code>python3 test_runner.py</code><br><code>git diff --check</code><br><code>scripts/verify_codex_env.sh ...</code></td>
                 <td>Before declaring completion, after code/config/docs changes, or when a debug task needs a runnable feedback loop first.</td>
               </tr>

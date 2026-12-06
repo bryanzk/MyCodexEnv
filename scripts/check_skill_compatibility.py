@@ -33,6 +33,7 @@ FRONTMATTER_RE = re.compile(r"\A---\s*\n(?P<body>.*?)\n---\s*(?:\n|\Z)", re.DOTA
 FIELD_RE = re.compile(r"^(?P<key>[A-Za-z][A-Za-z0-9_-]*):(?P<value>.*)$")
 MARKDOWN_LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 FENCED_CODE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
+LINK_EXCEPTIONS_PATH = Path("docs") / "skill-link-exceptions.json"
 URL_SCHEMES = ("http:", "https:", "mailto:", "data:", "skill:", "plugin:", "app:", "file:")
 
 
@@ -162,7 +163,27 @@ def reference_exists(skill_file: Path, target: str, scan_root: Path, repo_root: 
     return any((base / target).resolve().exists() for base in bases)
 
 
-def check_frontmatter_and_references(skill_file: Path, scan_root: Path, repo_root: Path) -> list[Finding]:
+def load_link_exceptions(repo_root: Path) -> set[tuple[str, str]]:
+    """Accepted broken links as (skill file relative to its skills root, target).
+
+    A missing file means no exceptions; a malformed file is an error, so a typo
+    cannot silently accept every link."""
+    path = repo_root / LINK_EXCEPTIONS_PATH
+    if not path.is_file():
+        return set()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {(str(item["skill"]), str(item["target"])) for item in data["exceptions"]}
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"ERROR: cannot read {path}: {exc}")
+
+
+def check_frontmatter_and_references(
+    skill_file: Path,
+    scan_root: Path,
+    repo_root: Path,
+    link_exceptions: set[tuple[str, str]] | None = None,
+) -> list[Finding]:
     display = relative_display(skill_file, repo_root)
     findings: list[Finding] = []
     try:
@@ -195,6 +216,8 @@ def check_frontmatter_and_references(skill_file: Path, scan_root: Path, repo_roo
         if target is None:
             continue
         if not reference_exists(skill_file, target, scan_root, repo_root):
+            if (skill_file.relative_to(scan_root).as_posix(), target) in (link_exceptions or set()):
+                continue
             severity = "warning" if target.startswith("examples/") else "error"
             findings.append(
                 Finding(
@@ -357,6 +380,7 @@ def main() -> int:
         roots.append(("runtime", codex_home / "skills"))
     roots.extend(("plugin", Path(raw).expanduser().resolve()) for raw in args.plugin_root)
 
+    link_exceptions = load_link_exceptions(repo_root)
     seen_skill_files: set[Path] = set()
     findings: list[Finding] = []
     helper_count = 0
@@ -373,7 +397,7 @@ def main() -> int:
             if resolved_skill in seen_skill_files:
                 continue
             seen_skill_files.add(resolved_skill)
-            findings.extend(check_frontmatter_and_references(skill_file, root, repo_root))
+            findings.extend(check_frontmatter_and_references(skill_file, root, repo_root, link_exceptions))
             for helper in helper_files(skill_file.parent):
                 helper_count += 1
                 finding = syntax_finding(helper, repo_root)

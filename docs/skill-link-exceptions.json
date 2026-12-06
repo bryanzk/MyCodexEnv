@@ -1,0 +1,35 @@
+{
+  "description": "Broken relative links in vendored skills that check_skill_compatibility.py accepts. One entry per link; a link not listed here is still an error.",
+  "exceptions": [
+    {
+      "skill": "create-verification-skill/SKILL.md",
+      "target": "../../docs/harness/claude-code.md",
+      "reason": "The pstack host notes are not copied; skill-map.md of delivery-harness-framework gives the one path they map.",
+      "upstream": "https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/harness/pstack/claude-code/docs/harness/claude-code.md"
+    },
+    {
+      "skill": "maintain-verification-skill/SKILL.md",
+      "target": "../../docs/harness/claude-code.md",
+      "reason": "The pstack host notes are not copied; skill-map.md of delivery-harness-framework gives the one path they map.",
+      "upstream": "https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/harness/pstack/claude-code/docs/harness/claude-code.md"
+    },
+    {
+      "skill": "create-formal-verification-skill/SKILL.md",
+      "target": "../../docs/harness/claude-code.md",
+      "reason": "The pstack host notes are not copied; skill-map.md of delivery-harness-framework gives the one path they map.",
+      "upstream": "https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/harness/pstack/claude-code/docs/harness/claude-code.md"
+    },
+    {
+      "skill": "maintain-formal-verification-skill/SKILL.md",
+      "target": "../../docs/harness/claude-code.md",
+      "reason": "The pstack host notes are not copied; skill-map.md of delivery-harness-framework gives the one path they map.",
+      "upstream": "https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/harness/pstack/claude-code/docs/harness/claude-code.md"
+    },
+    {
+      "skill": "create-formal-verification-skill/SKILL.md",
+      "target": "../statechart/SKILL.md",
+      "reason": "statechart is not a verification skill and is not copied; read the model checker's output directly.",
+      "upstream": "https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/harness/pstack/claude-code/skills/statechart/SKILL.md"
+    }
+  ]
+}
