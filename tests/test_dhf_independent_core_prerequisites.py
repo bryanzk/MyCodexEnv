@@ -170,6 +170,60 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
             self.assertEqual(failure["status"], "error")
             self.assertIn("missing_source", {item["code"] for item in failure["errors"]})
 
+    def test_snapshot_compare_needs_the_same_conformance_receipts_and_cells(self) -> None:
+        """A receipt recorded here must be in the next release of the source before it is taken."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            source, consumer = tmp_path / "source", tmp_path / "consumer"
+            content = b'{"version":1}\n'
+            for root in (source, consumer):
+                (root / "docs").mkdir(parents=True)
+                (root / "runtime").mkdir()
+                (root / "runtime" / "contract.json").write_bytes(content)
+            (consumer / "release.sha256").write_text(f"{digest(content)}  runtime/contract.json\n", encoding="utf-8")
+            manifest = tmp_path / "pin.json"
+            manifest.write_text(json.dumps({
+                "manifest_version": 1, "consumer": "FixtureConsumer",
+                "pin": {"kind": "release", "release": "v0.1.0", "source_revision": "a" * 40, "repository": "example/source",
+                        "release_manifest": "release.sha256", "packet_schema_version": 1},
+                "files": [{"source": "runtime/contract.json", "consumer": "runtime/contract.json", "sha256": digest(content)}],
+            }), encoding="utf-8")
+            receipt = {"probe": "restrict.p", "host": "h", "host_version": "1", "machine": "m", "result": "pass",
+                       "key_output": "blocked", "timestamp": "2026-12-05T00:00:00Z"}
+            cells = {"h": {"restrict": {"status": "enforced_verified", "probes": ["restrict.p"], "note": "n"}}}
+
+            def table(root: Path, receipts: list, cell_table: dict, supporting: str) -> None:
+                (root / "docs" / "dhf-conformance.json").write_text(json.dumps(
+                    {"receipts": receipts, "cells": cell_table, "supporting": [{"id": "s", "source": supporting}]}), encoding="utf-8")
+
+            def compare() -> subprocess.CompletedProcess[str]:
+                return run(str(COMPARE), "--source", str(source), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+
+            table(source, [receipt], cells, "dhf/x.py")
+            table(consumer, [receipt], cells, "codex/x.py")
+            same = compare()
+            self.assertEqual(same.returncode, 0, same.stdout + same.stderr)
+
+            table(consumer, [receipt, {**receipt, "timestamp": "2026-12-06T00:00:00Z"}], cells, "codex/x.py")
+            newer_here = compare()
+            self.assertEqual(newer_here.returncode, 1, newer_here.stdout)
+            drift = {item["code"]: item for item in json.loads(newer_here.stdout)["drift"]}
+            self.assertEqual(drift["conformance_receipts_differ"]["message"], "only in the source release: 0, only here: 1")
+            human = run(str(COMPARE), "--source", str(source), "--consumer", str(consumer), "--manifest", str(manifest))
+            self.assertIn("copy them there, release, then take the release", human.stderr)
+            self.assertNotIn("a pinned file is a copy", human.stderr)
+
+            table(consumer, [receipt], {"h": {"restrict": {**cells["h"]["restrict"], "note": "changed here"}}}, "codex/x.py")
+            other_cell = compare()
+            self.assertEqual(other_cell.returncode, 1, other_cell.stdout)
+            drift = {item["code"]: item for item in json.loads(other_cell.stdout)["drift"]}
+            self.assertEqual(drift["conformance_cells_differ"]["message"], "h/restrict")
+            self.assertNotIn("conformance_receipts_differ", drift)
+
+            (source / "docs" / "dhf-conformance.json").unlink()
+            no_source_table = compare()
+            self.assertEqual(no_source_table.returncode, 0, no_source_table.stdout)
+
     def test_release_pin_matches_this_repository(self) -> None:
         """Every file of the pin is a byte copy of the pinned release; the Guard core is one of them."""
         manifest = json.loads(PIN.read_text(encoding="utf-8"))

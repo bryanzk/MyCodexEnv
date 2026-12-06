@@ -25,6 +25,7 @@ from typing import Any
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 RELEASE_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 RELEASE_LINE_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
+CONFORMANCE = "docs/dhf-conformance.json"
 REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -192,11 +193,46 @@ def compare(source_root: Path | None, consumer_root: Path, manifest: dict[str, A
         if not item_drift:
             matched += 1
 
+    if source_root is not None:
+        drift.extend(compare_conformance(source_root, consumer_root))
+
     if errors:
         return 2, result_payload("error", manifest, manifest_path, matched, drift, errors)
     if drift:
         return 1, result_payload("drift", manifest, manifest_path, matched, drift, errors)
     return 0, result_payload("match", manifest, manifest_path, matched, drift, errors)
+
+
+def compare_conformance(source_root: Path, consumer_root: Path) -> list[dict[str, str]]:
+    """The host receipts and the cells of the two conformance tables must be the same.
+
+    A receipt is recorded here first; the next release of the source must carry
+    it. The list of supporting mechanisms names paths of each repository and may
+    differ. Compared only when both repositories have the table."""
+    source_path, consumer_path = source_root / CONFORMANCE, consumer_root / CONFORMANCE
+    if not source_path.is_file() or not consumer_path.is_file():
+        return []
+    try:
+        source = json.loads(source_path.read_text(encoding="utf-8"))
+        consumer = json.loads(consumer_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [{"code": "conformance_unreadable", "path": CONFORMANCE, "message": str(exc)}]
+    drift: list[dict[str, str]] = []
+    source_cells, consumer_cells = source.get("cells") or {}, consumer.get("cells") or {}
+    cells = sorted(f"{host}/{function}" for host in set(source_cells) | set(consumer_cells)
+                   for function in set(source_cells.get(host) or {}) | set(consumer_cells.get(host) or {})
+                   if (source_cells.get(host) or {}).get(function) != (consumer_cells.get(host) or {}).get(function))
+    if cells:
+        drift.append({"code": "conformance_cells_differ", "path": CONFORMANCE, "message": ", ".join(cells)})
+
+    def receipts(table: dict[str, Any]) -> set[str]:
+        return {json.dumps(item, sort_keys=True, ensure_ascii=False) for item in table.get("receipts") or []}
+
+    only_source, only_consumer = receipts(source) - receipts(consumer), receipts(consumer) - receipts(source)
+    if only_source or only_consumer:
+        drift.append({"code": "conformance_receipts_differ", "path": CONFORMANCE,
+                      "message": f"only in the source release: {len(only_source)}, only here: {len(only_consumer)}"})
+    return drift
 
 
 def result_payload(
@@ -225,8 +261,11 @@ def print_human(payload: dict[str, Any]) -> None:
     summary = payload["summary"]
     print(f"files: total={summary['total']} matched={summary['matched']} drifted={summary['drifted']} errors={summary['errors']}")
     for item in payload["drift"]:
-        print(f"drift: {item['code']} {item['path']}")
-    if payload["drift"]:
+        print(f"drift: {item['code']} {item['path']}" + (f": {item['message']}" if item.get("message") else ""))
+    if any(item["code"].startswith("conformance_") for item in payload["drift"]):
+        print("the receipts and cells recorded here go into docs/dhf-conformance.json of the source repository "
+              "before its release: copy them there, release, then take the release", file=sys.stderr)
+    if any(not item["code"].startswith("conformance_") for item in payload["drift"]):
         print("a pinned file is a copy: change it in the source repository, release, then copy the file and the "
               "release manifest and bump docs/dhf-core-pin.json in one pull request", file=sys.stderr)
     for item in payload["errors"]:

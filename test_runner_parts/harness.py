@@ -521,7 +521,9 @@ def test_dhf_conformance_table_and_version_rule():
                 *[arg for name in sorted(skipped) for arg in ("--skip-check", name)]]
         (tmp_path / ".claude").mkdir()
         env = os.environ.copy()
-        env["FAKE_CODEX_VERSION"] = "0.172.0"
+        # The newest version with a receipt for every probe that the cells list; the
+        # shell-write and cross-workspace probes have none on 0.172.0.
+        env["FAKE_CODEX_VERSION"] = "0.173.0"
         code, out, err = run(base, env=env)
         require("PASS:codex_host_probe_receipt" in out and "PASS:codex_version" in out,
                 f"verify must accept a Codex version that has host probe receipts: {err or out}")
