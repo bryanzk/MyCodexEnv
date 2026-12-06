@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "mcp__claude_ai_Linear",
-      "mcp__Linear"
+      "mcp__Linear",
+      "Read(~/.claude/skills/**)"
     ],
     "ask": [
       "mcp__claude_ai_Linear__delete_*",

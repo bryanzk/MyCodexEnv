@@ -2296,6 +2296,10 @@ def test_sync_claude_installs_shared_skills():
 def test_sync_claude_merges_managed_settings():
     managed = json.loads((ROOT / "claude" / "settings.managed.json").read_text(encoding="utf-8"))["permissions"]
     require("mcp__claude_ai_Linear" in managed.get("allow", []), "managed settings should allow the local Linear connector")
+    require("Read(~/.claude/skills/**)" in managed.get("allow", []),
+            "managed settings should allow reading skill reference files, which skills read outside the project")
+    require(not any(rule.startswith(("Write(", "Edit(")) and "skills" in rule for rule in managed.get("allow", [])),
+            "the skills directory may be read without a prompt, not written")
     require("mcp__claude_ai_Linear__delete_*" in managed.get("ask", []), "Linear deletes should still ask")
 
     def sync(claude_home: Path):
