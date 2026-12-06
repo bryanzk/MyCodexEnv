@@ -352,6 +352,60 @@ def test_skill_link_exceptions_cover_only_listed_links():
     print("[PASS] skill link exceptions cover only listed links")
 
 
+def test_claude_skill_link_targets_need_read_rules():
+    """Each symlinked Claude skill needs a Read rule for its resolved target; verify runs the check."""
+    spec = importlib.util.spec_from_file_location("claude_skill_link_reads", CLAUDE_SKILL_LINK_READS)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside_tmp:
+        home = Path(os.path.realpath(tmp))
+        outside = Path(os.path.realpath(outside_tmp))
+        claude_home = home / ".claude"
+        skills = claude_home / "skills"
+        require(module.missing_rules(claude_home, home) == [], "no skills directory means nothing to check")
+        (skills / "plain").mkdir(parents=True)
+        (home / "a" / "covered").mkdir(parents=True)
+        (home / "b" / "uncovered").mkdir(parents=True)
+        (home / "app" / "Versions" / "1.2" / "skill").mkdir(parents=True)
+        (home / "app" / "Versions" / "Current").symlink_to("1.2")
+        (outside / "far").mkdir()
+        (skills / "covered").symlink_to(home / "a" / "covered")
+        (skills / "uncovered").symlink_to(home / "b" / "uncovered")
+        (skills / "versioned").symlink_to(home / "app" / "Versions" / "Current" / "skill")
+        (skills / "far").symlink_to(outside / "far")
+        (skills / "broken").symlink_to(home / "missing")
+
+        def missing():
+            return {name: rule for name, _target, rule in module.missing_rules(claude_home, home)}
+
+        require(set(missing()) == {"covered", "uncovered", "versioned", "far"},
+                f"without settings.json every live link lacks a rule; a broken link is skipped: {missing()}")
+        write(claude_home / "settings.json", "{not json")
+        require(len(missing()) == 4, "unreadable settings mean no rules")
+        allow = ["Read(~/.claude/skills/**)", "Read(~/a/covered/**)", "Read(~/app/Versions/Current/skill/**)"]
+        write(claude_home / "settings.json", json.dumps({"permissions": {"allow": allow}}))
+        found = missing()
+        require(set(found) == {"uncovered", "versioned", "far"},
+                f"Claude Code matches the resolved target, so a rule through a link does not cover it: {found}")
+        require(found["uncovered"] == "Read(~/b/uncovered/**)", f"a target under home is suggested with ~/: {found}")
+        require(found["far"] == f"Read(/{outside / 'far'}/**)", f"a target outside home is suggested with //: {found}")
+        allow[2] = "Read(~/app/Versions/*/skill/**)"
+        allow += ["Read(~/b/uncovered/**)", f"Read(/{outside / 'far'}/**)"]
+        write(claude_home / "settings.json", json.dumps({"permissions": {"allow": allow}}))
+        require(missing() == {}, f"a * segment matches the version directory: {missing()}")
+        allow.pop()
+        write(claude_home / "settings.json", json.dumps({"permissions": {"allow": allow}}))
+        code, _out, err = run([sys.executable, "-B", str(CLAUDE_SKILL_LINK_READS),
+                               "--claude-home", str(claude_home), "--home", str(home)])
+        require(code == 1 and f"Read(/{outside / 'far'}/**)" in err and "claude/settings.managed.json" in err,
+                f"the check must fail and name the rule to add: {code} {err}")
+    script_text = VERIFY.read_text(encoding="utf-8")
+    require("run_check claude_skill_link_targets_readable" in script_text,
+            "verify_codex_env.sh must run the skill link read check")
+    print("[PASS] claude skill link targets need read rules")
+
+
 def test_codex_skill_loader_system_snapshot_rule():
     """The host owns skills/.system; its bundled set changes between host versions.
 

@@ -2300,6 +2300,9 @@ def test_sync_claude_merges_managed_settings():
             "managed settings should allow reading skill reference files, which skills read outside the project")
     require(not any(rule.startswith(("Write(", "Edit(")) and "skills" in rule for rule in managed.get("allow", [])),
             "the skills directory may be read without a prompt, not written")
+    read_rules = [rule for rule in managed.get("allow", []) if rule.startswith("Read(")]
+    require(all(rule.endswith("/**)") and "skills/" in rule for rule in read_rules),
+            f"each managed Read rule must cover one skills directory, nothing wider: {read_rules}")
     require("mcp__claude_ai_Linear__delete_*" in managed.get("ask", []), "Linear deletes should still ask")
 
     def sync(claude_home: Path):

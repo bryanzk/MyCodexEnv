@@ -467,6 +467,11 @@
       "audience": ["codex", "human"]
     },
     {
+      "path": "scripts/claude_skill_link_reads.py",
+      "role": "checks that each symlinked Claude skill target has a Read allow rule",
+      "audience": ["codex", "human"]
+    },
+    {
       "path": "scripts/check_codex_skill_loader.py",
       "role": "network-denied Codex app-server skills/list loader gate",
       "audience": ["codex", "human"]
