@@ -3,7 +3,11 @@
     "allow": [
       "mcp__claude_ai_Linear",
       "mcp__Linear",
-      "Read(~/.claude/skills/**)"
+      "Read(~/.claude/skills/**)",
+      "Read(~/.codex/skills/ste-zh/**)",
+      "Read(~/.agents/skills/modern-web-guidance/**)",
+      "Read(~/github/show-me-you-want-skill/skills/smyw/**)",
+      "Read(//Applications/ego lite.app/Contents/Frameworks/ego Framework.framework/Versions/*/Resources/ego-skills/ego-browser/**)"
     ],
     "ask": [
       "mcp__claude_ai_Linear__delete_*",

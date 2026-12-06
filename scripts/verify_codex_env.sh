@@ -313,6 +313,7 @@ sys.exit(1 if missing else 0)
 PY
 }
 results+=("$(run_check claude_settings_managed_permissions claude_managed_settings_ok)")
+results+=("$(run_check claude_skill_link_targets_readable python3 "${REPO_ROOT}/scripts/claude_skill_link_reads.py" --claude-home "${CLAUDE_HOME}")")
 
 repo_skills_dir="${REPO_ROOT}/codex/skills"
 codex_skills_dir="${CODEX_HOME}/skills"
@@ -454,6 +455,9 @@ report_file="${REPO_ROOT}/TEST_VERIFICATION.md"
 } >> "${report_file}"
 
 if [[ ${failed} -gt 0 ]]; then
+  if [[ " ${results[*]} " == *" FAIL:claude_skill_link_targets_readable "* ]]; then
+    python3 "${REPO_ROOT}/scripts/claude_skill_link_reads.py" --claude-home "${CLAUDE_HOME}" || true
+  fi
   for line in "${results[@]}"; do
     if [[ "${line}" == "FAIL:codex_version" || "${line}" == "FAIL:codex_host_probe_receipt" ]]; then
       echo "Codex CLI ${codex_version} has no passing host probe results on this machine. This is not a fault in the repository: Codex was upgraded, and the Guard was not yet tested on the new version. In a terminal, run: scripts/codex_upgrade.sh --probe" >&2

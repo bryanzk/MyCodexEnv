@@ -182,6 +182,7 @@ neither.
 - `docs/plans/2026-06-15-dhf-independent-core-requirements.md`: reviewed copy/adapt/exclude, installer, doctor, packet, pin-bump, CI, privacy, and rollback contract for independent extraction.
 - `scripts/headroom_filter.py`: optional stdin filter for compressing large command outputs with Headroom before sending them into agent context.
 - `scripts/audit_skills.py`: report-only skill governance audit for repo/global/.agents skill sources and local usage traces.
+- `scripts/claude_skill_link_reads.py`: checks that each `~/.claude/skills/<name>` symlink resolves into a directory covered by a `Read(...)` allow rule; `verify_codex_env.sh` runs it as `claude_skill_link_targets_readable`.
 - `scripts/check_skill_compatibility.py`: offline compatibility gate for local skill manifests, helper syntax, relative links, and ordinary managed parity; retired gstack, Sepia, and ccwf runtime copies are skipped; ephemeral `.system` projections are loader-gated separately.
 - `scripts/check_codex_skill_loader.py`: network-denied `app-server skills/list` gate that verifies every expected repo/runtime skill path is loaded and enabled with no loader errors.
 - `docs/skill-governance-20260608.md`: skill governance baseline and cleanup policy notes.

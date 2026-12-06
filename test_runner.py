@@ -86,6 +86,7 @@ TESTS = [
     test_codex_cli_resolver_skips_broken_candidates,
     test_skill_compatibility_checker_contract,
     test_skill_link_exceptions_cover_only_listed_links,
+    test_claude_skill_link_targets_need_read_rules,
     test_codex_skill_loader_system_snapshot_rule,
     test_codex_skill_loader_gate,
     test_sync_retired_hooks_check_before_move,
