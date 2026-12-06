@@ -426,6 +426,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: unknown probe {probe_id}", file=sys.stderr)
             return 2
         host = probes[probe_id]["host"]
+        if host == "claude-code-local":
+            # require-receipt counts a Claude Code local receipt only for the adapter build that it names.
+            print("ERROR: record a claude-code-local receipt with scripts/dhf_conformance.py record --adapter-digest <digest> "
+                  "of a DHF checkout; this copy cannot name the adapter build", file=sys.stderr)
+            return 2
         if args.command == "probe-installed":
             try:
                 outcome = probe_installed(args.codex_home.expanduser(), args.interpreter)

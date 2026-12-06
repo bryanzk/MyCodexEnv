@@ -405,6 +405,17 @@ def test_dhf_conformance_table_and_version_rule():
     table_path = ROOT / "docs" / "dhf-conformance.json"
     code, out, err = run([sys.executable, str(script), "check"], cwd=ROOT)
     require(code == 0 and "conformance table consistent" in out, f"conformance table must validate: {err or out}")
+    with tempfile.TemporaryDirectory() as tmp:
+        copy_root = Path(tmp)
+        for relative in ("docs/dhf-conformance.json", "scripts/dhf_conformance.py"):
+            (copy_root / relative).parent.mkdir(parents=True, exist_ok=True)
+            (copy_root / relative).write_bytes((ROOT / relative).read_bytes())
+        before = (copy_root / "docs" / "dhf-conformance.json").read_bytes()
+        code, out, err = run([sys.executable, str(copy_root / "scripts" / "dhf_conformance.py"), "--repo-root", str(copy_root), "record",
+                              "--probe", "observe.cc-local-tool-record", "--result", "pass", "--key-output", "fixture",
+                              "--host-version", "2.1.333", "--machine", "fixture"], cwd=copy_root)
+        require(code == 2 and "--adapter-digest" in err and (copy_root / "docs" / "dhf-conformance.json").read_bytes() == before,
+                f"this copy must refuse a Claude Code local receipt, which needs the adapter build: {code} {err or out}")
     sys.path.insert(0, str(ROOT / "scripts"))
     try:
         import dhf_conformance

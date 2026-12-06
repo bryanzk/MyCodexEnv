@@ -110,7 +110,7 @@ Harness Runtime 把 agent 工作从“prompt + 工具”扩展为一套可恢复
 
 - [`docs/HARNESS_RUNTIME.md`](docs/HARNESS_RUNTIME.md) — workflow 与 infra 合同
 - [`docs/dhf-spec.md`](docs/dhf-spec.md) — DHF 规范：功能、门、档位、证据。这里是原样副本，权威的一份在 DHF 核心的源码仓库里
-- [`bryanzk/delivery-harness-framework`](https://github.com/bryanzk/delivery-harness-framework) — DHF 核心的源码仓库。本仓库取用它的 `v0.6.1` 发布版，文件清单见 [`docs/dhf-core-pin.json`](docs/dhf-core-pin.json)
+- [`bryanzk/delivery-harness-framework`](https://github.com/bryanzk/delivery-harness-framework) — DHF 核心的源码仓库。本仓库取用它的 `v0.6.2` 发布版，文件清单见 [`docs/dhf-core-pin.json`](docs/dhf-core-pin.json)
 - [deliveryharness.com](https://deliveryharness.com) — DHF 公开指南，由本仓库的 `docs/` 发布
 - [`docs/LIFECYCLE_SKILL_ROUTING.md`](docs/LIFECYCLE_SKILL_ROUTING.md) — 可选的 skill 路由参考，不是合同（DHF 只定义门，不定义路）
 - [`docs/MODEL_ROUTER_EVAL_MATRIX.md`](docs/MODEL_ROUTER_EVAL_MATRIX.md) — 已退役 model router 的历史评估，不是当前合同
