@@ -257,6 +257,42 @@ def run_registered_tests(tests: list, *, output=None, error_output=None, require
     return 0
 
 
+# Tests must not write the real Codex home. The observer writes its loaded
+# receipt to $CODEX_HOME/harness/loaded-receipt.json and falls back to
+# ~/.codex, so a test that runs it without CODEX_HOME rewrites the receipt that
+# sync_codex_home.sh reads back (loaded_readback_mismatch). A Codex session on
+# this machine may write the same file while the suite runs; its receipt names
+# the installed hook, so only a write that names another hook path counts.
+def real_codex_home() -> Path:
+    return Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).expanduser()
+
+
+def real_home_snapshot(codex_home: Path) -> dict:
+    receipt = codex_home / "harness" / "loaded-receipt.json"
+    try:
+        data = receipt.read_bytes()
+        return {"sha256": hashlib.sha256(data).hexdigest(), "mtime_ns": receipt.stat().st_mtime_ns}
+    except FileNotFoundError:
+        return {"sha256": None, "mtime_ns": None}
+
+
+def real_home_writes(codex_home: Path, before: dict) -> list[str]:
+    if real_home_snapshot(codex_home) == before:
+        return []
+    receipt = codex_home / "harness" / "loaded-receipt.json"
+    installed_hook = str((codex_home / "hooks" / "harness_observer.py").resolve())
+    try:
+        hook_path = json.loads(receipt.read_text(encoding="utf-8")).get("hook_path")
+    except (OSError, ValueError, AttributeError):
+        hook_path = None
+    if hook_path == installed_hook:
+        return []
+    return [
+        f"a test rewrote {receipt} (hook_path={hook_path!r}). "
+        "Give every test that runs a Codex hook its own home: env['CODEX_HOME'] = str(Path(tmp) / '.codex')."
+    ]
+
+
 # Docs lane: when a change set only touches documentation, run the registered
 # tests that can observe those documents instead of the whole suite. Selection is
 # a static reverse-reference lookup over this file: a test is selected when a

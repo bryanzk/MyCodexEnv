@@ -2583,6 +2583,7 @@ def test_harness_observer_evidence_minimization_matrix():
         with tempfile.TemporaryDirectory() as tmp:
             evidence_dir = Path(tmp) / "evidence"
             env = os.environ.copy()
+            env["CODEX_HOME"] = str(Path(tmp) / ".codex")
             env["CODEX_HARNESS_EVIDENCE_DIR"] = str(evidence_dir)
             env.pop("CODEX_HARNESS_EVIDENCE_RAW", None)
             if case.get("raw"):
@@ -3187,6 +3188,7 @@ def test_harness_evidence_append_and_observer_failure_mode():
         blocked_path = Path(tmp) / "not-a-dir"
         blocked_path.write_text("file", encoding="utf-8")
         env = os.environ.copy()
+        env["CODEX_HOME"] = str(Path(tmp) / ".codex")
         env["CODEX_HARNESS_EVIDENCE_DIR"] = str(blocked_path)
         payload = json.dumps({"tool_name": "exec_command", "tool_input": {"cmd": "pwd"}, "cwd": str(ROOT)})
         code, out, err = run_with_input([sys.executable, str(HARNESS_OBSERVER)], payload, env=env)

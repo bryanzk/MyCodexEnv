@@ -71,6 +71,7 @@ TESTS = [
     test_runner_harness_isolation,
     test_runner_harness_catches_system_exit,
     test_runner_main_failure_contract,
+    test_runner_real_codex_home_guard,
     test_runner_reports_skips_distinctly,
     test_runner_host_only_profile_contract,
     test_runner_required_profile_rejects_skips,
@@ -241,7 +242,12 @@ def main(argv=None):
     selected_tests = select_registered_tests(TESTS, host_only=args.host_only, lane=args.lane, changed=args.changed)
     if args.lane != "full":
         print(f"lane={args.lane} changed={len(args.changed)} selected={len(selected_tests)}/{len(TESTS)}")
+    codex_home = real_codex_home()
+    before = real_home_snapshot(codex_home)
     exit_code = run_registered_tests(selected_tests, require_no_skips=args.host_only)
+    for problem in real_home_writes(codex_home, before):
+        print(f"[FAIL] real Codex home: {problem}")
+        exit_code = 1
     if exit_code:
         sys.exit(exit_code)
 

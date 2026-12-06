@@ -317,3 +317,33 @@ def test_runner_registry_complete():
     require(not duplicates, f"TESTS registry contains duplicate functions: {duplicates}")
 
     print("[PASS] test runner registry complete")
+
+
+def test_runner_real_codex_home_guard():
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / ".codex"
+        receipt = home / "harness" / "loaded-receipt.json"
+        installed = home / "hooks" / "harness_observer.py"
+        installed.parent.mkdir(parents=True)
+        installed.write_text("# installed\n", encoding="utf-8")
+
+        before = real_home_snapshot(home)
+        require(before == {"sha256": None, "mtime_ns": None}, "missing receipt should snapshot as absent")
+        require(real_home_writes(home, before) == [], "an untouched home must report no write")
+
+        receipt.parent.mkdir(parents=True)
+        receipt.write_text(json.dumps({"hook_path": str(HARNESS_OBSERVER.resolve()), "session_id": None}), encoding="utf-8")
+        problems = real_home_writes(home, before)
+        require(len(problems) == 1 and str(receipt) in problems[0], "a test write must name the receipt")
+        require("CODEX_HOME" in problems[0], "the failure must say how to isolate the test")
+
+        before = real_home_snapshot(home)
+        require(real_home_writes(home, before) == [], "an unchanged receipt must report no write")
+
+        receipt.write_text(json.dumps({"hook_path": str(installed.resolve()), "session_id": "s"}), encoding="utf-8")
+        require(real_home_writes(home, before) == [], "a receipt from the installed hook is a real Codex session")
+
+        receipt.write_text("{bad json", encoding="utf-8")
+        require(len(real_home_writes(home, before)) == 1, "an unreadable rewritten receipt must count as a write")
+
+    print("[PASS] test runner real Codex home guard")
