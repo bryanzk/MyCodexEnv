@@ -603,7 +603,7 @@ def test_harness_report_cli_summarizes_evidence():
     with tempfile.TemporaryDirectory() as tmp:
         codex_home = Path(tmp) / ".codex"
 
-        code, out, err = run([sys.executable, str(HARNESS_REPORT), "--codex-home", str(codex_home), "--json"])
+        code, out, err = run([sys.executable, str(HARNESS_REPORT), "--evidence-dir", str(codex_home / "harness" / "evidence"), "--json"])
         require(code == 0, f"empty report should succeed: {err or out}")
         empty_summary = json.loads(out)
         require(empty_summary["total_events"] == 0, "empty report should have zero total events")
@@ -669,8 +669,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--cwd",
                 str(ROOT),
                 "--phase",
@@ -699,8 +699,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--evidence-kind",
                 "routine",
                 "--json",
@@ -718,8 +718,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--evidence-kind",
                 "decision",
                 "--json",
@@ -737,8 +737,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--evidence-kind",
                 "unknown",
                 "--json",
@@ -753,8 +753,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--event-type",
                 "guardrail_decision",
             ]
@@ -768,8 +768,8 @@ def test_harness_report_cli_summarizes_evidence():
             [
                 sys.executable,
                 str(HARNESS_REPORT),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--cwd",
                 str(ROOT),
                 "--limit",
@@ -2252,8 +2252,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2311,8 +2311,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2351,8 +2351,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2393,8 +2393,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2460,8 +2460,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2489,8 +2489,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
         )
@@ -2511,8 +2511,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
             ]
         )
         require(code == 0, f"markdown recovery should succeed: {err or out}")
@@ -2543,8 +2543,8 @@ def test_harness_recovery_smoke():
             str(HARNESS_RECOVER),
             "--repo-root",
             str(repo),
-            "--codex-home",
-            str(empty_boundary_home),
+            "--evidence-dir",
+            str(empty_boundary_home / "harness" / "evidence"),
             "--boundary",
             "--json",
         ]
@@ -2585,8 +2585,8 @@ def test_harness_recovery_smoke():
             str(HARNESS_RECOVER),
             "--repo-root",
             str(repo),
-            "--codex-home",
-            str(boundary_home),
+            "--evidence-dir",
+            str(boundary_home / "harness" / "evidence"),
             "--boundary",
             "--max-verification-age",
             "24",
@@ -2644,8 +2644,8 @@ def test_harness_recovery_smoke():
                 str(HARNESS_RECOVER),
                 "--repo-root",
                 str(missing_state_repo),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
             ]
         )
         require(code != 0 and "missing state" in err, "missing harness state should fail")
@@ -2678,7 +2678,7 @@ def test_harness_status_compatibility():
         write(runtime_dir / "evidence" / "decision-evidence.schema.json", (ROOT / "codex" / "runtime" / "evidence" / "decision-evidence.schema.json").read_text(encoding="utf-8"))
         write(runtime_dir / "evidence" / "routine-gate-receipt.schema.json", (ROOT / "codex" / "runtime" / "evidence" / "routine-gate-receipt.schema.json").read_text(encoding="utf-8"))
 
-        recover_args = ["--repo-root", str(repo), "--codex-home", str(codex_home), "--json"]
+        recover_args = ["--repo-root", str(repo), "--evidence-dir", str(codex_home / "harness" / "evidence"), "--json"]
         code, legacy_recover, err = run([sys.executable, str(HARNESS_RECOVER), *recover_args])
         require(code == 0, f"legacy recover fixture failed: {err or legacy_recover}")
         code, unified_recover, err = run([sys.executable, str(HARNESS_STATUS), "status", *recover_args])
@@ -2692,7 +2692,7 @@ def test_harness_status_compatibility():
         require(code == 0, f"unified runtime fixture failed: {err or unified_runtime}")
         require(json.loads(unified_runtime) == json.loads(legacy_runtime), "status --runtime JSON must equal legacy env JSON")
 
-        evidence_args = ["--codex-home", str(codex_home), "--cwd", str(repo), "--limit", "5", "--json"]
+        evidence_args = ["--evidence-dir", str(codex_home / "harness" / "evidence"), "--cwd", str(repo), "--limit", "5", "--json"]
         code, legacy_evidence, err = run([sys.executable, str(HARNESS_REPORT), *evidence_args])
         require(code == 0, f"legacy evidence fixture failed: {err or legacy_evidence}")
         code, unified_evidence, err = run([sys.executable, str(HARNESS_STATUS), "status", "--evidence", *evidence_args])

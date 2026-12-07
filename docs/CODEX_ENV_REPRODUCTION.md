@@ -204,16 +204,16 @@ events without `evidence_kind` report as `unknown`.
 Harness runtime report and checkpoint helpers:
 
 ```bash
-python3 scripts/harness_status.py status --repo-root "$(pwd)" --codex-home "$HOME/.codex"
+python3 scripts/harness_status.py status --repo-root "$(pwd)"
 python3 scripts/harness_status.py status --runtime --codex-home "$HOME/.codex" --json
 python3 scripts/harness_status.py status --evidence --phase validation --json
-python3 scripts/harness_report.py --phase validation
-python3 scripts/harness_report.py --json --limit 20
-python3 scripts/harness_report.py --evidence-kind decision --json
-python3 scripts/harness_report.py --evidence-kind routine --json
+python3 scripts/harness_report.py --host codex-cli --phase validation
+python3 scripts/harness_report.py --host codex-cli --json --limit 20
+python3 scripts/harness_report.py --host codex-cli --evidence-kind decision --json
+python3 scripts/harness_report.py --host codex-cli --evidence-kind routine --json
 python3 scripts/harness_agent_team.py validate PLAN.json
 python3 scripts/harness_requirements.py validate codex/skills/delivery-harness-framework/templates/harness-requirements.md
-python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex"
+python3 scripts/harness_recover.py --repo-root "$(pwd)" --host codex-cli
 python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex"
 python3 scripts/harness_checkpoint.py append \
   --phase validation \
