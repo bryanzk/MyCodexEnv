@@ -3684,11 +3684,11 @@ def test_session_bearing_large_evidence_store():
 
         env = {**os.environ, "CODEX_HOME": str(home)}
         code, out, err = run([sys.executable, str(repo / "scripts" / "harness_recover.py"), "--repo-root", str(repo),
-                              "--codex-home", str(home), "--bearing", "--json"], env=env)
+                              "--evidence-dir", str(home / "harness" / "evidence"), "--bearing", "--json"], env=env)
         require(code == 0, f"--bearing recovery failed: {err or out}")
         bearing = json.loads(out)
         code, out, err = run([sys.executable, str(repo / "scripts" / "harness_recover.py"), "--repo-root", str(repo),
-                              "--codex-home", str(home), "--boundary", "--json"], env=env)
+                              "--evidence-dir", str(home / "harness" / "evidence"), "--boundary", "--json"], env=env)
         require(code == 0, f"--boundary recovery failed: {err or out}")
         full = json.loads(out)
         for key in ("phase", "next_safe_task", "dirty_status", "boundary_verdict", "boundary_reason"):

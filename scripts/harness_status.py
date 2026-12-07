@@ -5,7 +5,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-EVIDENCE_SOURCE_FLAGS = {"--evidence-dir", "--host", "--codex-home"}
+EVIDENCE_SOURCE_FLAGS = {"--evidence-dir", "--host"}
 
 
 def run_legacy(mode: str, argv: Sequence[str] | None = None) -> int:

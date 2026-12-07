@@ -974,7 +974,7 @@ research -> requirements -> planning -> development -> validation -> review -> s
 
 | 需求 | 命令 |
 | --- | --- |
-| 恢复当前状态 | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --codex-home "$HOME/.codex" --json` |
+| 恢复当前状态 | `python3 scripts/harness_recover.py --repo-root "$(pwd)" --host codex-cli --json` |
 | 观测 runtime | `python3 scripts/harness_env_probe.py --codex-home "$HOME/.codex" --json` |
 | 校验需求 artifact | `python3 scripts/harness_requirements.py validate PATH` |
 | 追加结构化 evidence | `python3 scripts/harness_evidence.py append ...` |

@@ -146,8 +146,8 @@ def recovery_eval(fixtures: Path, recover_script: Path) -> dict[str, Any]:
                 str(recover_script),
                 "--repo-root",
                 str(repo_root),
-                "--codex-home",
-                str(codex_home),
+                "--evidence-dir",
+                str(codex_home / "harness" / "evidence"),
                 "--json",
             ]
             proc = subprocess.run(command, capture_output=True, text=True, check=False)

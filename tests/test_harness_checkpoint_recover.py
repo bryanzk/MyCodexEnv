@@ -61,7 +61,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
             self.assertEqual(checkpoint.returncode, 0, checkpoint.stderr)
             recovered = subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo),
-                 "--codex-home", str(Path(tmp) / "empty-codex-home"), "--json"],
+                 "--evidence-dir", str(Path(tmp) / "empty-codex-home" / "harness" / "evidence"), "--json"],
                 cwd=repo, capture_output=True, text=True, check=False,
             )
             self.assertEqual(recovered.returncode, 0, recovered.stderr)
@@ -142,7 +142,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
             base_state = "# Harness State\n\n- phase: research\n- next_safe_task: none\n- blocked_sources: none\n\n## State Log\n"
             state.write_text(base_state, encoding="utf-8")
             absent = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--codex-home", str(Path(tmp) / "codex"), "--json"],
+                [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--evidence-dir", str(Path(tmp) / "codex" / "harness" / "evidence"), "--json"],
                 cwd=repo, capture_output=True, text=True, check=False,
             )
             self.assertEqual(absent.returncode, 0, absent.stderr)
@@ -152,7 +152,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
                 with self.subTest(expected=expected):
                     state.write_text(base_state + f"- checkpoint_data: {marker}\n", encoding="utf-8")
                     proc = subprocess.run(
-                        [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--codex-home", str(Path(tmp) / "codex"), "--json"],
+                        [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--evidence-dir", str(Path(tmp) / "codex" / "harness" / "evidence"), "--json"],
                         cwd=repo, capture_output=True, text=True, check=False,
                     )
                     self.assertEqual(proc.returncode, 1)
@@ -175,7 +175,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
                      "command":"python3 event.py","exit_code":0,"key_output":"event","timestamp":"2026-07-13T00:00:00Z"}
             (evidence_dir / "event.jsonl").write_text(json.dumps(event) + "\n", encoding="utf-8")
             recovered = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--codex-home", str(Path(tmp) / "codex"), "--json"],
+                [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--evidence-dir", str(Path(tmp) / "codex" / "harness" / "evidence"), "--json"],
                 cwd=repo, capture_output=True, text=True, check=False,
             )
             payload = json.loads(recovered.stdout)
@@ -207,7 +207,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
                         encoding="utf-8",
                     )
                     proc = subprocess.run(
-                        [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--codex-home", str(Path(tmp) / "codex"), "--json"],
+                        [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--evidence-dir", str(Path(tmp) / "codex" / "harness" / "evidence"), "--json"],
                         cwd=repo, capture_output=True, text=True, check=False,
                     )
                     self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
@@ -229,7 +229,7 @@ class HarnessCheckpointRecoverTests(unittest.TestCase):
                     encoding="utf-8",
                 )
                 return subprocess.run(
-                    [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--codex-home", str(Path(tmp) / "codex"), "--json"],
+                    [sys.executable, str(ROOT / "scripts" / "harness_recover.py"), "--repo-root", str(repo), "--evidence-dir", str(Path(tmp) / "codex" / "harness" / "evidence"), "--json"],
                     cwd=repo, capture_output=True, text=True, check=False,
                 )
 
