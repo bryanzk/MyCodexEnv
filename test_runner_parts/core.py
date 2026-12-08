@@ -156,6 +156,26 @@ def require(condition, message):
         sys.exit(1)
 
 
+def verify_check_names() -> set[str]:
+    """Every check name that scripts/verify_codex_env.sh can print, read from its source."""
+    names = set()
+    for line in VERIFY.read_text(encoding="utf-8").splitlines():
+        for marker in ("$(check ", "$(run_check ", 'should_skip "'):
+            if marker in line:
+                name = line.split(marker, 1)[1].split()[0].strip("\"';")
+                if "${" not in name:
+                    names.add(name)
+    return names
+
+
+def require_only_skipped(out: str, tested: set[str]) -> None:
+    """A fixture verify run skips every check but the tested ones; a check that ran means verify_check_names missed it."""
+    ran = sorted(line for line in out.splitlines()
+                 if line.startswith(("PASS:", "FAIL:")) and line.split(":", 1)[1] not in tested)
+    require(not ran, f"verify ran checks that the fixture meant to skip: {ran}. "
+                     "verify_check_names() in test_runner_parts/core.py must find each check name of scripts/verify_codex_env.sh")
+
+
 class SkipTest(Exception):
     pass
 
@@ -964,7 +984,9 @@ def load_plan_governor_module():
 
 
 def _tree_bytes(root: Path) -> dict[str, bytes]:
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    """Every file below root, by relative path; Python caches are not synced and are left out."""
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*"))
+            if p.is_file() and "__pycache__" not in p.relative_to(root).parts}
 
 
 def run_capture_script(capture_args):

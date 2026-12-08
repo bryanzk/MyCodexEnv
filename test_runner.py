@@ -81,6 +81,7 @@ TESTS = [
     test_host_gates_skip_only_when_required_capability_is_unavailable,
     test_verify_supports_skip_check_argument,
     test_verify_skips_managed_skill_presence_behavior,
+    test_shared_skill_check_ignores_python_cache,
     test_codex_version_policy_accepts_current_cli,
     test_codex_upgrade_tests_the_new_version_and_goes_back_when_a_probe_fails,
     test_codex_cli_resolver_skips_broken_candidates,

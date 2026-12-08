@@ -172,7 +172,7 @@ neither.
 - `scripts/harness_env_probe.py`: observable Codex runtime config and split evidence schema probe.
 - `scripts/harness_status.py`: unified read-only `status` entry point; `--runtime` and `--evidence` preserve the existing env-probe and report JSON contracts while old helper paths remain callable.
 - `scripts/check_dhf_consumer_compatibility.py`: read-only DHF consumer compatibility and helper drift checker.
-- `scripts/compare_dhf_core_snapshot.py`: read-only comparator of the pinned DHF release (`docs/dhf-release-manifest.sha256`) and the copies in this repository; `--source` also compares a checkout of the source repository.
+- `scripts/compare_dhf_core_snapshot.py`: read-only comparator of the pinned DHF release (`docs/dhf-release-manifest.sha256`) and the copies in this repository, whole files and the `parts` (top-level functions and assignments) of a reduced copy; `--source` also compares a checkout of the source repository.
 - `scripts/validate_dhf_packet.py`: standard-library DHF packet validator with field-path errors and fail-close schema handling.
 - `docs/dhf-consumer-compatibility.json`: machine-readable DHF consumer compatibility matrix for MyCodexEnv, ShipQ, and future consumers.
 - `docs/dhf-core-pin.json`: the release of `bryanzk/delivery-harness-framework` this repository takes the DHF core from (tag, Git revision) and the files copied from it. A pinned file is a byte copy: change it in the source repository, release, then bump the pin.
