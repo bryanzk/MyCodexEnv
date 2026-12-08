@@ -350,5 +350,127 @@
       "consumer": "scripts/harness_requirements.py",
       "sha256": "e90bdfc9dc8dbf7f8f8a74ec37a89f323270597f3cd7405273c43283a3551648"
     }
+  ],
+  "parts": [
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "ROOT",
+      "sha256": "368e0b19b5c2054e768091e0f4a14f5009340b92571f3e578aca9185f278b094"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "TABLE",
+      "sha256": "cd2ed1bf0051debb6c39b328c4cc7bb514a1bcf5f72f63fda873b86b5dee5296"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "FUNCTIONS",
+      "sha256": "81673d73593866e7c12464f3dbce2bac7d124da9408b21e2566bb825c3427b58"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "PROBE_KINDS",
+      "sha256": "e182efca7a3afda86ade457af594ab025abf7a60176defe4bb779926c87ed51c"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "CORE_END_MARKER",
+      "sha256": "d46d2e76a991ca1c4b8677c7928604d3be7075fad23eb9877f71e32e883a2c99"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "AGY_HOSTS",
+      "sha256": "3bb3d602ddcfcc94bc96316b911c666fae9f752d794f101bcfb123fbf26072d2"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "AGY_FILES",
+      "sha256": "56d990a2715d905be99b59e1898fd806b2fbdc0d1403dbee49bfbdc2f789055a"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "load",
+      "sha256": "5077dc9400ac37c6684f08396ee8f2fb706b3c543d324b6cc94184e0f057cc97"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "dump",
+      "sha256": "ffd23ad4ddc1c9efd405476d06b7f1bf98d9dc6ee0ab1b1d871cee051236267e"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "parse_time",
+      "sha256": "b8437afb2e64d885f4652fe583f56e55ac6f7d1e74a09a594de20166be7f385c"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "latest_receipt",
+      "sha256": "92534e02a82a4251936bbb61699b7883ed83e25ca93ca5673bbac8edf935940f"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "validate",
+      "sha256": "538c6abadddfff75fc196e9557bf174538b9503676c3c4d11e318bd66f39711d"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "cell_view",
+      "sha256": "465fe14253fb31fb63ed0bd84151e4d1473aa82231342b20f9ed446eb4a06b7b"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "missing_host_receipts",
+      "sha256": "b3ad25ecd6a866d9b7defc822c844fe8be7e74af812d1ab48793d18d339803ca"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "AGY_INTERPRETER",
+      "sha256": "873615613229462066b6863e0df486d214e254eac24d21fae7996616a12331fe"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "agy_group_problems",
+      "sha256": "56a3a3aa5aa98c2c898768f54dbacc0f4d2d6629cf034fc7d44c8aef8058664f"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "agy_installation_problems",
+      "sha256": "2ced0b969038a979751ccbcbf6ce1d21a806824e03d1067ff398cd5e65ce0143"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "run_guard",
+      "sha256": "f31a3835d5951305fb35dff3ff1d3ee93b2d61bfd2f48a1c11363504babc0d1c"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "append_receipt",
+      "sha256": "90fcdfd9e5d3c7a2fed59cb0f74232d473e7cc2892fc2aa0f3ca8fdbc941076c"
+    },
+    {
+      "source": "scripts/dhf_conformance.py",
+      "consumer": "scripts/dhf_conformance.py",
+      "name": "now_iso",
+      "sha256": "352fc19439867999e6209dbcb66ed2bb0d6693e59b7debd0f55fd1efdceadfb8"
+    }
   ]
 }

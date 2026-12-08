@@ -184,7 +184,8 @@ for skill in ${shared_skills[@]+"${shared_skills[@]}"}; do
     echo "Replaced symlinked Claude skill with managed copy: ${target}"
   fi
   mkdir -p "${target}"
-  rsync -a --delete "${REPO_ROOT}/codex/skills/${skill}/" "${target}/"
+  # Python 的缓存（__pycache__）随运行机器而变，不同步，verify 也不比较。
+  rsync -a --delete --exclude '__pycache__/' "${REPO_ROOT}/codex/skills/${skill}/" "${target}/"
 done
 
 CLAUDE_MAIN="${CLAUDE_HOME}/CLAUDE.md"

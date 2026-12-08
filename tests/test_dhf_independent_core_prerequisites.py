@@ -240,6 +240,62 @@ class DhfIndependentCorePrerequisitesTest(unittest.TestCase):
         payload = json.loads(result.stdout)
         self.assertEqual(payload["status"], "match")
         self.assertEqual(payload["summary"]["matched"], len(manifest["files"]))
+        parts = {item["name"] for item in manifest["parts"] if item["consumer"] == "scripts/dhf_conformance.py"}
+        for required in ("agy_group_problems", "agy_installation_problems", "AGY_FILES", "validate"):
+            self.assertIn(required, parts, f"{required} is copied unchanged from the release: pin it in parts of docs/dhf-core-pin.json")
+
+    def test_snapshot_compare_pins_parts_of_a_reduced_copy(self) -> None:
+        """A part pinned by its source text: a changed part drifts on either side; a missing part is an error."""
+        body = "import os\n\nLIMIT = 3\n\n\ndef kept(x):\n    return x + LIMIT\n\n\ndef local_only():\n    return 0\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            source, consumer = tmp_path / "source", tmp_path / "consumer"
+            for root in (source, consumer):
+                (root / "lib.py").parent.mkdir(parents=True, exist_ok=True)
+            (source / "lib.py").write_text(body.replace("def local_only():\n    return 0\n", "def source_only():\n    return 1\n"), encoding="utf-8")
+            (consumer / "lib.py").write_text(body, encoding="utf-8")
+            (source / "whole.py").write_text("x = 1\n", encoding="utf-8")
+            (consumer / "whole.py").write_text("x = 1\n", encoding="utf-8")
+            (consumer / "release.sha256").write_text(f"{digest(b'x = 1' + bytes([10]))}  whole.py\n", encoding="utf-8")
+            kept = "def kept(x):\n    return x + LIMIT"
+            manifest = tmp_path / "pin.json"
+
+            def compare(parts: list) -> subprocess.CompletedProcess[str]:
+                manifest.write_text(json.dumps({
+                    "manifest_version": 1, "consumer": "FixtureConsumer",
+                    "pin": {"kind": "release", "release": "v0.1.0", "source_revision": "a" * 40, "repository": "example/source",
+                            "release_manifest": "release.sha256", "packet_schema_version": 1},
+                    "files": [{"source": "whole.py", "consumer": "whole.py", "sha256": digest(b"x = 1" + bytes([10]))}],
+                    "parts": parts}), encoding="utf-8")
+                return run(str(COMPARE), "--source", str(source), "--consumer", str(consumer), "--manifest", str(manifest), "--json")
+
+            def part(name: str, text: str) -> dict:
+                return {"source": "lib.py", "consumer": "lib.py", "name": name, "sha256": digest(text.encode("utf-8"))}
+
+            result = compare([part("kept", kept), part("LIMIT", "LIMIT = 3")])
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(json.loads(result.stdout)["parts"], 2)
+
+            (consumer / "lib.py").write_text(body.replace("x + LIMIT", "x + LIMIT + 1"), encoding="utf-8")
+            result = compare([part("kept", kept)])
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual([item["code"] for item in json.loads(result.stdout)["drift"]], ["consumer_part_hash_mismatch"])
+            (consumer / "lib.py").write_text(body, encoding="utf-8")
+
+            source_body = body.replace("def local_only():\n    return 0\n", "def source_only():\n    return 1\n")
+            (source / "lib.py").write_text(source_body.replace("x + LIMIT", "x - LIMIT"), encoding="utf-8")
+            result = compare([part("kept", kept)])
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual([item["code"] for item in json.loads(result.stdout)["drift"]], ["source_part_hash_mismatch"])
+
+            (source / "lib.py").write_text(source_body, encoding="utf-8")
+            result = compare([part("local_only", "def local_only():\n    return 0")])
+            self.assertEqual(result.returncode, 2, result.stdout)
+            self.assertIn("missing_source_part", {item["code"] for item in json.loads(result.stdout)["errors"]})
+
+            result = compare([{"source": "whole.py", "consumer": "whole.py", "name": "x", "sha256": "0" * 64}])
+            self.assertEqual(result.returncode, 2, result.stdout)
+            self.assertIn("fully pinned file", result.stdout)
 
     def test_snapshot_compare_rejects_unsafe_manifest_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

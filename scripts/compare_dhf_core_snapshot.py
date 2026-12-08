@@ -9,11 +9,17 @@ and the consumer copy must have the same sha256. To change a pinned file,
 change it in the source repository, release, then copy the file and the
 manifest and bump the pin in one pull request.
 
+A file that this repository keeps a reduced copy of is pinned by its parts:
+each entry of `parts` names a top-level function or assignment that the copy
+takes unchanged from the source file, with the sha256 of its source text. The
+copy must have the same text; with --source, so must the source checkout.
+
 Exit codes: 0 match, 1 a hash differs, 2 the input cannot be used.
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import re
@@ -42,6 +48,23 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def part_text(path: Path, name: str) -> str | None:
+    """The source text of the top-level function, class, or assignment called name, or None."""
+    text = path.read_text(encoding="utf-8")
+    for node in ast.parse(text).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name:
+            return ast.get_source_segment(text, node)
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+        if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+            return ast.get_source_segment(text, node)
+    return None
+
+
+def part_sha256(path: Path, name: str) -> str | None:
+    text = part_text(path, name)
+    return None if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def safe_relative_path(value: Any, path: str) -> str:
@@ -120,6 +143,29 @@ def load_manifest(path: Path) -> dict[str, Any]:
         consumer_paths.add(consumer)
         normalized.append({"source": source, "consumer": consumer, "sha256": expected})
     data["files"] = normalized
+
+    parts = data.get("parts", [])
+    if not isinstance(parts, list):
+        raise ManifestError("invalid_manifest", "parts must be a list", "$.parts")
+    seen: set[tuple[str, str]] = set()
+    normalized_parts: list[dict[str, str]] = []
+    for index, item in enumerate(parts):
+        item_path = f"$.parts[{index}]"
+        if not isinstance(item, dict) or set(item) != {"source", "consumer", "name", "sha256"}:
+            raise ManifestError("invalid_manifest", "each part must contain only source, consumer, name, and sha256", item_path)
+        source = safe_relative_path(item["source"], f"{item_path}.source")
+        consumer = safe_relative_path(item["consumer"], f"{item_path}.consumer")
+        if consumer in consumer_paths:
+            raise ManifestError("duplicate_path", "a fully pinned file cannot also be pinned by parts", f"{item_path}.consumer")
+        if not isinstance(item["name"], str) or not item["name"].isidentifier():
+            raise ManifestError("invalid_manifest", "name must be a Python identifier", f"{item_path}.name")
+        if not isinstance(item["sha256"], str) or not SHA256_RE.fullmatch(item["sha256"]):
+            raise ManifestError("invalid_manifest", "sha256 must be 64 lowercase hexadecimal characters", f"{item_path}.sha256")
+        if (consumer, item["name"]) in seen:
+            raise ManifestError("duplicate_path", "part is duplicated", f"{item_path}.name")
+        seen.add((consumer, item["name"]))
+        normalized_parts.append({"source": source, "consumer": consumer, "name": item["name"], "sha256": item["sha256"]})
+    data["parts"] = normalized_parts
     return data
 
 
@@ -193,6 +239,22 @@ def compare(source_root: Path | None, consumer_root: Path, manifest: dict[str, A
         if not item_drift:
             matched += 1
 
+    for item in manifest["parts"]:
+        label = f"{item['consumer']}:{item['name']}"
+        sides = [("consumer", consumer_root, item["consumer"])]
+        if source_root is not None:
+            sides.append(("source", source_root, item["source"]))
+        for side, root, relative in sides:
+            path = root / relative
+            if not resolves_within(path, root) or not path.is_file():
+                errors.append({"code": f"missing_{side}", "path": relative, "message": f"file of pinned part {item['name']} is missing"})
+                continue
+            actual = part_sha256(path, item["name"])
+            if actual is None:
+                errors.append({"code": f"missing_{side}_part", "path": label, "message": f"{relative} has no top-level {item['name']}"})
+            elif actual != item["sha256"]:
+                drift.append({"code": f"{side}_part_hash_mismatch", "path": label, "expected_sha256": item["sha256"], "actual_sha256": actual})
+
     if source_root is not None:
         drift.extend(compare_conformance(source_root, consumer_root))
 
@@ -251,6 +313,7 @@ def result_payload(
         "consumer": manifest.get("consumer") if manifest else None,
         "pin": manifest.get("pin") if manifest else None,
         "summary": {"total": total, "matched": matched, "drifted": len(drift), "errors": len(errors)},
+        "parts": len(manifest.get("parts", [])) if manifest else 0,
         "drift": drift,
         "errors": errors,
     }
@@ -260,14 +323,16 @@ def print_human(payload: dict[str, Any]) -> None:
     print(f"DHF core snapshot: {payload['status']}")
     summary = payload["summary"]
     print(f"files: total={summary['total']} matched={summary['matched']} drifted={summary['drifted']} errors={summary['errors']}")
+    if payload.get("parts"):
+        print(f"parts: {payload['parts']}")
     for item in payload["drift"]:
         print(f"drift: {item['code']} {item['path']}" + (f": {item['message']}" if item.get("message") else ""))
     if any(item["code"].startswith("conformance_") for item in payload["drift"]):
         print("the receipts and cells recorded here go into docs/dhf-conformance.json of the source repository "
               "before its release: copy them there, release, then take the release", file=sys.stderr)
     if any(not item["code"].startswith("conformance_") for item in payload["drift"]):
-        print("a pinned file is a copy: change it in the source repository, release, then copy the file and the "
-              "release manifest and bump docs/dhf-core-pin.json in one pull request", file=sys.stderr)
+        print("a pinned file or part is a copy: change it in the source repository, release, then copy the file "
+              "(or the part) and the release manifest and bump docs/dhf-core-pin.json in one pull request", file=sys.stderr)
     for item in payload["errors"]:
         print(f"error: {item['code']} {item['path']}: {item['message']}", file=sys.stderr)
 

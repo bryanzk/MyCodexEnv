@@ -17,6 +17,30 @@ def test_verify_supports_skip_check_argument():
     print("[PASS] verify skip-check support")
 
 
+def test_shared_skill_check_ignores_python_cache():
+    """A __pycache__ that only one side has does not make the shared Claude skill differ; a changed file does."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        repo, codex_home, claude_home = tmp_path / "repo", tmp_path / ".codex", tmp_path / ".claude"
+        write(repo / "locks" / "superpowers.lock", "commit=test-commit\n")
+        write(repo / "claude" / "shared-skills.txt", "demo\n")
+        (codex_home / "skills").mkdir(parents=True)
+        for side in (repo / "codex" / "skills" / "demo", claude_home / "skills" / "demo"):
+            write(side / "SKILL.md", "---\nname: demo\n---\n")
+            write(side / "scripts" / "x.py", "X = 1\n")
+        write(claude_home / "skills" / "demo" / "scripts" / "__pycache__" / "x.cpython-39.pyc", "cache")
+        tested = "claude_shared_skill_demo_matches_source"
+        args = [str(VERIFY), "--repo-root", str(repo), "--codex-home", str(codex_home), "--claude-home", str(claude_home),
+                *[arg for name in sorted(verify_check_names() | {"codex_skill_compatibility"}) for arg in ("--skip-check", name)]]
+        code, out, err = run(args)
+        require_only_skipped(out, {tested})
+        require(f"PASS:{tested}" in out, f"a __pycache__ on one side must not fail the shared skill check: {err or out}")
+        write(claude_home / "skills" / "demo" / "SKILL.md", "---\nname: changed\n---\n")
+        code, out, err = run(args)
+        require(code != 0 and f"FAIL:{tested}" in out, f"a changed skill file must fail the shared skill check: {err or out}")
+    print("[PASS] shared Claude skill check ignores __pycache__")
+
+
 def test_verify_skips_managed_skill_presence_behavior():
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -28,15 +52,7 @@ def test_verify_skips_managed_skill_presence_behavior():
         claude_home.mkdir()
         write(repo / "locks" / "superpowers.lock", "commit=test-commit\n")
 
-        script_text = VERIFY.read_text(encoding="utf-8")
-        other_checks = {"cmd_codex", "codex_version", "codex_skill_compatibility"}
-        for line in script_text.splitlines():
-            for marker in ("$(check ", "$(run_check ", "should_skip \""):
-                if marker not in line:
-                    continue
-                name = line.split(marker, 1)[1].split()[0].strip("\"';")
-                if "${" not in name:
-                    other_checks.add(name)
+        other_checks = verify_check_names() | {"codex_skill_compatibility"}
         other_checks.discard("skills_managed_present")
         skip_other_args = [arg for name in sorted(other_checks) for arg in ("--skip-check", name)]
 
@@ -62,6 +78,7 @@ def test_verify_skips_managed_skill_presence_behavior():
             status_lines == ["SKIP:skills_managed_present"],
             f"skipped managed-skill presence check should emit only SKIP, got: {status_lines}",
         )
+        require_only_skipped(ordinary_out, {"skills_managed_present"})
         require(skipped_code == 0, f"named skip should not count as a verification failure: {skipped_err or skipped_out}")
         require("Verification passed." in skipped_out, "all-skipped fixture should reach the success contract")
 

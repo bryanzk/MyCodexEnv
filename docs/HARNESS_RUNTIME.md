@@ -577,7 +577,10 @@ values state the gap plainly: `registered_unverified`, `installed_not_wired`,
   (`python3 scripts/agy_host_probes.py run --receipt
   ~/.gemini/dhf/host-probe-receipt.json`). This copy of `dhf_conformance.py`
   does not check that a receipt names the installed adapter build; the DHF
-  repository's copy does. Without agy on the PATH, both checks are skipped.
+  repository's copy does. The parts of it that are taken unchanged from the
+  release (the agy checks among them) are pinned one by one in `parts` of
+  `docs/dhf-core-pin.json`, so `compare_dhf_core_snapshot.py` fails when they
+  differ from the release. Without agy on the PATH, both checks are skipped.
 
 ### Upgrading Codex
 

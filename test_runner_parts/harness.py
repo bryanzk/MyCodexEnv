@@ -445,14 +445,8 @@ def test_dhf_conformance_table_and_version_rule():
                 f"record must append one receipt: {err or out}")
         code, out, err = run([sys.executable, str(repo / "scripts" / "dhf_conformance.py"), "check"], cwd=repo)
         require(code == 0, f"the table must stay canonical after record: {err or out}")
-        verify_text = VERIFY.read_text(encoding="utf-8")
-        skipped = {"codex_skill_compatibility", "skills_managed_present"}
-        for line in verify_text.splitlines():
-            for marker in ("$(check ", "$(run_check "):
-                if marker in line:
-                    name = line.split(marker, 1)[1].split()[0].strip("\"'")
-                    if "${" not in name:
-                        skipped.add(name)
+        tested = {"cmd_codex", "codex_version", "codex_host_probe_receipt", "agy_guard_installation", "agy_host_probe_receipt"}
+        skipped = (verify_check_names() | {"codex_skill_compatibility"}) - tested
         base = [str(VERIFY), "--repo-root", str(repo), "--codex-home", str(home), "--claude-home", str(tmp_path / ".claude"),
                 *[arg for name in sorted(skipped) for arg in ("--skip-check", name)]]
         (tmp_path / ".claude").mkdir()
@@ -461,6 +455,7 @@ def test_dhf_conformance_table_and_version_rule():
         # shell-write and cross-workspace probes have none on 0.172.0.
         env["FAKE_CODEX_VERSION"] = "0.173.0"
         code, out, err = run(base, env=env)
+        require_only_skipped(out, tested)
         require("PASS:codex_host_probe_receipt" in out and "PASS:codex_version" in out,
                 f"verify must accept a Codex version that has host probe receipts: {err or out}")
         env["FAKE_CODEX_VERSION"] = "0.147.0"

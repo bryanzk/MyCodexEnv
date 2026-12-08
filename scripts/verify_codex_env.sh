@@ -300,7 +300,7 @@ if [[ -f "${claude_shared_skills_manifest}" ]]; then
       results+=("FAIL:claude_shared_skill_name_valid")
       continue
     fi
-    results+=("$(check "claude_shared_skill_${skill}_matches_source" 'diff -rq "'"${REPO_ROOT}"'"/codex/skills/'"${skill}"' "'"${CLAUDE_HOME}"'"/skills/'"${skill}"'')")
+    results+=("$(check "claude_shared_skill_${skill}_matches_source" 'diff -rq -x __pycache__ "'"${REPO_ROOT}"'"/codex/skills/'"${skill}"' "'"${CLAUDE_HOME}"'"/skills/'"${skill}"'')")
   done < "${claude_shared_skills_manifest}"
 fi
 

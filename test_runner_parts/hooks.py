@@ -42,16 +42,11 @@ def test_owner_disabled_hooks_are_reported_not_failed():
         write(repo / "locks" / "superpowers.lock", "commit=test-commit\n")
         write(repo / "scripts" / "hook_registration.py", HOOK_REGISTRATION.read_text(encoding="utf-8"))
         write(repo / "codex" / "hooks" / "registration_check.py", (ROOT / "codex" / "hooks" / "registration_check.py").read_text(encoding="utf-8"))
-        checks = {"cmd_codex", "codex_version", "codex_skill_compatibility", "skills_managed_present"}
-        for line in VERIFY.read_text(encoding="utf-8").splitlines():
-            for marker in ("$(check ", "$(run_check ", "should_skip \""):
-                if marker in line:
-                    name = line.split(marker, 1)[1].split()[0].strip("\"';")
-                    if "${" not in name:
-                        checks.add(name)
+        checks = verify_check_names() | {"codex_skill_compatibility"}
         args = [str(VERIFY), "--repo-root", str(repo), "--codex-home", str(codex_home), "--claude-home", str(claude_home),
                 *[arg for name in sorted(checks) for arg in ("--skip-check", name)]]
         code, out, err = run(args)
+        require_only_skipped(out, set())
         require(code == 0 and "Verification passed." in out, f"a disabled hook must not fail verify: {err or out}")
         require(f"Owner-disabled hooks (reported, not a failure): {guard}" in out,
                 f"verify must list the owner-disabled hook: {out}")
