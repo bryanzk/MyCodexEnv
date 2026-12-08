@@ -5,12 +5,13 @@ set -euo pipefail
 REPO_ROOT=""
 CODEX_HOME="${HOME}/.codex"
 CLAUDE_HOME="${HOME}/.claude"
+GEMINI_HOME="${HOME}/.gemini"
 ACCEPTED_CODEX_VERSION_PREFIXES=("0.104.0" "0.130.0" "0.131.0" "0.133.0" "0.135.0" "0.136.0" "0.137.0" "0.138.0" "0.140.0" "0.142." "0.144." "0.147.0" "0.155.1" "0.172.0" "0.173.0")
 SKIP_CHECKS=()
 HARNESS_ONLY="false"
 
 usage() {
-  echo "Usage: verify_codex_env.sh --repo-root <path> [--codex-home <path>] [--claude-home <path>] [--skip-check <name>] [--harness-only]"
+  echo "Usage: verify_codex_env.sh --repo-root <path> [--codex-home <path>] [--claude-home <path>] [--gemini-home <path>] [--skip-check <name>] [--harness-only]"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -25,6 +26,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --claude-home)
       CLAUDE_HOME="${2:-}"
+      shift 2
+      ;;
+    --gemini-home)
+      GEMINI_HOME="${2:-}"
       shift 2
       ;;
     --skip-check)
@@ -394,6 +399,30 @@ elif python3 "${REPO_ROOT}/scripts/dhf_conformance.py" --repo-root "${REPO_ROOT}
   results+=("PASS:codex_host_probe_receipt")
 else
   results+=("FAIL:codex_host_probe_receipt")
+fi
+
+# agy: when agy is on this machine, the global DHF adapter (Restrict and Observe) must be
+# able to run and fail closed. agy lets every call through when its hook cannot
+# start, so doctor checks the installation from outside agy. The installed agy
+# version also needs passing host probe receipts, as Codex does above.
+if should_skip "agy_guard_installation"; then
+  results+=("SKIP:agy_guard_installation")
+elif ! command -v agy >/dev/null 2>&1; then
+  results+=("SKIP:agy_guard_installation")
+elif python3 "${REPO_ROOT}/scripts/dhf_conformance.py" --repo-root "${REPO_ROOT}" doctor --host agy-cli --gemini-home "${GEMINI_HOME}" >/dev/null; then
+  results+=("PASS:agy_guard_installation")
+else
+  results+=("FAIL:agy_guard_installation")
+fi
+
+if should_skip "agy_host_probe_receipt"; then
+  results+=("SKIP:agy_host_probe_receipt")
+elif ! command -v agy >/dev/null 2>&1; then
+  results+=("SKIP:agy_host_probe_receipt")
+elif python3 "${REPO_ROOT}/scripts/dhf_conformance.py" --repo-root "${REPO_ROOT}" require-receipt --host agy-cli --local-receipt "${GEMINI_HOME}/dhf/host-probe-receipt.json" >/dev/null; then
+  results+=("PASS:agy_host_probe_receipt")
+else
+  results+=("FAIL:agy_host_probe_receipt")
 fi
 
 if [[ "${cmd_codex_result}" == PASS:* ]] && "${CODEX_BIN}" login status >/dev/null 2>&1; then

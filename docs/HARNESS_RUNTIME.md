@@ -564,6 +564,20 @@ values state the gap plainly: `registered_unverified`, `installed_not_wired`,
   Accepting a
   new version in `ACCEPTED_CODEX_VERSION_PREFIXES` is therefore not enough:
   rerun the host probes on it and record them.
+- agy: when `agy` is on the machine, `scripts/verify_codex_env.sh` runs two
+  more checks. `agy_guard_installation` runs `dhf_conformance.py doctor
+  --host agy-cli`, which fails when the global DHF adapter in `~/.gemini`
+  cannot run or fail closed: the interpreter, each installed file, the
+  immutable flag, and the `dhf` group of the hooks file. agy lets every call
+  through when its hook cannot start, so this is checked from outside agy.
+  `agy_host_probe_receipt` fails when the installed agy version has no
+  passing host probe receipts, in the table or in
+  `~/.gemini/dhf/host-probe-receipt.json`. agy updates itself: after an
+  update, the owner runs the probes again from the DHF repository
+  (`python3 scripts/agy_host_probes.py run --receipt
+  ~/.gemini/dhf/host-probe-receipt.json`). This copy of `dhf_conformance.py`
+  does not check that a receipt names the installed adapter build; the DHF
+  repository's copy does. Without agy on the PATH, both checks are skipped.
 
 ### Upgrading Codex
 

@@ -472,6 +472,24 @@ def test_dhf_conformance_table_and_version_rule():
         code, out, err = run([*base, "--skip-check", "codex_host_probe_receipt"], env=env)
         require("SKIP:codex_host_probe_receipt" in out, f"the version rule must honor --skip-check: {err or out}")
 
+        # agy: with agy on the PATH, an agy home without the DHF adapter fails the installation check and says what to run;
+        # a version without receipts fails the receipt check. Without agy on the PATH both checks skip.
+        fake_agy = tmp_path / "agy-bin" / "agy"
+        write_executable(fake_agy, "#!/usr/bin/env bash\n[[ \"$1\" == \"--version\" ]] || exit 64\necho 9.9.9\n")
+        agy_env = env.copy()
+        agy_env["PATH"] = f"{fake_agy.parent}{os.pathsep}{env.get('PATH', '')}"
+        code, out, err = run([*base, "--gemini-home", str(tmp_path / "no-gemini")], env=agy_env)
+        require(code != 0 and "FAIL:agy_guard_installation" in out and "FAIL:agy_host_probe_receipt" in out,
+                f"agy without the DHF adapter and without receipts must fail verify: {err or out}")
+        require("installation problem(s)" in err and "install_agy_guard.py" in err, f"verify must say what to run for agy: {err!r}")
+        code, out, err = run([*base, "--gemini-home", str(tmp_path / "no-gemini"), "--skip-check", "agy_guard_installation",
+                              "--skip-check", "agy_host_probe_receipt"], env=agy_env)
+        require("SKIP:agy_guard_installation" in out and "SKIP:agy_host_probe_receipt" in out, f"the agy checks must honor --skip-check: {err or out}")
+        no_agy_env = env.copy()
+        no_agy_env["PATH"] = os.pathsep.join(part for part in env.get("PATH", "").split(os.pathsep) if part and not (Path(part) / "agy").exists())
+        code, out, err = run([*base, "--gemini-home", str(tmp_path / "no-gemini")], env=no_agy_env)
+        require("SKIP:agy_guard_installation" in out and "SKIP:agy_host_probe_receipt" in out, f"without agy the agy checks must skip: {err or out}")
+
         # A version that the repository does not list yet: the results of this machine decide.
         env["FAKE_CODEX_VERSION"] = "9.9.9"
         code, out, err = run(base, env=env)
