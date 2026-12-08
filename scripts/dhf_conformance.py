@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -35,6 +36,9 @@ FUNCTIONS = ["position", "restrict", "observe", "thread", "empower", "contain", 
 PROBE_KINDS = {"host", "installed_artifact", "transaction"}
 CORE_END_MARKER = "# --- END DHF GUARD CORE ---\n"
 INSTALLED_PROBE = "restrict.installed-guard-fault"
+# agy: its installation is checked by doctor from outside agy (ported from DHF v0.8.0 scripts/dhf_conformance.py).
+AGY_HOSTS = {"agy-cli"}
+AGY_FILES = ("dhf_agy_launcher.py", "dhf_agy_guard.py", "dhf_agy_observer.py", "dhf_evidence_records.py")
 
 
 def load(root: Path = ROOT) -> dict[str, Any]:
@@ -278,7 +282,104 @@ def unrecognized_calls(host: str, codex_home: Path | None) -> dict[str, Any] | N
     }
 
 
+AGY_INTERPRETER = "/usr/bin/python3"
+
+
+def agy_group_problems(group: Any, dhf: Path) -> list[str]:
+    """What is wrong with a `dhf` group: it must run the launcher before every call and the observer after it.
+
+    Checked by its structure, not against this checkout, which can be newer
+    than the installed build.
+    """
+    # The launcher decides within 15 s and may take 3 s more for the evidence of a fault: agy must wait for all of it.
+    wanted = {"PreToolUse": ("dhf_agy_launcher.py", 20), "PostToolUse": ("dhf_agy_observer.py", 1)}
+    if not isinstance(group, dict):
+        return ["the dhf group is not an object"]
+    problems = []
+    for event, (name, least) in wanted.items():
+        entries = group.get(event)
+        found = False
+        for entry in entries if isinstance(entries, list) else []:
+            hooks = entry.get("hooks") if isinstance(entry, dict) else None
+            for hook in hooks if isinstance(hooks, list) and entry.get("matcher") == "*" else []:
+                if not isinstance(hook, dict):
+                    continue
+                command = hook.get("command")
+                try:
+                    words = shlex.split(command) if isinstance(command, str) else []
+                except ValueError:
+                    words = []
+                timeout = hook.get("timeout")
+                if (hook.get("type") == "command" and len(words) == 4 and words[:3] == [AGY_INTERPRETER, "-I", "-B"]
+                        and words[3] == str(dhf / name)
+                        and isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout >= least):
+                    found = True
+        if not found:
+            problems.append(f"the dhf group has no {event} hook with matcher * that runs {AGY_INTERPRETER} -I -B {dhf / name}"
+                            f" with a timeout of at least {least} s")
+    return problems
+
+
+def agy_installation_problems(gemini: Path, interpreter: str = AGY_INTERPRETER) -> list[str]:
+    """What stops the agy Guard from running or from failing closed, found from outside agy.
+
+    agy lets a call through when its hook cannot start, so these are checked
+    here (docs/dhf-spec.md, section 8): the interpreter of the registration,
+    each installed file there and compilable, the immutable flag on macOS, and
+    the `dhf` group of the hooks file the same as the one that the owner
+    installed. A group that was removed or changed cannot be seen inside agy:
+    then no DHF hook runs there.
+    """
+    problems = []
+    dhf = gemini / "dhf"
+    if not os.access(interpreter, os.X_OK):
+        problems.append(f"{interpreter} is missing: agy cannot start the Guard and lets every call through")
+    for name in AGY_FILES:
+        path = dhf / name
+        try:
+            compile(path.read_bytes(), str(path), "exec")
+        except OSError:
+            problems.append(f"{path} is missing")
+            continue
+        except (SyntaxError, ValueError) as error:
+            problems.append(f"{path} does not compile: {error}")
+            continue
+        if sys.platform == "darwin" and hasattr(os, "chflags"):
+            import stat as stat_module
+
+            if not os.lstat(path).st_flags & getattr(stat_module, "UF_IMMUTABLE", 0):
+                problems.append(f"{path} has no immutable flag")
+    try:
+        wanted = json.loads((dhf / "registration.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        problems.append(f"{dhf / 'registration.json'} is missing or not JSON: the installed registration is not known")
+        wanted = None
+    hooks_file = gemini / "config" / "hooks.json"
+    try:
+        hooks = json.loads(hooks_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        hooks = None
+    if not isinstance(hooks, dict):
+        problems.append(f"{hooks_file} is missing or not a JSON object: agy runs no DHF hook")
+    elif "dhf" not in hooks:
+        problems.append(f"{hooks_file} has no dhf group: agy runs no DHF hook")
+    else:
+        problems.extend(f"{hooks_file}: {problem}" for problem in agy_group_problems(hooks["dhf"], Path(os.path.realpath(dhf))))
+        if wanted is not None and hooks["dhf"] != wanted:
+            problems.append(f"the dhf group in {hooks_file} is not the one that the owner installed ({dhf / 'registration.json'})")
+    return problems
+
+
 def detect_host_version(host: str, root: Path = ROOT) -> str | None:
+    if host in AGY_HOSTS:
+        # `agy --version` prints "1.5.26".
+        try:
+            version = subprocess.run(["agy", "--version"], capture_output=True, text=True, check=False, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        parts = version.stdout.split()
+        first = parts[0] if version.returncode == 0 and parts else ""
+        return first if first and first[0].isdigit() and first.replace(".", "").isdigit() else None
     if host != "codex-cli":
         return None
     try:
@@ -380,6 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "doctor":
             sub.add_argument("--json", action="store_true")
             sub.add_argument("--codex-home", type=Path, help="Codex home whose Guard receipt to read (default: $CODEX_HOME or ~/.codex)")
+            sub.add_argument("--gemini-home", type=Path, help="agy-cli: the agy home whose installation to check (default: ~/.gemini)")
     installed = commands.add_parser("probe-installed")
     installed.add_argument("--codex-home", type=Path, required=True)
     installed.add_argument("--interpreter", default="/usr/bin/python3")
@@ -484,13 +586,17 @@ def main(argv: list[str] | None = None) -> int:
     views = [cell_view(data, args.host, function, host_version, datetime.now(timezone.utc)) for function in FUNCTIONS]
     unrecognized = unrecognized_calls(args.host, args.codex_home.expanduser() if args.codex_home else None)
     guard_disabled = guard_owner_disabled(args.host, args.codex_home.expanduser() if args.codex_home else None)
+    # agy: an installation that cannot run or fail closed is found only from outside agy, so doctor fails on it.
+    problems = agy_installation_problems((args.gemini_home or Path("~/.gemini")).expanduser()) if args.host in AGY_HOSTS else []
     for view in views:
         if view["function"] == "restrict":
             view["unrecognized_calls"] = unrecognized
             view["guard_disabled_by_owner"] = guard_disabled
+            if args.host in AGY_HOSTS:
+                view["installation_problems"] = problems
     if args.json:
         print(json.dumps({"host": args.host, "host_version": host_version, "functions": views}, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if problems else 0
     print(f"# DHF conformance: {data['hosts'][args.host]['label']}\n")
     print(f"- host_version: `{host_version or 'unknown'}`")
     print(f"- table: `{TABLE}`; spec: `{data['spec']}`\n")
@@ -516,10 +622,15 @@ def main(argv: list[str] | None = None) -> int:
                   "These write-class calls were recorded, not blocked: find out which tool it was and teach the adapter.")
         elif calls is not None:
             print("- unrecognized calls: 0")
+        for problem in view.get("installation_problems", []):
+            print(f"- INSTALLATION PROBLEM: {problem}")
         if view["note"]:
             print(f"- note: {view['note']}")
         print()
-    return 0
+    if problems:
+        print(f"{len(problems)} installation problem(s): the owner installs the agy adapter again from the DHF repository: "
+              "python3 scripts/install_agy_guard.py", file=sys.stderr)
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

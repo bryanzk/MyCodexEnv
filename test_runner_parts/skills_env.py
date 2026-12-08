@@ -31,10 +31,10 @@ def test_verify_skips_managed_skill_presence_behavior():
         script_text = VERIFY.read_text(encoding="utf-8")
         other_checks = {"cmd_codex", "codex_version", "codex_skill_compatibility"}
         for line in script_text.splitlines():
-            for marker in ("$(check ", "$(run_check "):
+            for marker in ("$(check ", "$(run_check ", "should_skip \""):
                 if marker not in line:
                     continue
-                name = line.split(marker, 1)[1].split()[0].strip("\"'")
+                name = line.split(marker, 1)[1].split()[0].strip("\"';")
                 if "${" not in name:
                     other_checks.add(name)
         other_checks.discard("skills_managed_present")

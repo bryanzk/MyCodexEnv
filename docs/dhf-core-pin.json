@@ -4,8 +4,8 @@
   "pin": {
     "kind": "release",
     "repository": "bryanzk/delivery-harness-framework",
-    "release": "v0.7.2",
-    "source_revision": "adb37f273967203a8011dce52f141cd6c23e1954",
+    "release": "v0.8.0",
+    "source_revision": "5aca431c1b9bcadb940735c87b75f216f33d062b",
     "release_manifest": "docs/dhf-release-manifest.sha256",
     "packet_schema_version": 1
   },
@@ -123,12 +123,12 @@
     {
       "source": "docs/dhf-spec.md",
       "consumer": "docs/dhf-spec.md",
-      "sha256": "30ce0aba147c2ce16487d714699a7e3838fe67d944e2f22f38368ea5de9be4eb"
+      "sha256": "e5f55a22af38a04645a7014e7615a8a725a2b5ca482e294ea071b0ca0e3f8b2e"
     },
     {
       "source": "docs/dhf-spec.en.md",
       "consumer": "docs/dhf-spec.en.md",
-      "sha256": "ff53534bfb9aa4b9ee493bd3bcf176a41640b3296da29e2e1edbdd2926c9dbfb"
+      "sha256": "fb4d6c91148e45bfad17a33f0bd5c6313f610152dff380d30671162922f25aeb"
     },
     {
       "source": "dhf/adapters/claude_code/bin/dhf-task",
@@ -333,17 +333,17 @@
     {
       "source": "scripts/harness_feedback.py",
       "consumer": "scripts/harness_feedback.py",
-      "sha256": "9cb54fa6cf71df63f50cf2a6b9aa3a3891dc9695fab2053d0f3943c4c676df65"
+      "sha256": "a94b20da89aea2a0fbffb4c400cb3d854ca6a271a2ebee74ca466cd9d20b9bd0"
     },
     {
       "source": "scripts/harness_recover.py",
       "consumer": "scripts/harness_recover.py",
-      "sha256": "f0ba721b2e9b1a7afee81b9d12d08d21e7b8a2e2775fb31eb135924645d98162"
+      "sha256": "02c427c337dd2bc1f90215d7940d7a0474270688ac90701645fc5d84de152b36"
     },
     {
       "source": "scripts/harness_report.py",
       "consumer": "scripts/harness_report.py",
-      "sha256": "2f6fd3d4b28595f95f2ac89377cf7a5b35afa4b8e443897faa70580eb0a6df1e"
+      "sha256": "74c5574b29ec13ac478ea6694130e8c74b575646bc61715fc252b95bdf3f90e9"
     },
     {
       "source": "scripts/harness_requirements.py",
