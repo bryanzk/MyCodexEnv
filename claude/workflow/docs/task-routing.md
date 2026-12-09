@@ -1,6 +1,6 @@
 # Task Routing Detailed Table (Tiers 2-4 + Cost Comparison)
 
-> On-demand loading. Tier 1 (Sonnet evaluates escalation) stays in rules/behaviors.md.
+> On-demand loading.
 
 ## Tier 2: Opus Exclusive Scenarios
 

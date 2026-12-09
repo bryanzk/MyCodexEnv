@@ -1,6 +1,6 @@
 # Behavior Rules Extended (On-demand loading)
 
-> Low-frequency rules split from rules/behaviors.md. Load when needed.
+> Low-frequency rules. Load when needed.
 
 ---
 
@@ -96,7 +96,3 @@ User requirement -> Claude outputs "execution plan" -> User approves -> Claude e
 **Verification**: [lint/build/test]
 **Risk**: [potential issues]
 ```
-
----
-
-*Split from behaviors.md for on-demand loading*

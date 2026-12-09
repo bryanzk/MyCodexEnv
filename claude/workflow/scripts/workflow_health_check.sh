@@ -46,15 +46,8 @@ check_file() {
   fi
 }
 
-check_file "$REPO_ROOT/rules/behaviors.md"
-check_file "$REPO_ROOT/rules/skill-triggers.md"
-
-if rg -n "verification-before-completion|systematic-debugging" "$REPO_ROOT/rules/skill-triggers.md" >/dev/null 2>&1; then
-  echo "PASS:trigger_core_skills_present"
-else
-  echo "FAIL:trigger_core_skills_present"
-  fails=$((fails + 1))
-fi
+check_file "$REPO_ROOT/skills/systematic-debugging/SKILL.md"
+check_file "$REPO_ROOT/skills/verification-before-completion/SKILL.md"
 
 if [[ "$MODE" == "codex" ]]; then
   if [[ -x "$REPO_ROOT/scripts/scan_skill_security.sh" ]]; then

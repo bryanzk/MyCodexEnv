@@ -1,6 +1,6 @@
 # AI Content Extraction Safety + Quality Control
 
-> On-demand loading. Trigger conditions in rules/behaviors.md.
+> On-demand loading.
 
 ---
 
@@ -137,7 +137,3 @@ Is this correct? Please point out any drift.
 ### Adversarial Error-Checking (Critical Code)
 - During verification: "If I were an attacker, how would I find vulnerabilities?" / "What happens in extreme cases?" / "Any edge cases missed?"
 - Critical business code -> Must list 3 potential risk points
-
----
-
-*Split from rules/behaviors.md*

@@ -2237,7 +2237,8 @@ def test_sync_claude_injects_integration_block():
         content = main_file.read_text(encoding="utf-8")
         require("custom=true" in content, "existing CLAUDE.md content should be preserved")
         require("ccwf:integration:start" in content, "integration block start marker missing")
-        require((claude_home / "workflow" / "rules" / "behaviors.md").exists(), "workflow rules should be synced")
+        require((claude_home / "workflow" / "skills" / "verification-before-completion" / "SKILL.md").exists(), "workflow skills should be synced")
+        require(not (claude_home / "workflow" / "rules").exists(), "retired workflow rules must not be synced")
         require((claude_home / "workflow" / "scripts" / "scan_skill_security.sh").exists(), "security scan script should be synced")
 
     print("[PASS] sync claude workflow + integration block")
