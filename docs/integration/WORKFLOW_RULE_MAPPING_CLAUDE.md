@@ -14,7 +14,7 @@
 
 | 上游文件 | 本地落点 | 状态 | 说明 |
 |---|---|---|---|
-| `rules/behaviors.md` | `~/.claude/workflow/rules/behaviors.md` | 采用 | 作为 Claude 侧默认行为规范 |
+| `rules/behaviors.md` | `~/.claude/workflow/rules/behaviors.md` | 采用 | 同步到 Claude home，会话不自动读取 |
 | `rules/skill-triggers.md` | `~/.claude/workflow/rules/skill-triggers.md` | 采用+扩展 | 增加 third-party skill 安全扫描命令 |
 | `docs/task-routing.md` | `~/.claude/workflow/docs/task-routing.md` | 采用 | 任务分级路由与成本策略 |
 | `docs/agents.md` | `~/.claude/workflow/docs/agents.md` | 采用 | 多模型协作契约 |
