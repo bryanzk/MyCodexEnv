@@ -285,7 +285,7 @@ results+=("$(check codex_zsh_title_runtime_matches_source 'cmp -s "'"${REPO_ROOT
 results+=("$(check claude_home_exists '[[ -d "'"${CLAUDE_HOME}"'" ]]')")
 results+=("$(check claude_main_exists '[[ -f "'"${CLAUDE_HOME}"'"/CLAUDE.md ]]')")
 results+=("$(check claude_workflow_exists '[[ -d "'"${CLAUDE_HOME}"'"/workflow ]]')")
-results+=("$(check claude_workflow_rules '[[ -f "'"${CLAUDE_HOME}"'"/workflow/rules/behaviors.md ]]')")
+results+=("$(check claude_workflow_skills '[[ -f "'"${CLAUDE_HOME}"'"/workflow/skills/verification-before-completion/SKILL.md ]]')")
 results+=("$(check claude_integration_block 'rg -n "ccwf:integration:start|ccwf:integration:end" "'"${CLAUDE_HOME}"'"/CLAUDE.md')")
 results+=("$(check claude_security_scan_script '[[ -x "'"${CLAUDE_HOME}"'"/workflow/scripts/scan_skill_security.sh ]]')")
 

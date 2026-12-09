@@ -1,6 +1,6 @@
 # Behavior Rules — Reference Details (On-demand loading)
 
-> Core rules in `rules/behaviors.md`. Detailed operation guides here.
+> Detailed operation guides. Load when needed.
 
 ---
 
@@ -36,7 +36,3 @@ When finding "where is this feature":
 2. **L1** Only search within candidates using `grep` or `qmd search`
 
 Banned: Unscoped full-text search across entire project.
-
----
-
-*Split from rules/behaviors.md*

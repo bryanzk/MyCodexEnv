@@ -14,8 +14,8 @@
 
 | 上游文件 | 本地落点 | 状态 | 说明 |
 |---|---|---|---|
-| `rules/behaviors.md` | `~/.claude/workflow/rules/behaviors.md` | 采用 | 同步到 Claude home，会话不自动读取 |
-| `rules/skill-triggers.md` | `~/.claude/workflow/rules/skill-triggers.md` | 采用+扩展 | 增加 third-party skill 安全扫描命令 |
+| `rules/behaviors.md` | 无 | 弃用 | 见「弃用/替代说明」 |
+| `rules/skill-triggers.md` | 无 | 弃用 | 见「弃用/替代说明」 |
 | `docs/task-routing.md` | `~/.claude/workflow/docs/task-routing.md` | 采用 | 任务分级路由与成本策略 |
 | `docs/agents.md` | `~/.claude/workflow/docs/agents.md` | 采用 | 多模型协作契约 |
 | `docs/content-safety.md` | `~/.claude/workflow/docs/content-safety.md` | 采用 | 外部内容来源标注与污染隔离 |
@@ -30,3 +30,4 @@
 
 ## 弃用/替代说明
 - Claude 侧弃用原有的写回规则、文件规划技能和会话收尾技能：全局 `~/.claude/CLAUDE.md` 已覆盖计划与交接方式，热数据写回不再使用。
+- Claude 侧弃用 `rules/behaviors.md` 和 `rules/skill-triggers.md`：Claude Code 会话不读取 `~/.claude/workflow/rules/`；完成前验证、调试回路和 skill 安全扫描由 `claude/CLAUDE_INTEGRATION_BLOCK.md` 指向对应 skill 和脚本。

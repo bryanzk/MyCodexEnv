@@ -189,7 +189,7 @@ codex exec "
 
 | Model | Can Create | Can Modify | Never Touch |
 |-------|-----------|-----------|-------------|
-| Claude | Anything (following behaviors.md) | Anything | - |
+| Claude | Anything | Anything | - |
 | External models | Code files | Code + Handoff block | ROADMAP/FOCUS/TODO/TASKS/.claude/vault/ |
 
 ### Violation Detection (Claude executes during review)
