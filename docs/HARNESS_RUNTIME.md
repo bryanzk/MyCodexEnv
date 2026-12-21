@@ -2,8 +2,8 @@
 
 > **DHF_PUBLIC_STATUS_V1 · local evidence refreshed 2026-08-10:** This file is
 > the source contract. Current source/runtime/publication
-> status: [English](./dhf-architecture-status-en.html) ·
-> [中文](./dhf-architecture-status-cn.html). A targeted promotion now reports
+> status: [English](https://deliveryharness.com/dhf-architecture-status-en.html) ·
+> [中文](https://deliveryharness.com/dhf-architecture-status-cn.html). A targeted promotion now reports
 > `runtime_promoted`; 24/24 tracked managed runtime files match source, and the
 > Codex CLI 0.147.0 guard probe passed 18/18. These local receipts do not prove
 > publication, production enforcement, customer adoption, or commercial value.
@@ -225,24 +225,14 @@ DHF defines gates (the conditions for moving to the next step), not routes
 reference is kept in `docs/LIFECYCLE_SKILL_ROUTING.md`; it is not a contract.
 
 ## Related Documentation
-- `docs/dhf-architecture-status-en.html`: canonical English source/runtime/publication status.
-- `docs/dhf-architecture-status-cn.html`: canonical Chinese source/runtime/publication status.
+- Public DHF site: the framework pages of https://deliveryharness.com/ are published from `site/` of the public repository https://github.com/bryanzk/delivery-harness-framework. MyCodexEnv keeps only the six ShipQ case pages in `docs/`; `scripts/stage_case_site.py` publishes them at https://bryanzk.github.io/MyCodexEnv/.
 - `README.md`: top-level quick start and Harness Runtime overview.
 - `docs/repo-index.md`: low-token repo navigation and runtime surface index.
 - `docs/surfaces.json`: canonical machine-readable runtime surface inventory.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: lifecycle stage, workflow, skill, and helper routing.
 - `docs/MODEL_ROUTER_EVAL_MATRIX.md`: retired historical model-router eval matrix; not a current runtime contract.
-- `docs/index.html`: Chinese public Delivery Harness Framework docs entry for GitHub Pages.
-- `docs/index-en.html`: English public Delivery Harness Framework docs entry for GitHub Pages.
-- `docs/delivery-harness-beginner-guide-cn.html`: beginner-oriented Chinese explanation of what Delivery Harness Framework does.
-- `docs/delivery-harness-beginner-guide-en.html`: beginner-oriented English explanation of what Delivery Harness Framework does.
 - `docs/AGENT_HARNESS_STATUS.md`: Agent Harness workflow/infra status map.
 - `docs/CODEX_ENV_REPRODUCTION.md`: Codex + Claude environment reproduction guide.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-en.html`: English vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese lifecycle skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current styled Chinese Delivery Harness Framework skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: current styled English Delivery Harness Framework skill/helper routing visual guide.
 
 ## Infra Contract
 - `Sandbox`: Codex sandboxing and approval rules remain the primary technical boundary; `scripts/harness_env_probe.py` reports the observable runtime configuration.

@@ -2,8 +2,8 @@
 
 > **DHF_PUBLIC_STATUS_V1 · 2026-08-22:** Canonical current architecture and
 > source/runtime/publication status:
-> [English](./dhf-architecture-status-en.html) ·
-> [中文](./dhf-architecture-status-cn.html). Source availability is not proof
+> [English](https://deliveryharness.com/dhf-architecture-status-en.html) ·
+> [中文](https://deliveryharness.com/dhf-architecture-status-cn.html). Source availability is not proof
 > of runtime activation.
 
 ## Purpose
@@ -37,40 +37,11 @@ neither.
 - `CONTEXT.md`: repo terminology contract for DHF language and forbidden aliases.
 - `docs/harness-state.md`: append-only harness runtime state and latest safe task.
 - `docs/HARNESS_RUNTIME.md`: design contract for workflow, infra, state, policy, evidence, hooks, checkpoints, and agent teams.
-- `docs/dhf-spec.md`: the DHF specification: seven functions, gates, profiles, and evidence rules. A byte copy from the pinned DHF release; the authoritative file is in `bryanzk/delivery-harness-framework`. The seven levels of I-1 were compared with the evidence ladder of the public pages `docs/dhf-value-evidence-cn.html` and `docs/dhf-value-evidence-en.html` on 2026-11-26 and agree.
+- `docs/dhf-spec.md`: the DHF specification: seven functions, gates, profiles, and evidence rules. A byte copy from the pinned DHF release; the authoritative file is in `bryanzk/delivery-harness-framework`. The seven levels of I-1 were compared with the evidence ladder of the public Value & Evidence pages (now at https://deliveryharness.com/) on 2026-11-26 and agree.
 - `docs/MODEL_ROUTER_EVAL_MATRIX.md`: retired historical model-router eval matrix; not a current routing contract.
-- `docs/index.html`: English canonical Delivery Harness Framework docs landing page for GitHub Pages.
-- `docs/index-en.html`: English compatibility copy kept for existing bookmarks and links.
-- `docs/index-zh.html`: Chinese Delivery Harness Framework docs landing page for GitHub Pages.
-- `docs/dhf-architecture-status-cn.html`: canonical Chinese DHF architecture and source/runtime/publication status.
-- `docs/dhf-architecture-status-en.html`: canonical English DHF architecture and source/runtime/publication status.
-- `docs/dhf-context-engineering-cn.html`: Chinese guide to DHF's governed context supply chain, from trusted sources through recovery, permission, evidence, and checkpoint.
-- `docs/dhf-context-engineering-en.html`: English guide to DHF's governed context supply chain, from trusted sources through recovery, permission, evidence, and checkpoint.
-- `docs/dhf-protect-seven-components-cn.html`: Chinese PROTECT map for the seven WAL-protected runtime promotion targets.
-- `docs/dhf-protect-seven-components-en.html`: English PROTECT map for the seven WAL-protected runtime promotion targets.
+- Public DHF site: the framework pages of https://deliveryharness.com/ are published from `site/` of the public repository https://github.com/bryanzk/delivery-harness-framework. MyCodexEnv keeps only the six ShipQ case pages in `docs/`; `scripts/stage_case_site.py` publishes them at https://bryanzk.github.io/MyCodexEnv/.
 - `docs/delivery-harness-framework-manual-cn.md`: Chinese PM-facing Delivery Harness Framework manual draft.
 - `docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`: Chinese guide to the three profiles, who sets them, and what the prompt hook says.
-- `docs/dhf-workflow-skills-cn.html`: Chinese DHF workflow skill inventory with GitHub source links.
-- `docs/dhf-workflow-skills-en.html`: English DHF workflow skill inventory with GitHub source links.
-- `docs/dhf-for-product-and-field-en.html`: English diagram-first DHF overview for product managers and field engineers.
-- `docs/dhf-for-product-and-field-cn.html`: Chinese diagram-first DHF overview for product managers and field engineers.
-- `docs/dhf-engineering-notes-en.html`: English engineering notes on compaction governance and deployment safety.
-- `docs/dhf-engineering-notes-cn.html`: Chinese engineering notes on compaction governance and deployment safety.
-- `docs/delivery-harness-beginner-guide-cn.html`: Chinese beginner guide for agentic engineering readers.
-- `docs/delivery-harness-beginner-guide-en.html`: English beginner guide for agentic engineering readers.
-- `docs/dhf-memory-map.html`: Chinese airline-operations memory map for the complete DHF mnemonic system.
-- `docs/dhf-memory-map-en.html`: English airline-operations memory map for the complete DHF mnemonic system.
-- `docs/dhf-social-card.html`: reproducible source template for the public DHF social sharing card (`docs/dhf-social-card.png`).
-- `docs/dhf-governance-decision-flow-cn.html`: Chinese governance decision flow for a single tool call.
-- `docs/dhf-governance-decision-flow-en.html`: English governance decision flow for a single tool call.
-- `docs/dhf-spec-cn.html`: Chinese public rendering of the DHF specification.
-- `docs/dhf-spec-en.html`: English translation of the DHF specification.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow visual guide.
-- `docs/project-lifecycle-harness-flow-en.html`: English vertical lifecycle flow visual guide.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current styled Chinese Delivery Harness Framework skill/helper routing guide.
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: current styled English Delivery Harness Framework skill/helper routing guide.
-- `docs/project-lifecycle-harness-flow-skills-en.html`: archived English Delivery Harness Framework skill/helper routing guide.
 - `codex/AGENTS.md`: global Codex rules source copied into `~/.codex/AGENTS.md`.
 
 ### Public DHF reading order
@@ -85,8 +56,6 @@ neither.
 - `docs/surfaces.json`: canonical machine-readable runtime surface inventory; edit this first when adding, renaming, or retiring runtime surfaces.
 - `scripts/check_surfaces.py`: validates `docs/surfaces.json` against files on disk, this Runtime Surfaces mirror, and opt-in public landing nav links.
 - `scripts/runtime_immutable.py`: `lock`/`unlock`/`status` of the user immutable flag on the deployed hooks and runtime policy files (macOS; a no-op on Linux). The sync clears the flags when it starts and sets them on exit.
-- `scripts/dhf_content_drift.py`: read-only public-documentation drift reporter; every finding carries a stable `key` so it can be fixed or recorded as accepted.
-- `docs/dhf-content-drift-accept.json`: deliberate differences the drift check should not re-report, each with a reason; stale entries are surfaced so exemptions cannot outlive the difference.
 - `docs/repo-index.md`: low-token repo navigation and checked runtime surface mirror.
 - `CONTEXT.md`: repo terminology contract for DHF language and forbidden aliases.
 - `docs/harness-state.md`: append-only harness state, checkpoint, and next-safe-task log.
@@ -112,10 +81,6 @@ neither.
 - `docs/AGENT_HARNESS_STATUS.md`: Agent Harness workflow and runtime governance status map.
 - `docs/dhf-site-status.css`: shared status banner and canonical architecture-page styling.
 - `docs/dhf-evidence-memory.css`: shared Evidence memory spine, keyword cue, and BEST / CARE lens styling.
-- `docs/dhf-architecture-status-cn.html`: canonical Chinese DHF architecture and source/runtime/publication status.
-- `docs/dhf-architecture-status-en.html`: canonical English DHF architecture and source/runtime/publication status.
-- `docs/dhf-context-engineering-cn.html`: Chinese guide to the governed DHF context supply chain.
-- `docs/dhf-context-engineering-en.html`: English guide to the governed DHF context supply chain.
 - `codex/skills/delivery-harness-framework/`: lifecycle router skill.
 - `codex/skills/committee-review-loop/`: explicit expert-committee review and revision loop skill, pinned from DHF; `evals/plan-governor.json` is this repository's addendum.
 - `codex/skills/committee-review-loop/references/plan-governor.md`: Plan Governor addendum to the pinned committee skill, owned by this repository.
@@ -193,52 +158,9 @@ neither.
 - `scripts/codex_upgrade.sh`: upgrade Codex CLI as one step (install, run the host probes, go back when one fails), or `--probe` the installed version; run by the owner in a terminal.
 - `scripts/codex_host_probes.py`: the host probes of the Codex adapter as one command; a copy of the file in the DHF repository.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: optional reference for which skill fits each stage; not a contract and not required reading (DHF defines gates, not routes).
-- `docs/lifecycle-skill-routing-en.html`: English rendering of that reference.
-- `docs/lifecycle-skill-routing-en.html`: English browser-ready rendering of the routing specification.
-- `docs/index.html`: English canonical public docs landing page.
-- `docs/index-en.html`: English compatibility public docs landing page.
-- `docs/index-zh.html`: Chinese public docs landing page.
-- `docs/dhf-protect-seven-components-cn.html`: Chinese PROTECT map for the seven WAL-protected runtime promotion targets.
-- `docs/dhf-protect-seven-components-en.html`: English PROTECT map for the seven WAL-protected runtime promotion targets.
-- `docs/CNAME`: GitHub Pages custom-domain marker for `deliveryharness.com`.
 - `docs/delivery-harness-framework-manual-cn.md`: Chinese PM-facing Delivery Harness Framework manual draft.
-- `docs/dhf-workflow-skills-cn.html`: Chinese workflow skill inventory with GitHub links.
-- `docs/dhf-workflow-skills-en.html`: English workflow skill inventory with GitHub links.
-- `docs/dhf-for-product-and-field-en.html`: English diagram-first DHF overview for PM and FDE readers.
-- `docs/dhf-for-product-and-field-cn.html`: Chinese diagram-first DHF overview for PM and FDE readers.
-- `docs/dhf-engineering-notes-en.html`: English deep-dive on governed compaction and forward-only deployment.
-- `docs/dhf-engineering-notes-cn.html`: Chinese deep-dive on governed compaction and forward-only deployment.
-- `docs/delivery-harness-beginner-guide-cn.html`: beginner-oriented Delivery Harness Framework explanation.
-- `docs/delivery-harness-beginner-guide-en.html`: English beginner-oriented Delivery Harness Framework explanation.
-- `docs/dhf-memory-map.html`: Chinese airline-operations memory map for the complete DHF mnemonic system.
-- `docs/dhf-memory-map-en.html`: English airline-operations memory map for the complete DHF mnemonic system.
-- `docs/dhf-social-card.html`: reproducible source template for the public DHF social sharing card (`docs/dhf-social-card.png`).
-- `docs/dhf-governance-decision-flow-cn.html`: governance decision flow for a single tool call.
-- `docs/dhf-governance-decision-flow-en.html`: English governance decision flow for a single tool call.
-- `docs/dhf-spec-cn.html`: Chinese public rendering of the DHF specification.
-- `docs/dhf-spec-en.html`: English translation of the DHF specification.
-- `docs/project-lifecycle-harness-flow-cn.html`: visual vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-en.html`: English visual vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: visual skill/helper routing map.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current status-style skill/helper routing map.
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: current English status-style skill/helper routing map.
-- `docs/project-lifecycle-harness-flow-skills-en.html`: archived English skill/helper routing map.
-- `docs/dhf-value-evidence-en.html`: English Value & Evidence hub for customer value, evidence maturity, evolution, controls, cases, recovery, and current boundaries.
-- `docs/dhf-value-evidence-cn.html`: Chinese Value & Evidence hub for the same evidence architecture.
-- `docs/dhf-best-care-recover-en.html`: English BEST / CARE / RECOVER operating-memory aid.
-- `docs/dhf-best-care-recover.html`: Chinese BEST / CARE / RECOVER operating-memory aid.
-- `docs/dhf-data-business-value-explainer-en.html`: English generic SAFE → TRUST customer-value explainer.
-- `docs/dhf-data-business-value-explainer.html`: Chinese generic SAFE → TRUST customer-value explainer.
-- `docs/dhf-safe-data-ai-comparison-en.html`: English auxiliary comparison of SAFE across Data/AI architecture and DHF.
-- `docs/dhf-safe-data-ai-comparison.html`: Chinese auxiliary comparison of SAFE across Data/AI architecture and DHF.
 - `docs/dhf-shipq-development-history-en.html`: English DHF evolution evidence from ShipQ blockage to governed enforcement.
 - `docs/dhf-shipq-development-history.html`: Chinese DHF evolution evidence from ShipQ blockage to governed enforcement.
-- `docs/dhf-case-safe-mapping-en.html`: English mapping of a real DHF case onto the SAFE control model.
-- `docs/dhf-case-safe-mapping.html`: Chinese mapping of a real DHF case onto the SAFE control model.
-- `docs/dhf-examples-three-lenses-en.html`: English casebook telling ten delivery cases through three communication lenses.
-- `docs/dhf-examples-three-lenses.html`: Chinese casebook telling ten delivery cases through three communication lenses.
-- `docs/dhf-examples-three-lenses-safe-en.html`: English casebook combining the three-lens narrative with SAFE.
-- `docs/dhf-examples-three-lenses-safe.html`: Chinese casebook combining the three-lens narrative with SAFE.
 - `docs/shipq-dhf-safe-controlled-recovery-en.html`: English ShipQ Google Docs controlled-recovery evidence walkthrough.
 - `docs/shipq-dhf-safe-controlled-recovery.html`: Chinese ShipQ Google Docs controlled-recovery evidence walkthrough.
 - `docs/shipq-dhf-incident-recovery-memory-map-en.html`: English ShipQ incident and controlled-recovery memory map.
@@ -255,37 +177,9 @@ neither.
 - `docs/AGENT_HARNESS_STATUS.md`: Agent Harness workflow/infra status map.
 - `docs/CODEX_ENV_REPRODUCTION.md`: Codex + Claude environment reproduction guide.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: lifecycle stage, workflow, skill, and helper routing.
-- `docs/lifecycle-skill-routing-en.html`: GitHub Pages rendering of the lifecycle and skill routing specification.
-- `docs/index.html`: GitHub Pages English canonical public entry for Delivery Harness Framework guides.
-- `docs/index-en.html`: GitHub Pages English compatibility entry.
-- `docs/index-zh.html`: GitHub Pages Chinese public entry for Delivery Harness Framework guides.
 - `docs/delivery-harness-framework-manual-cn.md`: Chinese PM-facing Delivery Harness Framework manual draft organized around why / what / how.
-- `docs/dhf-workflow-skills-cn.html`: GitHub Pages Chinese DHF workflow skill inventory.
-- `docs/dhf-workflow-skills-en.html`: GitHub Pages English DHF workflow skill inventory.
-- `docs/dhf-for-product-and-field-en.html`: GitHub Pages English diagram-first DHF overview for product and field teams.
-- `docs/dhf-for-product-and-field-cn.html`: GitHub Pages Chinese diagram-first DHF overview for product and field teams.
-- `docs/dhf-engineering-notes-en.html`: GitHub Pages English engineering deep-dive for agentic systems readers.
-- `docs/dhf-value-evidence-en.html` and `docs/dhf-value-evidence-cn.html`: GitHub Pages bilingual Value & Evidence entry points.
-- `docs/dhf-best-care-recover-en.html` and `docs/dhf-best-care-recover.html`: GitHub Pages bilingual BEST / CARE / RECOVER aids.
-- `docs/dhf-data-business-value-explainer-en.html` and `docs/dhf-data-business-value-explainer.html`: GitHub Pages bilingual SAFE → TRUST customer-value explainers.
-- `docs/dhf-safe-data-ai-comparison-en.html` and `docs/dhf-safe-data-ai-comparison.html`: GitHub Pages bilingual auxiliary Data/AI versus DHF comparisons.
 - `docs/dhf-shipq-development-history-en.html` and `docs/dhf-shipq-development-history.html`: GitHub Pages bilingual evolution evidence.
-- `docs/dhf-case-safe-mapping-en.html` and `docs/dhf-case-safe-mapping.html`: GitHub Pages bilingual SAFE case mappings.
-- `docs/dhf-examples-three-lenses-en.html`, `docs/dhf-examples-three-lenses.html`, `docs/dhf-examples-three-lenses-safe-en.html`, and `docs/dhf-examples-three-lenses-safe.html`: GitHub Pages bilingual casebooks.
 - `docs/shipq-dhf-safe-controlled-recovery-en.html`, `docs/shipq-dhf-safe-controlled-recovery.html`, `docs/shipq-dhf-incident-recovery-memory-map-en.html`, and `docs/shipq-dhf-incident-recovery-memory-map.html`: GitHub Pages bilingual controlled-recovery evidence.
-- `docs/dhf-engineering-notes-cn.html`: GitHub Pages Chinese engineering deep-dive for agentic systems readers.
-- `docs/delivery-harness-beginner-guide-cn.html`: beginner guide explaining what Delivery Harness Framework does.
-- `docs/delivery-harness-beginner-guide-en.html`: English beginner guide explaining what Delivery Harness Framework does.
-- `docs/dhf-memory-map.html` and `docs/dhf-memory-map-en.html`: bilingual airline-operations memory maps for the complete DHF mnemonic system.
-- `docs/dhf-governance-decision-flow-cn.html`: Chinese governance decision flow, lane gate through refusal and verification back-edge.
-- `docs/dhf-governance-decision-flow-en.html`: English governance decision flow, lane gate through refusal and verification back-edge.
-- `docs/dhf-spec-cn.html` and `docs/dhf-spec-en.html`: bilingual public pages of the DHF specification; the source is `docs/dhf-spec.md`.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-en.html`: English vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese lifecycle skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current styled Chinese Delivery Harness Framework visual guide.
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: current styled English Delivery Harness Framework visual guide.
-- `docs/project-lifecycle-harness-flow-skills-en.html`: archived English Delivery Harness Framework visual guide.
 
 ## Verification
 - Primary: `python3 test_runner.py`.

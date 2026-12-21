@@ -49,10 +49,6 @@ HELPER_CLIS = [
 ]
 SURFACES = ROOT / "docs" / "surfaces.json"
 PRODUCT_GUIDE = ROOT / "docs" / "DHF_SIMPLIFICATION_PRODUCT_GUIDE.md"
-PUBLIC_ROUTING_PREFIXES = (
-    "docs/delivery-harness-beginner-guide-",
-    "docs/project-lifecycle-harness-flow-",
-)
 # The governed escalation table of references/gates-and-escalation.md: signal -> (helpers, additional output
 # fields). "status" is the task command's status subcommand (codex-task status on Codex).
 # The table and this record change together. A row that loses a helper or a field fails here.
@@ -353,59 +349,6 @@ class DhfSkillContractTests(unittest.TestCase):
         for term in ("not the prompt text", "adds nothing in the light profile", "selects no profile", "blocks nothing"):
             self.assertIn(term, hook_role, "the hook's role must say what the hook does not do")
         self.assertNotIn("default standard", SURFACES.read_text(encoding="utf-8"))
-
-    def test_public_flow_pages_limit_helpers_to_governed_signals_and_keep_the_skip_edge(self):
-        manifest = json.loads(SURFACES.read_text(encoding="utf-8"))
-        pages = [
-            ROOT / surface["path"]
-            for surface in manifest["surfaces"]
-            if surface["path"].endswith(".html") and surface["path"].startswith(PUBLIC_ROUTING_PREFIXES)
-        ]
-        self.assertTrue(pages, "surfaces.json registers no beginner-guide or lifecycle-flow page")
-        required = (
-            "<code>governed</code>", "matching escalation signal", "<code>light</code>",
-            "harness_recover.py", "status", "harness_checkpoint.py",
-        )
-        stale = (
-            "任何复杂任务、恢复会话、dirty 工作树、跨阶段交接或含糊请求",
-            "任何复杂任务、恢复中的会话、脏工作区、跨阶段交接，或目标不清的请求",
-            "有意义的工作切片结束时",
-            "Any complex task, resumed session, dirty worktree, cross-stage handoff, or ambiguous request",
-            "At the end of meaningful work slices",
-            "重大实现切片验证后",
-            # Only the owner sets the profile (docs/dhf-spec.md, section 9).
-            "selects a governance profile", "选择治理 profile", "Select the profile first", "先选 profile",
-            "retained-profile",
-        )
-        for page in pages:
-            normalized = " ".join(page.read_text(encoding="utf-8").split())
-            with self.subTest(page=str(page.relative_to(ROOT))):
-                self.assertEqual([term for term in required if term not in normalized], [])
-                self.assertTrue("不要求" in normalized or "does not require" in normalized)
-                self.assertEqual([term for term in stale if term in normalized], [])
-                if "flowchart TD" in normalized:
-                    governed = re.search(r'ProfileDecision\s+--\s+"governed[^"]*"\s+-->\s+((?:\w+\s+-->\s+)+\w+)', normalized)
-                    light = re.search(r'ProfileDecision\s+--\s+"light[^"]*"\s+-->\s+(\w+)', normalized)
-                    self.assertTrue(governed and light, "the flow needs a governed edge and a light edge from ProfileDecision")
-                    chain = re.split(r"\s+-->\s+", governed.group(1))
-                    self.assertGreaterEqual(len(chain), 3, "the governed edge passes through recovery and the environment probe")
-                    self.assertEqual(
-                        light.group(1), chain[-1],
-                        "the light/standard edge must skip recovery and the environment probe and join where the governed edge ends",
-                    )
-                    for node in chain[:-1]:
-                        self.assertEqual(
-                            len(re.findall(r"-->\s+" + re.escape(node) + r"\b", normalized)), 1,
-                            f"only the governed edge may lead to {node}",
-                        )
-
-
-class StateLogHistoryTests(unittest.TestCase):
-    """Entries of 2026-07 and 2026-08 in the State Log agree with their own records.
-
-    The recorded command names scripts and a corpus that were retired later
-    (SHI-689). It is a record of what ran then, so it is compared as text.
-    """
 
     def test_state_log_history_keeps_checkpoint_metadata_with_its_owner_entry(self):
         state = harness_state_log_text()

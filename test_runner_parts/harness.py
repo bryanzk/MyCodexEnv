@@ -3290,14 +3290,7 @@ def test_global_agents_layering_workflow_and_size_contract():
 def test_dhf_evidence_child_navigation_and_controlled_recovery_contract():
     docs = ROOT / "docs"
     evidence_pairs = [
-        ("dhf-best-care-recover-en.html", "dhf-best-care-recover.html"),
-        ("dhf-data-business-value-explainer-en.html", "dhf-data-business-value-explainer.html"),
-        ("dhf-safe-data-ai-comparison-en.html", "dhf-safe-data-ai-comparison.html"),
-        ("dhf-protect-seven-components-en.html", "dhf-protect-seven-components-cn.html"),
         ("dhf-shipq-development-history-en.html", "dhf-shipq-development-history.html"),
-        ("dhf-case-safe-mapping-en.html", "dhf-case-safe-mapping.html"),
-        ("dhf-examples-three-lenses-en.html", "dhf-examples-three-lenses.html"),
-        ("dhf-examples-three-lenses-safe-en.html", "dhf-examples-three-lenses-safe.html"),
         ("shipq-dhf-safe-controlled-recovery-en.html", "shipq-dhf-safe-controlled-recovery.html"),
         ("shipq-dhf-incident-recovery-memory-map-en.html", "shipq-dhf-incident-recovery-memory-map.html"),
     ]
@@ -3391,84 +3384,6 @@ def test_dhf_evidence_child_navigation_and_controlled_recovery_contract():
 def test_dhf_evidence_memory_keyword_contract():
     docs = ROOT / "docs"
     stylesheet = docs / "dhf-evidence-memory.css"
-    hubs = ["dhf-value-evidence-en.html", "dhf-value-evidence-cn.html"]
-    core_terms = ["CAP", "BRIDGE", "SAFE", "TRUST", "PROTECT", "RECOVER"]
-    hub_link_contract = {
-        "dhf-value-evidence-en.html": [
-            ("CAP", "./dhf-shipq-development-history-en.html"),
-            ("BRIDGE", "./dhf-shipq-development-history-en.html"),
-            ("SAFE", "./dhf-case-safe-mapping-en.html"),
-            ("TRUST", "./dhf-data-business-value-explainer-en.html"),
-            ("PROTECT", "./dhf-protect-seven-components-en.html"),
-            ("RECOVER", "./shipq-dhf-safe-controlled-recovery-en.html"),
-            ("BEST", "./dhf-best-care-recover-en.html"),
-            ("CARE", "./dhf-best-care-recover-en.html"),
-        ],
-        "dhf-value-evidence-cn.html": [
-            ("CAP", "./dhf-shipq-development-history.html"),
-            ("BRIDGE", "./dhf-shipq-development-history.html"),
-            ("SAFE", "./dhf-case-safe-mapping.html"),
-            ("TRUST", "./dhf-data-business-value-explainer.html"),
-            ("PROTECT", "./dhf-protect-seven-components-cn.html"),
-            ("RECOVER", "./shipq-dhf-safe-controlled-recovery.html"),
-            ("BEST", "./dhf-best-care-recover.html"),
-            ("CARE", "./dhf-best-care-recover.html"),
-        ],
-    }
-
-    for hub_name in hubs:
-        text = (docs / hub_name).read_text(encoding="utf-8")
-        require(text.count("data-dhf-memory-spine") == 1,
-                f"Evidence hub missing unique memory spine: {hub_name}")
-        spine_match = re.search(
-            r'<(?P<tag>[a-z][a-z0-9-]*)\b[^>]*data-dhf-memory-spine[^>]*>(?P<body>.*?)</(?P=tag)>',
-            text,
-            re.DOTALL | re.IGNORECASE,
-        )
-        require(spine_match is not None, f"Evidence hub memory spine must be a complete element: {hub_name}")
-        spine = spine_match.group("body")
-        require(re.findall(r'data-dhf-memory-key="([A-Z]+)"', spine) == core_terms,
-                f"Evidence hub memory spine terms drifted: {hub_name}")
-        require(
-            re.findall(r'data-dhf-memory-connector="([a-z]+)"', spine) == ["next", "multiply", "next"],
-            f"Evidence hub connectors must encode CAP → BRIDGE × SAFE → TRUST: {hub_name}",
-        )
-        require(spine.count('data-dhf-memory-branch="failure"') == 1,
-                f"Evidence hub must mark RECOVER as one conditional failure branch: {hub_name}")
-        require(spine.count('data-dhf-memory-layer="runtime"') == 1,
-                f"Evidence hub must mark PROTECT as one runtime implementation layer: {hub_name}")
-        require(
-            re.search(
-                r'<a\b[^>]*data-dhf-memory-key="PROTECT"[^>]*data-dhf-memory-layer="runtime"',
-                spine,
-                re.IGNORECASE,
-            ) is not None,
-            f"PROTECT must own the runtime implementation marker: {hub_name}",
-        )
-        require(
-            re.search(
-                r'<a\b[^>]*data-dhf-memory-key="RECOVER"[^>]*data-dhf-memory-branch="failure"',
-                spine,
-                re.IGNORECASE,
-            ) is not None,
-            f"RECOVER must own the conditional failure-branch marker: {hub_name}",
-        )
-        require(re.findall(r'data-dhf-memory-lens="([A-Z]+)"', spine) == ["BEST", "CARE"],
-                f"Evidence hub must expose BEST then CARE: {hub_name}")
-        observed_links: list[tuple[str, str]] = []
-        for link_match in re.finditer(
-            r'<a\b[^>]*data-dhf-memory-(?:key|lens)="(?P<term>[A-Z]+)"[^>]*>',
-            spine,
-            re.IGNORECASE,
-        ):
-            tag = link_match.group(0)
-            href_match = re.search(r'href="([^"]+)"', tag)
-            require(href_match is not None, f"Evidence memory module missing destination: {hub_name}")
-            require("target=" not in tag, f"Evidence memory module must use current-window navigation: {hub_name}")
-            observed_links.append((link_match.group("term"), href_match.group(1)))
-        require(observed_links == hub_link_contract[hub_name],
-                f"Evidence memory module destinations drifted: {hub_name}: {observed_links}")
-
     # Since 2026-08-19 every evidence child page carries all six first-class
     # terms (CAP, BRIDGE, SAFE, TRUST, RECOVER, PROTECT) as navigation links
     # to each term's home page; the page's own terms are marked with
@@ -3493,23 +3408,10 @@ def test_dhf_evidence_memory_keyword_contract():
             "PROTECT": "./dhf-protect-seven-components-cn.html",
         },
     }
+    # Framework pages moved to the DHF repository; MyCodexEnv keeps the case pages.
     page_contract = [
-        (("dhf-best-care-recover-en.html", "dhf-best-care-recover.html"),
-         ["CAP", "BRIDGE", "SAFE", "TRUST", "RECOVER"], ["BEST", "CARE"]),
-        (("dhf-data-business-value-explainer-en.html", "dhf-data-business-value-explainer.html"),
-         ["SAFE", "TRUST"], ["CARE"]),
-        (("dhf-safe-data-ai-comparison-en.html", "dhf-safe-data-ai-comparison.html"),
-         ["SAFE", "TRUST"], []),
-        (("dhf-protect-seven-components-en.html", "dhf-protect-seven-components-cn.html"),
-         ["SAFE", "TRUST", "PROTECT"], ["BEST"]),
         (("dhf-shipq-development-history-en.html", "dhf-shipq-development-history.html"),
          ["CAP", "BRIDGE", "TRUST"], ["BEST"]),
-        (("dhf-case-safe-mapping-en.html", "dhf-case-safe-mapping.html"),
-         ["SAFE", "TRUST"], ["CARE"]),
-        (("dhf-examples-three-lenses-en.html", "dhf-examples-three-lenses.html"),
-         ["CAP", "TRUST"], ["CARE"]),
-        (("dhf-examples-three-lenses-safe-en.html", "dhf-examples-three-lenses-safe.html"),
-         ["SAFE", "TRUST"], ["CARE"]),
         (("shipq-dhf-safe-controlled-recovery-en.html", "shipq-dhf-safe-controlled-recovery.html"),
          ["SAFE", "TRUST", "RECOVER"], ["CARE"]),
         (("shipq-dhf-incident-recovery-memory-map-en.html", "shipq-dhf-incident-recovery-memory-map.html"),
@@ -3557,15 +3459,8 @@ def test_dhf_evidence_memory_keyword_contract():
             observed.append((emphasised, lenses))
         require(observed[0] == observed[1], f"bilingual Evidence memory cues diverged: {page_pair}")
 
-    for protect_name in ["dhf-protect-seven-components-en.html", "dhf-protect-seven-components-cn.html"]:
-        protect = (docs / protect_name).read_text(encoding="utf-8")
-        require(
-            '<div class="dhf-col protect-page"><aside class="dhf-memory-cue"' in protect,
-            f"PROTECT memory cue must live inside the content column: {protect_name}",
-        )
-
     require(stylesheet.is_file(), "missing shared Evidence memory stylesheet")
-    for page_name in hubs + [name for pair, _, _ in page_contract for name in pair]:
+    for page_name in [name for pair, _, _ in page_contract for name in pair]:
         text = (docs / page_name).read_text(encoding="utf-8")
         require(text.count('href="./dhf-evidence-memory.css?v=20260819a"') == 1,
                 f"Evidence page missing shared memory stylesheet: {page_name}")

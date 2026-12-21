@@ -17,16 +17,6 @@
       "audience": ["codex", "human"]
     },
     {
-      "path": "docs/dhf-content-drift-accept.json",
-      "role": "recorded deliberate differences that the public-documentation drift check should not re-report",
-      "audience": ["codex", "human"]
-    },
-    {
-      "path": "scripts/dhf_content_drift.py",
-      "role": "read-only reporter for drift between repository state and the public DHF pages: status marker, registration, bilingual shape, diagram coverage, and unreflected capabilities",
-      "audience": ["codex", "human"]
-    },
-    {
       "path": "docs/repo-index.md",
       "role": "low-token repo navigation and checked runtime surface mirror",
       "audience": ["codex", "human"]
@@ -522,34 +512,6 @@
       "audience": ["codex", "human"]
     },
     {
-      "path": "docs/lifecycle-skill-routing-en.html",
-      "role": "English rendered lifecycle and skill routing specification",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/index.html",
-      "role": "English canonical public docs landing page",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/index-en.html",
-      "role": "English compatibility public docs landing page",
-      "audience": ["human"]
-    },
-    {
-      "path": "docs/index-zh.html",
-      "role": "Chinese public docs landing page",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/CNAME",
-      "role": "GitHub Pages custom-domain marker",
-      "audience": ["human"]
-    },
-    {
       "path": "docs/dhf-site-status.css",
       "role": "shared public DHF status banner and architecture page styles",
       "audience": ["human"]
@@ -560,286 +522,45 @@
       "audience": ["human"]
     },
     {
-      "path": "docs/dhf-architecture-status-cn.html",
-      "role": "canonical Chinese DHF architecture and source runtime publication status",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-architecture-status-en.html",
-      "role": "canonical English DHF architecture and source runtime publication status",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-context-engineering-cn.html",
-      "role": "Chinese guide to the governed DHF context supply chain",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-context-engineering-en.html",
-      "role": "English guide to the governed DHF context supply chain",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-memory-map.html",
-      "role": "Chinese airline-operations memory map for the complete DHF mnemonic system",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-memory-map-en.html",
-      "role": "English airline-operations memory map for the complete DHF mnemonic system",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-protect-seven-components-cn.html",
-      "role": "Chinese PROTECT map for the seven WAL-protected DHF runtime promotion targets",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-protect-seven-components-en.html",
-      "role": "English PROTECT map for the seven WAL-protected DHF runtime promotion targets",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-workflow-skills-cn.html",
-      "role": "Chinese workflow skill inventory page",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-workflow-skills-en.html",
-      "role": "English workflow skill inventory page",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-for-product-and-field-en.html",
-      "role": "English diagram-first DHF overview for product managers and field engineers",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-for-product-and-field-cn.html",
-      "role": "Chinese diagram-first DHF overview for product managers and field engineers",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-engineering-notes-en.html",
-      "role": "English engineering notes on compaction governance and deployment safety",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-engineering-notes-cn.html",
-      "role": "Chinese engineering notes on compaction governance and deployment safety",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/delivery-harness-beginner-guide-cn.html",
-      "role": "beginner-oriented Delivery Harness Framework explanation",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/delivery-harness-beginner-guide-en.html",
-      "role": "English beginner-oriented Delivery Harness Framework explanation",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
       "path": "docs/delivery-harness-framework-manual-cn.md",
       "role": "Chinese PM-facing Delivery Harness Framework manual draft",
       "audience": ["human"]
     },
     {
-      "path": "docs/project-lifecycle-harness-flow-cn.html",
-      "role": "visual vertical lifecycle flow",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/project-lifecycle-harness-flow-en.html",
-      "role": "English visual vertical lifecycle flow",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-governance-decision-flow-cn.html",
-      "role": "governance decision flow for a single tool call: lane gate, capability check, refusal edges, verification back-edge",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-governance-decision-flow-en.html",
-      "role": "English governance decision flow for a single tool call: lane gate, capability check, refusal edges, verification back-edge",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/project-lifecycle-harness-flow-skills.html",
-      "role": "visual skill and helper routing map",
-      "audience": ["human"]
-    },
-    {
-      "path": "docs/project-lifecycle-harness-flow-skills-zh-status-style.html",
-      "role": "current status-style skill and helper routing map",
-      "audience": ["human"]
-    },
-    {
-      "path": "docs/project-lifecycle-harness-flow-skills-en-status-style.html",
-      "role": "current English status-style skill and helper routing map",
-      "audience": ["human"]
-    },
-    {
-      "path": "docs/project-lifecycle-harness-flow-skills-en.html",
-      "role": "archived English skill and helper routing map",
-      "audience": ["human"]
-    },
-    {
-      "path": "docs/dhf-spec-en.html",
-      "role": "English translation of the DHF specification (docs/dhf-spec.md): invariants, SAFE, RECOVER, action description, seven function contracts",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-spec-cn.html",
-      "role": "Chinese public rendering of the DHF specification (docs/dhf-spec.md): invariants, SAFE, RECOVER, action description, seven function contracts",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-value-evidence-en.html",
-      "role": "English DHF Value and Evidence hub for customer value, evidence maturity, evolution, controls, cases, recovery, and current boundaries",
-      "audience": ["human"],
-      "public_nav": ["docs/index.html"]
-    },
-    {
-      "path": "docs/dhf-value-evidence-cn.html",
-      "role": "Chinese DHF Value and Evidence hub for customer value, evidence maturity, evolution, controls, cases, recovery, and current boundaries",
-      "audience": ["human"],
-      "public_nav": ["docs/index-zh.html"]
-    },
-    {
-      "path": "docs/dhf-best-care-recover-en.html",
-      "role": "English BEST, CARE, and RECOVER operating-memory aid",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-best-care-recover.html",
-      "role": "Chinese BEST, CARE, and RECOVER operating-memory aid",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-case-safe-mapping-en.html",
-      "role": "English mapping of a real DHF case onto the SAFE control model",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-case-safe-mapping.html",
-      "role": "Chinese mapping of a real DHF case onto the SAFE control model",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-data-business-value-explainer-en.html",
-      "role": "English generic SAFE to TRUST customer-value explainer",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-data-business-value-explainer.html",
-      "role": "Chinese generic SAFE to TRUST customer-value explainer",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-safe-data-ai-comparison-en.html",
-      "role": "English auxiliary comparison of SAFE across Data and AI architecture and DHF",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-safe-data-ai-comparison.html",
-      "role": "Chinese auxiliary comparison of SAFE across Data and AI architecture and DHF",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-examples-three-lenses-en.html",
-      "role": "English casebook telling ten real delivery cases through three communication lenses",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-examples-three-lenses.html",
-      "role": "Chinese casebook telling ten real delivery cases through three communication lenses",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-examples-three-lenses-safe-en.html",
-      "role": "English casebook combining the three-lens narrative with the SAFE control model",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
-    },
-    {
-      "path": "docs/dhf-examples-three-lenses-safe.html",
-      "role": "Chinese casebook combining the three-lens narrative with the SAFE control model",
-      "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
       "path": "docs/dhf-shipq-development-history-en.html",
       "role": "English DHF evolution evidence from ShipQ blockage to governed enforcement",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
+      "public_nav": ["docs/dhf-shipq-development-history.html"]
     },
     {
       "path": "docs/dhf-shipq-development-history.html",
       "role": "Chinese DHF evolution evidence from ShipQ blockage to governed enforcement",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
+      "public_nav": ["docs/dhf-shipq-development-history-en.html"]
     },
     {
       "path": "docs/shipq-dhf-incident-recovery-memory-map-en.html",
       "role": "English ShipQ incident and controlled-recovery memory map",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
+      "public_nav": ["docs/shipq-dhf-incident-recovery-memory-map.html"]
     },
     {
       "path": "docs/shipq-dhf-incident-recovery-memory-map.html",
       "role": "Chinese ShipQ incident and controlled-recovery memory map",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
+      "public_nav": ["docs/shipq-dhf-incident-recovery-memory-map-en.html"]
     },
     {
       "path": "docs/shipq-dhf-safe-controlled-recovery-en.html",
       "role": "English ShipQ Google Docs controlled-recovery evidence walkthrough",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-en.html"]
+      "public_nav": ["docs/shipq-dhf-safe-controlled-recovery.html"]
     },
     {
       "path": "docs/shipq-dhf-safe-controlled-recovery.html",
       "role": "Chinese ShipQ Google Docs controlled-recovery evidence walkthrough",
       "audience": ["human"],
-      "public_nav": ["docs/dhf-value-evidence-cn.html"]
-    },
-    {
-      "path": "docs/dhf-social-card.html",
-      "role": "reproducible source template for the public DHF social sharing card",
-      "audience": ["human"]
+      "public_nav": ["docs/shipq-dhf-safe-controlled-recovery-en.html"]
     },
     {
       "path": "codex/skills/codex-fluent/scripts/report_active_sessions.py",
