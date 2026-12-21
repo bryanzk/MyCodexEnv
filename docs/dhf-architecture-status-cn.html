@@ -114,7 +114,7 @@
 
     <section class="section" data-dhf-conformance="2026-11-27">
       <h2 id="hosts">七个功能在各宿主上的状态</h2>
-      <p><strong>怎么读一格。</strong>一格写<strong>已验证</strong>，必须同时满足两个条件：一条无副作用的探测在该宿主上通过；<code>docs/dhf-conformance.json</code> 记录了它的回执。每一格的日期是那一格回执的日期。最早的日期是 2026-11-27。</p>
+      <p><strong>怎么读一格。</strong>一格写<strong>已验证</strong>，必须同时满足两个条件：一条无副作用的探测在该宿主上通过；<code>docs/dhf-conformance.json</code> 记录了它的回执。每一格的日期是那一格回执的日期。最早的日期是 2026-11-27。Claude Code 本地 2026-12-09 的回执在<a href="https://github.com/bryanzk/delivery-harness-framework/blob/cb2193e30dbf8a7b1ace9fcbc7cecd51d2a17ea9/docs/dhf-conformance.json">公开仓库 <code>main@cb2193e</code> 的 <code>docs/dhf-conformance.json</code></a> 里；还没有版本带上它们，所以 MyCodexEnv 从 v0.8.0 固定下来的那份副本只到 2026-12-07（2.1.337）。</p>
       <p><strong>探测的是哪个构建。</strong>Codex 一列的回执，大多探测的是比 v0.2.0 更早的构建；2026-12-05 的探测跑在 v0.6.0 的构建上。Claude Code 本地一列探测的是适配器构建 <code>main@135bb33</code>（在 v0.8.0 之后，还没打 tag）。云端一列探测的是 v0.6.0 的适配器。宿主版本变化后，回执过期。重新探测前，回执一直过期。</p>
       <p><strong>谁跑了 Claude Code 本地探测。</strong>本地一列的探测在 2026-12-09 执行，地点是一个私有探测仓库。会话用 <code>claude -p</code> 启动。执行任务的 agent 会话运行了这些探测，不是 owner 本人。交互式会话没有探测。</p>
       <p><strong>两个边界。</strong>在本地会话上，Claude Code 适配器接入全部七个功能。在 Claude Code 上，Position、Empower、Contain 只留审计痕迹，不是硬边界：agent 可以在 shell 里运行 owner 的命令。「这个功能还没接入」指这个功能在该宿主上没有落点。它不表示该宿主没有适配器。</p>
