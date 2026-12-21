@@ -1373,6 +1373,40 @@ def test_dhf_language_switch_border_contract():
     print("[PASS] DHF language switch resting border contract")
 
 
+def test_dhf_source_repository_link_contract():
+    # Every public page links the open-source DHF repository from the sticky
+    # global navigation, and each homepage carries one prominent repository
+    # callout. The repository link sits outside .dhf-nav-links so the
+    # eight-route compact navigation contract is unchanged.
+    docs = ROOT / "docs"
+    repo = "https://github.com/bryanzk/delivery-harness-framework"
+    pages = []
+    for path in sorted(docs.glob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        if 'class="dhf-nav-links"' in text:
+            pages.append((path, text))
+    require(len(pages) == 50, "source repository link contract requires the 50-page baseline")
+    for path, text in pages:
+        nav_match = re.search(r'<nav class="dhf-nav"[^>]*>(.*?)</nav>', text, re.DOTALL)
+        require(nav_match is not None, f"{path.name} missing global navigation")
+        nav = nav_match.group(1)
+        repo_links = re.findall(r'<a class="dhf-nav-repo" href="([^"]+)"[^>]*aria-label="[^"]+"', nav)
+        require(repo_links == [repo], f"{path.name} global navigation must link the DHF repository once")
+        links_match = re.search(r'<div class="dhf-nav-links"[^>]*>(.*?)</div>', nav, re.DOTALL)
+        require(links_match is not None and "dhf-nav-repo" not in links_match.group(1),
+                f"{path.name} repository link must stay outside the compact route list")
+    for name in ["index.html", "index-en.html", "index-zh.html"]:
+        text = (docs / name).read_text(encoding="utf-8")
+        require(text.count("data-dhf-repo-callout") == 1, f"{name} must carry one repository callout")
+        require(re.search(rf'data-dhf-repo-callout href="{re.escape(repo)}"', text) is not None,
+                f"{name} repository callout must point at the DHF repository")
+    css = (docs / "dhf-site-status.css").read_text(encoding="utf-8")
+    rule = re.search(r"\.dhf-nav a\.dhf-nav-repo\s*\{([^}]*)\}", css, re.DOTALL)
+    require(rule is not None and re.search(r"min-height:\s*44px\s*!important", rule.group(1)),
+            "repository link must preserve a 44px touch target")
+    print("[PASS] DHF source repository link contract")
+
+
 def test_dhf_public_truth_contract():
     docs = ROOT / "docs"
     status_pages = [docs / "dhf-architecture-status-en.html", docs / "dhf-architecture-status-cn.html"]
