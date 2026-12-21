@@ -575,7 +575,7 @@
 
     <main id="dhf-main" class="main">
       <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
-        <strong>架构状态 · 2026-12-02</strong>
+        <strong>架构状态 · 2026-12-09</strong>
         <span>仓库源码、当前运行态、公开站点与独立核心分别判定。</span>
         <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
       </aside>
@@ -597,7 +597,7 @@
       <section class="section animate" id="flow" style="--i:2">
         <div class="sec-head"><span class="sec-no">01</span><h2>纵向主流程</h2></div>
         <p class="section-note">
-          Recover / Env / Checkpoint 是条件节点：只有 <code>governed</code> 且命中 matching escalation signal 时运行 <code>harness_recover.py</code>、<code>codex-task status</code> 或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 helpers。
+          Recover / Env / Checkpoint 是条件节点：只有 <code>governed</code> 且命中 matching escalation signal 时运行 <code>harness_recover.py</code>、<code>codex-task status</code>（Claude Code 用 <code>dhf-task status</code>）或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 helpers。
         </p>
         <div class="mermaid-wrap" data-zoom="1">
           <div class="zoom-controls" aria-label="图表缩放">

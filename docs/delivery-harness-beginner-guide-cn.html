@@ -579,7 +579,7 @@
 
     <main id="dhf-main" class="main">
       <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="DHF 当前状态">
-        <strong>架构状态 · 2026-12-02</strong>
+        <strong>架构状态 · 2026-12-09</strong>
         <span>仓库源码、当前运行态、公开站点与独立核心分别判定。</span>
         <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
       </aside>
@@ -656,7 +656,7 @@
 
       <section class="section" id="flow" style="--i:3">
         <h2>五步流程</h2>
-        <details><summary>实现细节</summary><div class="section-note">这是检查清单，不是每个任务的固定仪式：只有 <code>governed</code> 且命中 matching escalation signal 时才运行 <code>harness_recover.py</code>、<code>codex-task status</code> 或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 lifecycle helpers。</div></details>
+        <details><summary>实现细节</summary><div class="section-note">这是检查清单，不是每个任务的固定仪式：只有 <code>governed</code> 且命中 matching escalation signal 时才运行 <code>harness_recover.py</code>、<code>codex-task status</code>（Claude Code 用 <code>dhf-task status</code>）或 <code>harness_checkpoint.py</code>；<code>light</code> 不要求这些 lifecycle helpers。</div></details>
         <div class="pipeline">
           <div class="pipe"><b>1. Recover（条件化）</b><span>只有当任务风险较高、系统明确要求加强检查时，才核对当前运行状态、代码改动和本地记录；普通任务只查看完成工作所必需的信息。</span></div>
           <div class="pipe"><b>2. Clarify</b><span>确认目标、范围、受众、约束、领域词汇和验收标准；不清楚就进入 requirements。</span></div>
