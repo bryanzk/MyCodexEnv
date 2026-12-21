@@ -1503,6 +1503,28 @@ def test_dhf_touch_target_contract():
     print("[PASS] DHF touch target contract")
 
 
+def test_case_site_stage_contract():
+    """The case-study site links framework pages to deliveryharness.com and serves the DHF site's aliases."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        code, out, err = run([sys.executable, str(ROOT / "scripts" / "stage_case_site.py"), tmp])
+        require(code == 0, f"stage_case_site failed: {err or out}")
+        staged = Path(tmp)
+        names = {path.name for path in staged.iterdir()}
+        for alias in ["case-evolution", "case-controlled-recovery", "case-incident-memory-map"]:
+            for suffix in ["", "-en"]:
+                require(f"{alias}{suffix}.html" in names, f"case site must serve {alias}{suffix}.html")
+        require("CNAME" not in names, "the case site must not claim deliveryharness.com")
+        for path in staged.glob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            for ref in re.findall(r'\b(?:href|src)="\./([^"#?]*)', text):
+                require(ref in names, f"{path.name} links to {ref}, which the case site does not serve")
+            require('href="https://deliveryharness.com/shipq-' not in text
+                    and 'href="https://deliveryharness.com/dhf-shipq-' not in text,
+                    f"{path.name} still points a case page at deliveryharness.com")
+    print("[PASS] case site stage contract")
+
+
 def test_public_status_bar_has_no_reverification_notice():
     # The notice was shown from 2026-11-26 while the site was being rewritten
     # from the conformance table (SHI-629). It must not linger afterwards.

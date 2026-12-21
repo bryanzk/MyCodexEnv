@@ -224,6 +224,7 @@ TESTS = [
     test_dhf_public_metadata_contract,
     test_dhf_core_bilingual_parity_contract,
     test_dhf_touch_target_contract,
+    test_case_site_stage_contract,
     test_public_status_bar_has_no_reverification_notice,
     test_public_dhf_architecture_status_alignment,
     test_dhf_models_and_patterns_information_architecture,
