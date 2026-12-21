@@ -219,6 +219,7 @@ TESTS = [
     test_codex_fluent_report_only_contract,
     test_public_dhf_information_architecture,
     test_dhf_language_switch_border_contract,
+    test_dhf_source_repository_link_contract,
     test_dhf_public_truth_contract,
     test_dhf_public_metadata_contract,
     test_dhf_core_bilingual_parity_contract,

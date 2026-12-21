@@ -3328,7 +3328,7 @@ def test_dhf_evidence_child_navigation_and_controlled_recovery_contract():
             require(links_match is not None, f"{name} missing global navigation links")
             require(re.findall(r'href="([^"]+)"', links_match.group(1)) == hrefs[language],
                     f"{name} global navigation hrefs drifted")
-            require(nav.count("<a ") == 10, f"{name} navigation should contain home, eight routes, and language twin")
+            require(nav.count("<a ") == 11, f"{name} navigation should contain home, eight routes, source repository, and language twin")
             require('aria-current="page"' not in nav, f"{name} is an Evidence child, not a primary route")
             require(f'href="./{twin}"' in nav, f"{name} missing language twin")
             toc_match = re.search(r'<nav class="(?:dhf-toc|toc|rail)"[^>]*>(.*?)</nav>', text, re.DOTALL)
