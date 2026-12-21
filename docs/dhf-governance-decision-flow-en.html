@@ -265,7 +265,7 @@
   </nav>
   <div class="dhf-col">
     <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
-      <strong>Architecture status · 2026-12-02</strong>
+      <strong>Architecture status · 2026-12-09</strong>
       <span>Source, runtime, publication, and independent-core status are separate.</span>
       <a href="./dhf-architecture-status-en.html">Open current status</a>
     </aside>
@@ -349,7 +349,7 @@ flowchart TD
     <section class="section">
       <div class="label">Scope</div>
       <h2 id="scope">What this map does not claim.</h2>
-      <p>This is the enforcement path as it runs on one machine: Codex CLI 0.172.0 on the maintainer's Mac Studio, probed on 2026-11-27. The <a href="./dhf-architecture-status-en.html">architecture status page</a> is canonical for every other host. Four limits the diagram does not hide. The Guard judges structured file calls only: a write hidden inside a shell command is not parsed. The execution lane and the verification step are written rules, not hooks. An agent can run the declaration command from its own shell, so the declared phase leaves an audit trail and is not a hard boundary. And the Plan Governor stays in shadow with <code>production_status = no_go</code>.</p>
+      <p>The diagram draws the enforcement path of the Codex adapter. The adapters for Claude Code and agy (Antigravity CLI) use the same Guard core; the <a href="./dhf-architecture-status-en.html">architecture status page</a> says which functions are verified on each host, and on which date. Four limits the diagram does not hide. The Guard reads shell commands in the governed profile only: there it blocks protected paths, and, while the phase does not permit writes, a write that the command text shows (a redirection, <code>rm</code>, <code>sed -i</code>, <code>git commit</code>). A write inside a script or an interpreter is not judged. The execution lane and the verification step are written rules, not hooks. An agent can run the declaration command from its own shell, so the declared phase leaves an audit trail and is not a hard boundary. And the Plan Governor, which is in MyCodexEnv and not in the public DHF repository, stays in shadow with <code>production_status = no_go</code>.</p>
     </section>
 
     <section class="section">

@@ -265,7 +265,7 @@
   </nav>
   <div class="dhf-col">
     <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="当前 DHF 状态">
-      <strong>架构状态 · 2026-12-02</strong>
+      <strong>架构状态 · 2026-12-09</strong>
       <span>源码、运行时、发布状态与独立核心状态彼此分开。</span>
       <a href="./dhf-architecture-status-cn.html">查看当前状态</a>
     </aside>
@@ -349,7 +349,7 @@ flowchart TD
     <section class="section">
       <div class="label">边界</div>
       <h2 id="scope">这张图没有主张的事。</h2>
-      <p>这是在一台机器上实际运行的强制路径：维护者的 Mac Studio，Codex CLI 0.172.0，探测日期 2026-11-27。其他宿主以<a href="./dhf-architecture-status-cn.html">架构状态页</a>为准。有四处限制，图上没有藏。守卫只判断结构化的文件调用，藏在 shell 命令里的写入不解析。执行 lane 和验证这两步是文字规则，不是 hook。agent 可以在自己的 shell 里运行声明命令，所以声明的阶段只留审计痕迹，不是硬边界。Plan Governor 保持 shadow，<code>production_status = no_go</code>。</p>
+      <p>图上画的是 Codex 适配器的强制路径。Claude Code 和 agy（Antigravity CLI）的适配器用同一个守卫核心；每个宿主上哪些功能已验证、验证日期是哪天，以<a href="./dhf-architecture-status-cn.html">架构状态页</a>为准。有四处限制，图上没有藏。守卫只在 governed 档读 shell 命令：在那里拦受保护路径；阶段不允许写时，也拦命令文本里看得出的写入（重定向、<code>rm</code>、<code>sed -i</code>、<code>git commit</code>）。脚本或解释器里的写入不判断。执行 lane 和验证这两步是文字规则，不是 hook。agent 可以在自己的 shell 里运行声明命令，所以声明的阶段只留审计痕迹，不是硬边界。Plan Governor 在 MyCodexEnv 里，不在公开的 DHF 仓库，保持 shadow，<code>production_status = no_go</code>。</p>
     </section>
 
     <section class="section">

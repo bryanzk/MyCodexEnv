@@ -283,7 +283,7 @@
   </nav>
   <div class="dhf-col">
     <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
-      <strong>Architecture status · 2026-12-02</strong>
+      <strong>Architecture status · 2026-12-09</strong>
       <span>Source, runtime, publication, and independent-core status are separate.</span>
       <a href="./dhf-architecture-status-en.html">Open current status</a>
     </aside>
@@ -330,7 +330,7 @@
     <section class="section" id="flow">
       <div class="label">Five-step flow</div>
       <h2 id="flow">Five-step flow</h2>
-      <details><summary>Implementation details</summary><p>This is a checklist, not mandatory ceremony. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code>, or <code>harness_checkpoint.py</code>; <code>light</code> does not require those lifecycle helpers.</p></details>
+      <details><summary>Implementation details</summary><p>This is a checklist, not mandatory ceremony. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code> (Claude Code: <code>dhf-task status</code>), or <code>harness_checkpoint.py</code>; <code>light</code> does not require those lifecycle helpers.</p></details>
       <div class="steps">
         <div class="step"><div class="step-num">1</div><div><strong>Recover when escalated</strong><p>Restore phase, dirty state, latest verification, and next safe task only when the governed signal requires it.</p></div></div>
         <div class="step"><div class="step-num">2</div><div><strong>Clarify</strong><p>If the goal, scope, vocabulary, or acceptance criteria are unclear, stop and lock requirements first.</p></div></div>
