@@ -226,12 +226,9 @@ Runtime output from these tools remains local by default and is not committed to
 | [`docs/HARNESS_RUNTIME.md`](docs/HARNESS_RUNTIME.md) | Harness Runtime design contract |
 | [`docs/LIFECYCLE_SKILL_ROUTING.md`](docs/LIFECYCLE_SKILL_ROUTING.md) | Lifecycle, workflow, and skill routing |
 | [`docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md`](docs/DHF_SIMPLIFICATION_PRODUCT_GUIDE.md) | The three DHF profiles, who sets them, and what the prompt hook says |
-| [`docs/project-lifecycle-harness-flow-cn.html`](docs/project-lifecycle-harness-flow-cn.html) | Chinese vertical lifecycle flow |
-| [`docs/project-lifecycle-harness-flow-skills.html`](docs/project-lifecycle-harness-flow-skills.html) | Chinese skill/helper routing visualization |
+| [deliveryharness.com](https://deliveryharness.com/) | Public DHF site, source in `site/` of the public DHF repository; this repository keeps only the case pages |
 | [`docs/HEADROOM_WORKFLOW.md`](docs/HEADROOM_WORKFLOW.md) | Headroom output-compression workflow |
 | [`docs/CODEX_SUBCONSCIOUS.md`](docs/CODEX_SUBCONSCIOUS.md) | Local subconscious companion |
-| [`docs/index-en.html`](docs/index-en.html) / [`docs/index.html`](docs/index.html) | English and Chinese GitHub Pages entry points |
-| [`docs/delivery-harness-beginner-guide-en.html`](docs/delivery-harness-beginner-guide-en.html) / [`docs/delivery-harness-beginner-guide-cn.html`](docs/delivery-harness-beginner-guide-cn.html) | English and Chinese beginner guides |
 
 ## Verification
 

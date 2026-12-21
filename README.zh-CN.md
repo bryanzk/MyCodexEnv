@@ -203,12 +203,9 @@ python3 scripts/manage_agents.py verify
 | [`docs/repo-index.md`](docs/repo-index.md) | source of truth 与 runtime surface 索引 |
 | [`docs/HARNESS_RUNTIME.md`](docs/HARNESS_RUNTIME.md) | Harness Runtime 设计合同 |
 | [`docs/LIFECYCLE_SKILL_ROUTING.md`](docs/LIFECYCLE_SKILL_ROUTING.md) | 生命周期、workflow 与 skill 路由 |
-| [`docs/project-lifecycle-harness-flow-cn.html`](docs/project-lifecycle-harness-flow-cn.html) | 中文纵向 lifecycle flow |
-| [`docs/project-lifecycle-harness-flow-skills.html`](docs/project-lifecycle-harness-flow-skills.html) | 中文 skill/helper 路由可视化 |
+| [deliveryharness.com](https://deliveryharness.com/) | 公开 DHF 网站，源码在公开仓库 `site/`；本仓库只保留案例页 |
 | [`docs/HEADROOM_WORKFLOW.md`](docs/HEADROOM_WORKFLOW.md) | Headroom 输出压缩工作流 |
 | [`docs/CODEX_SUBCONSCIOUS.md`](docs/CODEX_SUBCONSCIOUS.md) | 本地 subconscious companion |
-| [`docs/index.html`](docs/index.html) / [`docs/index-en.html`](docs/index-en.html) | GitHub Pages 中英文入口 |
-| [`docs/delivery-harness-beginner-guide-cn.html`](docs/delivery-harness-beginner-guide-cn.html) / [`docs/delivery-harness-beginner-guide-en.html`](docs/delivery-harness-beginner-guide-en.html) | 中英文 beginner guide |
 
 ## 验证
 

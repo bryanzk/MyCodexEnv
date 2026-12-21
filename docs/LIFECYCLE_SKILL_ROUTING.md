@@ -9,8 +9,8 @@
 > **DHF_PUBLIC_STATUS_V1 · 2026-08-22:** This router documents the current
 > profile-aware source architecture. Source availability does not prove runtime
 > activation or publication. See the canonical status in
-> [English](./dhf-architecture-status-en.html) or
-> [中文](./dhf-architecture-status-cn.html). The source and local managed runtime
+> [English](https://deliveryharness.com/dhf-architecture-status-en.html) or
+> [中文](https://deliveryharness.com/dhf-architecture-status-cn.html). The source and local managed runtime
 > implement light/standard/governed profiles; local runtime promotion was freshly observed at 2026-08-22T01:06:20Z and does not prove production enforcement.
 
 ## Purpose
@@ -54,44 +54,8 @@ neither.
 
 ## Visual Guides
 
-- `docs/dhf-architecture-status-en.html`: canonical English source/runtime/publication status.
-- `docs/dhf-architecture-status-cn.html`: canonical Chinese source/runtime/publication status.
-- `docs/index.html`: English canonical Delivery Harness Framework public landing page for GitHub Pages.
-- `docs/index-zh.html`: 中文 Delivery Harness Framework 公开文档首页。
-- `docs/index-en.html`: English Delivery Harness Framework public landing page for English readers.
-- `docs/dhf-workflow-skills-cn.html`: 中文 DHF workflow skills matrix，逐步列出每个阶段使用的 skill、职责说明和 GitHub 源码链接。
-- `docs/dhf-workflow-skills-en.html`: English DHF workflow skills matrix with stage-by-stage skill explanations and GitHub source links.
-- `docs/delivery-harness-beginner-guide-cn.html`: 中文 beginner guide，用一句话定义、三层架构、五步流程、例子和术语表解释 Delivery Harness Framework。
-- `docs/dhf-memory-map.html`: 中文 DHF 航空运营记忆地图，用一条航线串联 CAP、BRIDGE、AIRCRAFT、SAFE、PROTECT、RECOVER 与 TRUST。
-- `docs/dhf-memory-map-en.html`: English DHF airline-operations memory map covering CAP, BRIDGE, AIRCRAFT, SAFE, PROTECT, RECOVER, and TRUST.
-- `docs/dhf-social-card.html`: reproducible 1200×630 public sharing-card source; rendered output is `docs/dhf-social-card.png`.
-- `docs/dhf-engineering-notes-cn.html`: 中文工程笔记，覆盖会话容量治理、版本转移与可执行政策文本。
-- `docs/dhf-engineering-notes-en.html`: English engineering notes on compaction governance, version transitions, and executable policy text.
-- `docs/dhf-for-product-and-field-cn.html`: 中文产品与现场交付视角，用图解说明交付保证。
-- `docs/dhf-for-product-and-field-en.html`: English product and field-engineering view of the delivery guarantees, diagram-first.
-- `docs/delivery-harness-beginner-guide-en.html`: English beginner guide covering completion evidence and handoff basics.
-- `docs/lifecycle-skill-routing-en.html`: published HTML rendering of this routing contract.
-- `docs/project-lifecycle-harness-flow-skills-en.html`: archived English skill/helper routing visual; the status-style map is the current path.
-- `docs/dhf-governance-decision-flow-cn.html`: 中文治理判定流程图，展示单次工具调用的 lane 门禁、阶段能力判定、拒绝边与验证失败回边。
-- `docs/dhf-governance-decision-flow-en.html`: English governance decision flow for a single tool call: lane gate, phase capability check, refusal edges, and the verification back-edge.
-- `docs/dhf-spec-cn.html` / `docs/dhf-spec-en.html`: DHF 规范的中英文公开页面；权威来源是 `docs/dhf-spec.md`，英文页是译本。
-- `docs/project-lifecycle-harness-flow-cn.html`: 中文纵向主流程图，帮助用户从入口、状态恢复、阶段分类一路看到验证、发布和交接。
-- `docs/project-lifecycle-harness-flow-en.html`: English lightweight vertical lifecycle flow; the fuller English equivalent of the Chinese main flow is the status-style skill routing map.
-- `docs/project-lifecycle-harness-flow-skills.html`: 中文 skill/helper 路由速查页，帮助用户理解每个生命周期阶段应使用哪个 skill，以及 helper 的执行职责。
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: 新版中文 Delivery Harness Framework skill/helper 路由图，使用和 LinkedIn 素材一致的状态风格。
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: English status-style Delivery Harness Framework flow map for public sharing.
-- `docs/dhf-context-engineering-cn.html`: 中文 DHF 上下文工程指南，讲清受治理的上下文供应链。
-- `docs/dhf-context-engineering-en.html`: English guide to the governed DHF context supply chain.
-- `docs/dhf-protect-seven-components-cn.html`: 中文 PROTECT 图，逐个说明七个受 WAL 保护的运行时晋升目标。
-- `docs/dhf-protect-seven-components-en.html`: English PROTECT map for the seven WAL-protected runtime promotion targets.
-- `docs/dhf-value-evidence-en.html` / `docs/dhf-value-evidence-cn.html`: 中英文 Evidence 总入口，按客户价值、证据成熟度、演进、控制、案例、恢复和当前边界组织内容。
-- `docs/dhf-best-care-recover-en.html` / `docs/dhf-best-care-recover.html`: 中英文 BEST / CARE / RECOVER 记忆与恢复辅助页，不再承担站点 Hub。
-- `docs/dhf-data-business-value-explainer-en.html` / `docs/dhf-data-business-value-explainer.html`: 中英文 SAFE → TRUST 通用控制与客户价值页面。
-- `docs/dhf-safe-data-ai-comparison-en.html` / `docs/dhf-safe-data-ai-comparison.html`: 中英文辅助分析页，对比数据与 AI 架构和 DHF 如何复用 SAFE；不构成生产或采用证明。
+- Public DHF site: the framework pages of https://deliveryharness.com/ are published from `site/` of the public repository https://github.com/bryanzk/delivery-harness-framework. MyCodexEnv keeps only the six ShipQ case pages in `docs/`; `scripts/stage_case_site.py` publishes them at https://bryanzk.github.io/MyCodexEnv/.
 - `docs/dhf-shipq-development-history-en.html` / `docs/dhf-shipq-development-history.html`: 中英文 DHF 演进证据，从 ShipQ 业务阻塞讲到受治理 enforcement。
-- `docs/dhf-case-safe-mapping-en.html` / `docs/dhf-case-safe-mapping.html`: 中英文真实案例 SAFE 控制映射。
-- `docs/dhf-examples-three-lenses-en.html` / `docs/dhf-examples-three-lenses.html`: 中英文十案例三种讲法。
-- `docs/dhf-examples-three-lenses-safe-en.html` / `docs/dhf-examples-three-lenses-safe.html`: 中英文三镜头案例与 SAFE 控制叠加页。
 - `docs/shipq-dhf-safe-controlled-recovery-en.html` / `docs/shipq-dhf-safe-controlled-recovery.html`: 中英文 ShipQ Google Docs 受控恢复证据页。
 - `docs/shipq-dhf-incident-recovery-memory-map-en.html` / `docs/shipq-dhf-incident-recovery-memory-map.html`: 中英文 ShipQ 事故恢复记忆图。
 
@@ -103,17 +67,9 @@ Evidence 记忆合同：Hub 使用 `CAP → BRIDGE × SAFE → TRUST` 作为主�
 
 - `README.md`: top-level quick start and Harness Runtime overview.
 - `docs/repo-index.md`: low-token repo navigation and runtime surface index.
-- `docs/index.html`: Chinese public Delivery Harness Framework docs entry.
-- `docs/index-en.html`: English public Delivery Harness Framework docs entry.
-- `docs/dhf-workflow-skills-cn.html`: Chinese workflow skill inventory with GitHub links.
-- `docs/dhf-workflow-skills-en.html`: English workflow skill inventory with GitHub links.
-- `docs/delivery-harness-beginner-guide-cn.html`: beginner-oriented Chinese explanation.
 - `docs/HARNESS_RUNTIME.md`: lifecycle, evidence, checkpoint, permission, and subagent contracts.
 - `docs/AGENT_HARNESS_STATUS.md`: Agent Harness workflow/infra status map.
 - `docs/CODEX_ENV_REPRODUCTION.md`: Codex + Claude environment reproduction guide.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese lifecycle skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current styled Chinese lifecycle skill/helper routing visual guide.
 
 ## Covered Workflows
 

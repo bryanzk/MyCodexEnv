@@ -212,8 +212,8 @@ def test_runner_docs_lane_selection_contract():
         require(set(names) <= registered, f"docs lane selected unregistered tests for {changed}")
         require("test_runner_registry_complete" in names, "docs lane must keep the registry gate")
         require(len(names) < len(TESTS), f"docs lane should be a strict subset for {changed}")
-    public = docs_lane_test_names(["docs/index.html"])
-    require("test_public_dhf_information_architecture" in public, "public page change must run the IA contract")
+    public = docs_lane_test_names(["docs/shipq-dhf-safe-controlled-recovery.html"])
+    require("test_dhf_case_pages_evidence_contract" in public, "case page change must run the case page contract")
     require("test_check_surfaces_validates_public_nav" in public, "public page change must run the surface check")
     require("test_dhf_preprompt_states_owner_profile_and_phase" not in public, "public page change must not run the prompt hook tests")
     require("test_sync_renders_template_and_copies_skills" not in public, "public page change must not run runtime sync tests")
@@ -227,7 +227,7 @@ def test_runner_docs_lane_selection_contract():
             continue
         require(False, f"docs lane must reject {bad}")
 
-    selected = select_registered_tests(TESTS, host_only=False, lane="docs", changed=["docs/index.html"])
+    selected = select_registered_tests(TESTS, host_only=False, lane="docs", changed=["docs/shipq-dhf-safe-controlled-recovery.html"])
     require([fn.__name__ for fn in selected] == [fn.__name__ for fn in TESTS if fn.__name__ in set(public)], "lane selection must preserve registry order")
 
     print("[PASS] test runner docs lane selection contract")

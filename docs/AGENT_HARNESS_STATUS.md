@@ -6,29 +6,19 @@
 > runtime files match repository source, and the Codex CLI 0.147.0 host probe
 > matched all 18/18 guard cases. Publication, production enforcement, customer
 > adoption, and commercial validation remain separate and unverified. Canonical status:
-> [English](./dhf-architecture-status-en.html) ·
-> [中文](./dhf-architecture-status-cn.html).
+> [English](https://deliveryharness.com/dhf-architecture-status-en.html) ·
+> [中文](https://deliveryharness.com/dhf-architecture-status-cn.html).
 
 This status map follows the Agent Harness diagram: Workflow is cognitive
 orchestration, Infra is runtime governance.
 
 ## Related Documentation
-- `docs/dhf-architecture-status-en.html`: canonical English source/runtime/publication status.
-- `docs/dhf-architecture-status-cn.html`: canonical Chinese source/runtime/publication status.
+- Public DHF site: the framework pages of https://deliveryharness.com/ are published from `site/` of the public repository https://github.com/bryanzk/delivery-harness-framework. MyCodexEnv keeps only the six ShipQ case pages in `docs/`; `scripts/stage_case_site.py` publishes them at https://bryanzk.github.io/MyCodexEnv/.
 - `README.md`: top-level quick start and Harness Runtime overview.
 - `docs/repo-index.md`: low-token repo navigation and runtime surface index.
 - `docs/HARNESS_RUNTIME.md`: lifecycle, evidence, checkpoint, permission, and subagent contracts.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: lifecycle stage, workflow, skill, and helper routing.
-- `docs/index.html`: Chinese public Delivery Harness Framework docs entry for GitHub Pages.
-- `docs/index-en.html`: English public Delivery Harness Framework docs entry for GitHub Pages.
-- `docs/delivery-harness-beginner-guide-cn.html`: beginner-oriented Chinese Delivery Harness Framework guide.
-- `docs/delivery-harness-beginner-guide-en.html`: beginner-oriented English Delivery Harness Framework guide.
 - `docs/CODEX_ENV_REPRODUCTION.md`: Codex + Claude environment reproduction guide.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-en.html`: English vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese lifecycle skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-zh-status-style.html`: current styled Chinese Delivery Harness Framework skill/helper routing visual guide.
-- `docs/project-lifecycle-harness-flow-skills-en-status-style.html`: current styled English Delivery Harness Framework skill/helper routing visual guide.
 
 | Diagram Module | Current Status | Implemented Evidence | Remaining Gap | Next Step |
 | --- | --- | --- | --- | --- |

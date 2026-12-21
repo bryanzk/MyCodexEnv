@@ -6,8 +6,8 @@
 > runtime files match source. This local receipt does not prove another machine,
 > public deployment, production enforcement, customer adoption, or commercial
 > validation. Current status:
-> [English](./dhf-architecture-status-en.html) ·
-> [中文](./dhf-architecture-status-cn.html).
+> [English](https://deliveryharness.com/dhf-architecture-status-en.html) ·
+> [中文](https://deliveryharness.com/dhf-architecture-status-cn.html).
 
 ## Scope
 - Target OS: macOS ARM (Apple Silicon)
@@ -144,8 +144,7 @@ the Codex Desktop lifecycle API.
 - `docs/HARNESS_RUNTIME.md`: lifecycle, evidence, checkpoint, permission, and subagent contracts.
 - `docs/AGENT_HARNESS_STATUS.md`: Agent Harness workflow/infra status map.
 - `docs/LIFECYCLE_SKILL_ROUTING.md`: lifecycle stage, workflow, skill, and helper routing.
-- `docs/project-lifecycle-harness-flow-cn.html`: Chinese vertical lifecycle flow.
-- `docs/project-lifecycle-harness-flow-skills.html`: Chinese lifecycle skill/helper routing visual guide.
+- Public DHF site: the framework pages of https://deliveryharness.com/ are published from `site/` of the public repository https://github.com/bryanzk/delivery-harness-framework. MyCodexEnv keeps only the six ShipQ case pages in `docs/`; `scripts/stage_case_site.py` publishes them at https://bryanzk.github.io/MyCodexEnv/.
 
 ## AGENTS Source of Truth
 - Codex 通用层入口源码是 `codex/AGENTS.md`。
