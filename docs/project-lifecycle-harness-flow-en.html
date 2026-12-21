@@ -267,7 +267,7 @@
   </nav>
   <div class="dhf-col">
     <aside class="dhf-status-bar" data-dhf-status="2026-12-03" aria-label="Current DHF status">
-      <strong>Architecture status · 2026-12-02</strong>
+      <strong>Architecture status · 2026-12-09</strong>
       <span>Source, runtime, publication, and independent-core status are separate.</span>
       <a href="./dhf-architecture-status-en.html">Open current status</a>
     </aside>
@@ -280,7 +280,7 @@
     <section class="section" id="flow">
       <div class="label">Lifecycle Flow</div>
       <h2 id="flow">Flow Map</h2>
-      <p>Recover / Env / Checkpoint are conditional nodes. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code>, or <code>harness_checkpoint.py</code>; <code>light</code> does not require those helpers.</p>
+      <p>Recover / Env / Checkpoint are conditional nodes. Only <code>governed</code> work with a matching escalation signal runs <code>harness_recover.py</code>, <code>codex-task status</code> (Claude Code: <code>dhf-task status</code>), or <code>harness_checkpoint.py</code>; <code>light</code> does not require those helpers.</p>
       <div class="mermaid-wrap">
         <pre class="mermaid">
 flowchart TD
@@ -365,7 +365,7 @@ flowchart TD
       <div class="label">Runtime helper summary</div>
       <h2>Helpers execute bounded lifecycle duties.</h2>
       <div class="grid">
-        <div class="card"><h3>Recover and inspect</h3><span><code>harness_recover.py</code> restores position; <code>codex-task status</code> shows the owner's profile and phase.</span></div>
+        <div class="card"><h3>Recover and inspect</h3><span><code>harness_recover.py</code> restores position; <code>codex-task status</code> (Codex) or <code>dhf-task status</code> (Claude Code) shows the owner's profile and phase.</span></div>
         <div class="card"><h3>Validate and report</h3><span>Requirements, evidence, team plans, and final environment checks use deterministic validators and fresh receipts.</span></div>
         <div class="card"><h3>Checkpoint conditionally</h3><span><code>harness_checkpoint.py</code> appends durable state only for a matching handoff or governed escalation signal.</span></div>
         <div class="card"><h3>Keep authority separate</h3><span>A helper can recover facts or record evidence; helper availability never grants permission to mutate or deploy.</span></div>
