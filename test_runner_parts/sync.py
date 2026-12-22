@@ -2237,8 +2237,18 @@ def test_sync_claude_injects_integration_block():
         content = main_file.read_text(encoding="utf-8")
         require("custom=true" in content, "existing CLAUDE.md content should be preserved")
         require("ccwf:integration:start" in content, "integration block start marker missing")
-        require((claude_home / "workflow" / "skills" / "verification-before-completion" / "SKILL.md").exists(), "workflow skills should be synced")
-        require(not (claude_home / "workflow" / "rules").exists(), "retired workflow rules must not be synced")
+        require((claude_home / "workflow" / "docs" / "verification-checklist.md").exists(), "verification checklist should be synced")
+        for retired in ("rules", "agents", "commands", "skills"):
+            require(not (claude_home / "workflow" / retired).exists(), f"retired workflow {retired} must not be synced")
+        # 托管段写到的每个 ~/.claude/workflow 路径都必须真的同步过去；反过来，同步过去的文件也必须有入口。
+        block = (ROOT / "claude" / "CLAUDE_INTEGRATION_BLOCK.md").read_text(encoding="utf-8")
+        referenced = set(re.findall(r"~/\.claude/workflow/([\w./-]+)", block))
+        synced = {p.relative_to(claude_home / "workflow").as_posix() for p in (claude_home / "workflow").rglob("*") if p.is_file()}
+        require(
+            referenced == synced,
+            "claude/workflow files and claude/CLAUDE_INTEGRATION_BLOCK.md must list the same paths; "
+            f"missing files: {sorted(referenced - synced)}; files without an entry in the block: {sorted(synced - referenced)}",
+        )
         require((claude_home / "workflow" / "scripts" / "scan_skill_security.sh").exists(), "security scan script should be synced")
 
     print("[PASS] sync claude workflow + integration block")

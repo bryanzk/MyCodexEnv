@@ -1,6 +1,6 @@
 # Claude-Code-Workflow × Codex Implementation Contract
 
-> Codex 侧已于 2026-11-27 退役（SHI-637）：`codex/workflow/` 和 `ccwf-*` skill 已从仓库删除，同步不再部署。下面的 Codex 条目只作历史记录；Claude 侧不变。
+> Codex 侧已于 2026-11-27 退役（SHI-637）：`codex/workflow/` 和 `ccwf-*` skill 已从仓库删除，同步不再部署。Claude 侧的 workflow 技能和健康检查也已退役，只保留四项证据、检查清单和 skill 安全扫描（见 `WORKFLOW_RULE_MAPPING_CLAUDE.md`）。下面第 1、3、5 节的 skill、写回和健康检查条目只作历史记录。
 
 ## 1. Trigger Contract
 
@@ -48,5 +48,5 @@
 
 ## 5. Weekly Health Check Interface
 
-- Claude: `~/.claude/workflow/scripts/workflow_health_check.sh --repo-root ~/.claude/workflow --mode claude`
+- Claude: 已弃用，见 `WORKFLOW_RULE_MAPPING_CLAUDE.md`
 - Codex: `~/.codex/workflow/scripts/workflow_health_check.sh --repo-root ~/.codex/workflow --mode codex`
