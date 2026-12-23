@@ -2237,8 +2237,7 @@ def test_sync_claude_injects_integration_block():
         content = main_file.read_text(encoding="utf-8")
         require("custom=true" in content, "existing CLAUDE.md content should be preserved")
         require("ccwf:integration:start" in content, "integration block start marker missing")
-        require((claude_home / "workflow" / "docs" / "verification-checklist.md").exists(), "verification checklist should be synced")
-        for retired in ("rules", "agents", "commands", "skills"):
+        for retired in ("rules", "agents", "commands", "skills", "docs"):
             require(not (claude_home / "workflow" / retired).exists(), f"retired workflow {retired} must not be synced")
         # 托管段写到的每个 ~/.claude/workflow 路径都必须真的同步过去；反过来，同步过去的文件也必须有入口。
         block = (ROOT / "claude" / "CLAUDE_INTEGRATION_BLOCK.md").read_text(encoding="utf-8")

@@ -30,6 +30,6 @@
 
 ## 弃用/替代说明
 - Claude 侧弃用原有的写回规则、文件规划技能和会话收尾技能：全局 `~/.claude/CLAUDE.md` 已覆盖计划与交接方式，热数据写回不再使用。
-- Claude 侧弃用 `rules/behaviors.md` 和 `rules/skill-triggers.md`：Claude Code 会话不读取 `~/.claude/workflow/rules/`；完成前验证的四项证据、检查清单和 skill 安全扫描由 `claude/CLAUDE_INTEGRATION_BLOCK.md` 写明。
-- Claude 侧弃用三个 workflow 技能、`agents/`、`commands/`、健康检查脚本，以及除 `verification-checklist.md` 外的 `docs/`：它们不在 Claude Code 的加载路径里，会话记录里没有为排查或交付读取它们的记录。测试次数和排查方式由全局 `~/.claude/CLAUDE.md` 规定。
+- Claude 侧弃用 `rules/behaviors.md` 和 `rules/skill-triggers.md`：Claude Code 会话不读取 `~/.claude/workflow/rules/`；完成声明的证据要求和 skill 安全扫描由 `claude/CLAUDE_INTEGRATION_BLOCK.md` 写明。
+- Claude 侧弃用三个 workflow 技能、`agents/`、`commands/`、健康检查脚本和 `docs/`：它们不在 Claude Code 的加载路径里，会话记录里没有为排查或交付读取它们的记录。测试次数和排查方式由全局 `~/.claude/CLAUDE.md` 规定。
 - `claude/workflow/` 只保留托管段写到的文件；`test_sync_claude_injects_integration_block` 守住两边一致。
