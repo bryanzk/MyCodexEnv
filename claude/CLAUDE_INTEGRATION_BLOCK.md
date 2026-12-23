@@ -2,13 +2,7 @@
 ## Claude-Code-Workflow Integration (Managed by MyCodexEnv)
 
 ### P0 门禁（Verification Gate）
-- 任何完成声明前必须提供验证证据：
-  - `command`
-  - `exit_code`
-  - `key_output`
-  - `timestamp`
-- 无证据不得宣称“已完成/已修复/已通过”。
-- 项目类型检查清单：`~/.claude/workflow/docs/verification-checklist.md`
+- 说“已完成／已修复／已通过”时，写明做了什么检查、看到什么结果；跑命令的附命令和退出码。没查的写“未验证”。
 
 ### Skill 安全扫描（引入第三方 skill/MCP 前）
 - `~/.claude/workflow/scripts/scan_skill_security.sh <path>`
